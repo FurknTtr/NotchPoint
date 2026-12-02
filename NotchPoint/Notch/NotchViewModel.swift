@@ -1,0 +1,120 @@
+//
+//  NotchViewModel.swift
+//  NotchPoint
+//
+
+import SwiftUI
+
+enum NotchTab: String, CaseIterable, Identifiable {
+    case files, clipboard, ai, music
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .files: "Dosyalar"
+        case .clipboard: "Pano"
+        case .ai: "AI"
+        case .music: "Müzik"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .files: "folder"
+        case .clipboard: "doc.on.clipboard"
+        case .ai: "sparkles"
+        case .music: "music.note"
+        }
+    }
+}
+
+/// Açık panelin boyutu. Ayarlar'dan sekme başına seçilir (Müzik hariç, o sabit).
+enum PanelSize: String, Codable, CaseIterable, Identifiable {
+    case medium, large
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .medium: "Orta"
+        case .large: "Büyük"
+        }
+    }
+
+    var dimensions: CGSize {
+        switch self {
+        case .medium: CGSize(width: 640, height: 300)
+        // Dosyalar'da ızgaraya 3 tam satır sığacak yükseklik.
+        case .large: CGSize(width: 800, height: 390)
+        }
+    }
+
+    /// Müzik sekmesi: kapak + şarkı bilgisi + kontroller için alçak panel.
+    /// Genişlik, çentiğin iki yanındaki sekmelerin sığması için Orta ile aynı.
+    static let musicDimensions = CGSize(width: 640, height: 200)
+}
+
+/// Çentik panelinin paylaşılan durumu.
+@Observable
+final class NotchViewModel {
+    /// Sekme değişimi ve panel boyutu için tek animasyon. Sekme çubuğu ile panel farklı yaylarla
+    /// hareket edince boyutu farklı sekmeler arasında geçerken çubuk sallanıyordu.
+    static let tabAnimation = Animation.spring(response: 0.38, dampingFraction: 0.8)
+
+    var isOpen = false
+    var selectedTab: NotchTab = .files
+
+    var hasNotch = true
+    var closedSize = CGSize(width: 185, height: 32)
+
+    /// Seçili sekmenin açık panel boyutu; sekme değişince panel yaylı animasyonla bu boyuta geçer.
+    var openSize: CGSize {
+        if selectedTab == .music { return PanelSize.musicDimensions }
+        return AppSettings.shared.panelSize(for: selectedTab).dimensions
+    }
+
+    /// Panelden bir sürükleme başladığında özellikler bunu `true` yapar;
+    /// `true` iken panel kapanmaz.
+    var isDragging = false
+
+    // Gerçek çentikte üst köşeler dışa doğru kıvrılarak menü çubuğuna bağlanır.
+    var topCornerRadius: CGFloat {
+        if isOpen { return 14 }
+        return hasNotch ? 6 : 0
+    }
+
+    var bottomCornerRadius: CGFloat {
+        if isOpen { return 24 }
+        return hasNotch ? 10 : closedSize.height / 2
+    }
+
+    /// Müzik çalarken kapalı çentiğin iki yanına eklenen alan (solda kapak, sağda animasyon).
+    var musicIndicatorWidth: CGFloat { closedSize.height + 8 }
+
+    var showsMusicIndicator: Bool { !isOpen && NowPlaying.shared.isPlaying }
+
+    /// Kapalı gövde: müzik çalıyorsa iki yana genişler (Dynamic Island gibi).
+    var closedBodySize: CGSize {
+        guard NowPlaying.shared.isPlaying else { return closedSize }
+        return CGSize(width: closedSize.width + musicIndicatorWidth * 2, height: closedSize.height)
+    }
+
+    /// Şeklin toplam boyutu: gövde + her iki yanda üst köşe kıvrımı.
+    var shapeSize: CGSize {
+        let body = isOpen ? openSize : closedBodySize
+        return CGSize(width: body.width + topCornerRadius * 2, height: body.height)
+    }
+
+    /// Seçili sekmenin açık şeklinin kapladığı alan (hover ve tıklama alanı için).
+    var panelSize: CGSize {
+        CGSize(width: openSize.width + 14 * 2, height: openSize.height)
+    }
+
+    /// Pencerenin sabit boyutu: en büyük panele yetecek kadar. Sekme değişince pencere
+    /// yeniden boyutlandırılmaz (titreme yapıyordu); sadece içindeki şekil animasyonla değişir.
+    static let windowSize = CGSize(
+        width: PanelSize.large.dimensions.width + 14 * 2,
+        height: PanelSize.large.dimensions.height
+    )
+}

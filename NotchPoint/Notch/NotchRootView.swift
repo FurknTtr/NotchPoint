@@ -1,0 +1,105 @@
+//
+//  NotchRootView.swift
+//  NotchPoint
+//
+
+import SwiftUI
+
+/// Panelin kök görünümü: siyah çentik şekli ve açıkken sekmeli içerik.
+struct NotchRootView: View {
+    let viewModel: NotchViewModel
+    /// İmleç SwiftUI içeriğine girip çıktığında denetleyiciye haber verir.
+    var onHoverChange: () -> Void = {}
+
+    var body: some View {
+        let shape = NotchShape(
+            topCornerRadius: viewModel.topCornerRadius,
+            bottomCornerRadius: viewModel.bottomCornerRadius
+        )
+
+        ZStack(alignment: .top) {
+            shape.fill(.black)
+
+            // Çentikteki imza (açık ve kapalı): gerçek ekranda kamera çentiğinin arkasında kalır,
+            // sadece ekran görüntülerinde görünür. Açıkken sekmeler çentiğin iki yanında
+            // durduğu için orta boş kalır, yazı yine kameranın arkasına denk gelir.
+            if viewModel.hasNotch {
+                Text("NotchPoint")
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.9))
+                    .frame(height: viewModel.closedSize.height)
+            }
+
+            if viewModel.showsMusicIndicator {
+                ClosedMusicIndicator(viewModel: viewModel)
+                    .transition(.opacity)
+            }
+
+            if viewModel.isOpen {
+                NotchContentView(viewModel: viewModel)
+                    .padding(.horizontal, viewModel.topCornerRadius + 16)
+                    .padding(.bottom, 14)
+                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
+            }
+        }
+        .frame(width: viewModel.shapeSize.width, height: viewModel.shapeSize.height)
+        .clipShape(shape)
+        // Sekme değişince (ör. Dosyalar → Müzik) panel yeni boyutuna yaylı geçer.
+        .animation(NotchViewModel.tabAnimation, value: viewModel.openSize)
+        .onHover { _ in onHoverChange() }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .environment(\.colorScheme, .dark)
+    }
+}
+
+/// Kapalı çentikte müzik göstergesi: solda küçük kapak, sağda "çalıyor" animasyonu.
+/// Orta kısım kameranın arkasında kalır.
+private struct ClosedMusicIndicator: View {
+    let viewModel: NotchViewModel
+
+    var body: some View {
+        let nowPlaying = NowPlaying.shared
+        let side = viewModel.musicIndicatorWidth
+        let artworkSize = viewModel.closedSize.height - 10
+
+        HStack(spacing: 0) {
+            AlbumArtwork(image: nowPlaying.artwork, cornerRadius: 5)
+                .frame(width: artworkSize, height: artworkSize)
+                .frame(width: side)
+            Spacer(minLength: 0)
+            PlayingBars(isPlaying: nowPlaying.isPlaying)
+                .frame(width: side)
+        }
+        .padding(.horizontal, viewModel.topCornerRadius)
+        .frame(height: viewModel.closedSize.height)
+    }
+}
+
+/// Açık paneldeki sekme çubuğu + seçili sekmenin içeriği.
+struct NotchContentView: View {
+    @Bindable var viewModel: NotchViewModel
+
+    var body: some View {
+        VStack(spacing: 10) {
+            // Sekmeler çentikle aynı yükseklikteki üst şeritte, çentiğin iki yanında durur.
+            NotchTabBar(
+                selection: $viewModel.selectedTab,
+                tabs: NotchTab.allCases,
+                notchWidth: viewModel.closedSize.width
+            )
+            .frame(height: viewModel.closedSize.height)
+            // Üst şeritte yer dar; içerik kenar boşluğunun bir kısmını geri al.
+            .padding(.horizontal, -8)
+
+            Group {
+                switch viewModel.selectedTab {
+                case .files: FilesTab()
+                case .clipboard: ClipboardTab()
+                case .ai: AITab()
+                case .music: MusicTab()
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+}

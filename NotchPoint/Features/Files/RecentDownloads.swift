@@ -1,0 +1,172 @@
+//
+//  RecentDownloads.swift
+//  NotchPoint
+//
+
+import Foundation
+
+/// İndirilenler (ve tüm alt klasörleri) içindeki en son indirilen dosyalar.
+///
+/// Sıralama dosyanın gerçek indirilme tarihine (`kMDItemDownloadedDate`) göre yapılır.
+/// Bu tarih dosyanın kendisinde saklandığı için MyFileOrganizer dosyayı alt klasöre
+/// taşısa da değişmez. `kMDItemDateAdded` ise taşınınca güncellendiğinden yalnızca
+/// indirilme tarihi yazmayan kaynaklar (ör. WhatsApp) için yedek olarak kullanılır.
+///
+/// "İndirilmiş" sayılma kuralı (webden inenler):
+/// - `kMDItemWhereFroms` dolu (tarayıcı kaynak adresini yazmış), veya
+/// - macOS karantina etiketinde indirme olayı numarası var. Gemini/ChatGPT gibi sayfa içinde
+///   üretilen (`blob:`) görsellerde kaynak adres olmaz ama bu numara olur. Zip'ten çıkan
+///   dosyalar ve WhatsApp gibi uygulamaların kaydettikleri bu numarayı taşımaz.
+///
+/// Performans:
+/// - Karantina etiketi Spotlight'ta aranamadığı için adaylar geniş alınır, etiketler
+///   ana iş parçacığı dışında okunur.
+/// - Canlı güncellemeler biriktirilir; panel kapalıyken hiç işlenmez, açılınca bir kez işlenir.
+@Observable
+final class RecentDownloads {
+    private(set) var items: [FileItem] = []
+
+    @ObservationIgnored private let query = SpotlightQuery()
+    /// Görünmezken gelen son sonuçlar; görünür olunca işlenir.
+    @ObservationIgnored private var pendingResults: [NSMetadataItem]?
+    @ObservationIgnored private var isVisible = false
+    @ObservationIgnored private var updateTask: Task<Void, Never>?
+
+    private let maxItems = 15
+    private let lookbackDays = 30
+
+    init() {
+        query.onResults = { [weak self] metadataItems in
+            self?.receive(metadataItems)
+        }
+    }
+
+    func start() {
+        let since = Calendar.current.date(byAdding: .day, value: -lookbackDays, to: .now) ?? .distantPast
+
+        let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            NSCompoundPredicate(orPredicateWithSubpredicates: [
+                NSPredicate(format: "kMDItemDownloadedDate >= %@", since as NSDate),
+                NSPredicate(format: "kMDItemDateAdded >= %@", since as NSDate),
+            ]),
+            NSPredicate(format: "kMDItemContentType != %@", "public.folder"),
+        ])
+
+        // Sıralamayı Spotlight'a bırakmıyoruz (indirilme tarihi liste tipinde bir alan);
+        // adayları toplayıp aşağıda kendimiz sıralıyoruz.
+        query.start(
+            predicate: predicate,
+            scopes: [AppSettings.defaultFilesFolder],
+            sortedBy: "kMDItemDateAdded",
+            limit: 1000,
+            live: true,
+            updateDelay: .seconds(1.5)
+        )
+    }
+
+    /// Dosyalar sekmesi görünür olunca `true`, kaybolunca `false`.
+    func setVisible(_ visible: Bool) {
+        isVisible = visible
+        if visible, let pending = pendingResults {
+            pendingResults = nil
+            update(with: pending)
+        }
+    }
+
+    private func receive(_ metadataItems: [NSMetadataItem]) {
+        if isVisible {
+            update(with: metadataItems)
+        } else {
+            pendingResults = metadataItems
+        }
+    }
+
+    /// Spotlight değerleri ana iş parçacığında (bellekten, ucuz) okunur;
+    /// karantina etiketleri ve dosya bilgisi diskten arka planda.
+    private func update(with metadataItems: [NSMetadataItem]) {
+        let since = Calendar.current.date(byAdding: .day, value: -lookbackDays, to: .now) ?? .distantPast
+        let candidates = metadataItems.compactMap(Candidate.init(item:))
+        let maxItems = maxItems
+
+        updateTask?.cancel()
+        updateTask = Task {
+            let resolved = await Self.resolve(candidates, since: since, maxItems: maxItems)
+            guard !Task.isCancelled else { return }
+            items = resolved
+        }
+    }
+
+    @concurrent
+    nonisolated private static func resolve(_ candidates: [Candidate], since: Date, maxItems: Int) async -> [FileItem] {
+        candidates
+            .compactMap { candidate -> (url: URL, date: Date)? in
+                guard let date = candidate.downloadDate(), date >= since else { return nil }
+                return (candidate.url, date)
+            }
+            .sorted { $0.date > $1.date }
+            .lazy
+            .compactMap { FileItem(url: $0.url) }
+            .filter { !$0.isDirectory }
+            .prefix(maxItems)
+            .map { $0 }
+    }
+}
+
+/// Spotlight sonucundan gereken alanlar (arka plana taşınabilir hâlde).
+nonisolated private struct Candidate: Sendable {
+    let url: URL
+    let downloadedDate: Date?
+    let hasWhereFroms: Bool
+    let dateAdded: Date?
+
+    @MainActor
+    init?(item: NSMetadataItem) {
+        guard let url = item.fileURL else { return nil }
+        self.url = url
+
+        let downloaded = item.value(forAttribute: "kMDItemDownloadedDate")
+        downloadedDate = (downloaded as? [Date])?.max() ?? downloaded as? Date
+        hasWhereFroms = item.value(forAttribute: "kMDItemWhereFroms") != nil
+        dateAdded = item.value(forAttribute: "kMDItemDateAdded") as? Date
+    }
+
+    /// Gerçek indirilme tarihi; webden inmemişse `nil`.
+    /// 1. Tarayıcının yazdığı indirme tarihi
+    /// 2. Karantina etiketindeki indirme anı (indirme olayı numarası varsa; taşınınca da değişmez)
+    /// 3. Kaynak adres biliniyorsa klasöre eklenme tarihi
+    func downloadDate() -> Date? {
+        if let downloadedDate { return downloadedDate }
+        if let quarantine = Quarantine(url: url), quarantine.isDownloadEvent { return quarantine.date }
+        return hasWhereFroms ? dateAdded : nil
+    }
+}
+
+/// macOS karantina etiketi (`com.apple.quarantine`): "bayraklar;zaman(hex);uygulama;olay-numarası".
+/// Olay numarası yalnızca gerçek bir indirmede yazılır; zip'ten çıkan dosyalar etiketi
+/// numarasız miras alır.
+nonisolated private struct Quarantine {
+    let date: Date
+    let agent: String
+    let eventID: String
+
+    var isDownloadEvent: Bool { !eventID.isEmpty }
+
+    init?(url: URL) {
+        let path = url.path(percentEncoded: false)
+        let name = "com.apple.quarantine"
+
+        let size = getxattr(path, name, nil, 0, 0, 0)
+        guard size > 0 else { return nil }
+        var buffer = [UInt8](repeating: 0, count: size)
+        guard getxattr(path, name, &buffer, size, 0, 0) == size,
+              let value = String(bytes: buffer, encoding: .utf8)
+        else { return nil }
+
+        let fields = value.split(separator: ";", omittingEmptySubsequences: false).map(String.init)
+        guard fields.count >= 2, let seconds = UInt64(fields[1], radix: 16) else { return nil }
+
+        date = Date(timeIntervalSince1970: TimeInterval(seconds))
+        agent = fields.count > 2 ? fields[2] : ""
+        eventID = fields.count > 3 ? fields[3].trimmingCharacters(in: .whitespacesAndNewlines) : ""
+    }
+}

@@ -11,8 +11,21 @@
     ],
   },
   "files": [
-    { "kind": "folder", "path": "NotchPoint", "target-membership": [ "NotchPoint" ] },
     {
+      "kind": "folder",
+      "path": "NotchPoint",
+      "target-membership": [
+        "NotchPoint",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "NotchPoint",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    }, {
       "kind": "group",
       "name": "Products",
       "children": [
@@ -34,14 +47,23 @@
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
+        "AUTOMATION_APPLE_EVENTS": "YES",
         "CODE_SIGN_STYLE": "Automatic",
         "COMBINE_HIDPI_IMAGES": "YES",
         "CURRENT_PROJECT_VERSION": "1",
-        "ENABLE_APP_SANDBOX": "YES",
+        "ENABLE_APP_SANDBOX": "NO",
+        "ENABLE_HARDENED_RUNTIME": "YES",
         "ENABLE_PREVIEWS": "YES",
         "ENABLE_USER_SELECTED_FILES": "readonly",
         "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "NotchPoint/Info.plist",
+        "INFOPLIST_KEY_LSUIElement": "YES",
+        "INFOPLIST_KEY_NSAppleEventsUsageDescription": "NotchPoint, çalan şarkıyı göstermek ve kontrol etmek için Spotify ve Müzik uygulamalarıyla iletişim kurar.",
+        "INFOPLIST_KEY_NSDesktopFolderUsageDescription": "NotchPoint, Masaüstündeki dosyaları çentik panelinde gösterip sürükleyebilmen için erişim ister.",
+        "INFOPLIST_KEY_NSDocumentsFolderUsageDescription": "NotchPoint, Belgeler klasöründeki dosyaları çentik panelinde gösterip sürükleyebilmen için erişim ister.",
+        "INFOPLIST_KEY_NSDownloadsFolderUsageDescription": "NotchPoint, İndirilenler klasöründeki dosyaları çentik panelinde gösterip sürükleyebilmen için erişim ister.",
         "INFOPLIST_KEY_NSHumanReadableCopyright": "",
+        "INFOPLIST_KEY_NSRemovableVolumesUsageDescription": "NotchPoint, harici disklerdeki dosyaları çentik panelinde gösterip sürükleyebilmen için erişim ister.",
         "LD_RUNPATH_SEARCH_PATHS": [
           "$(inherited)",
           "@executable_path/../Frameworks",

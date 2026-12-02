@@ -1,0 +1,312 @@
+//
+//  NotchWindowController.swift
+//  NotchPoint
+//
+
+import AppKit
+import Carbon.HIToolbox
+import SwiftUI
+
+/// Çentik panelini oluşturur, ekrana yerleştirir ve hover ile açılıp kapanmasını yönetir.
+///
+/// Pencere her zaman en büyük panel boyutunda sabit durur; sekme değişince yeniden
+/// boyutlandırılmaz (pencere kayınca içerik bir kare geç kalıp titriyordu), sadece içindeki
+/// şekil animasyonla değişir. Tıklamalar yalnızca imleç görünen şeklin üzerindeyken alınır;
+/// dışındaki şeffaf alanda `ignoresMouseEvents = true` olur ve tıklamalar alttaki uygulamaya
+/// geçer. İmleç konumu global/yerel fare olay monitörleriyle izlenir (polling yok).
+final class NotchWindowController {
+    private let viewModel = NotchViewModel()
+    private let filesBrowser = FilesBrowser()
+    private var panel: NotchPanel?
+    private var geometry: NotchGeometry?
+
+    private var eventMonitors: [Any] = []
+    private var screenObserverTask: Task<Void, Never>?
+    private var menuObserverTasks: [Task<Void, Never>] = []
+    /// Bağlam menüsü veya "…" menüsü açıkken panel kapanmamalı.
+    private var isMenuTracking = false
+    private var openTask: Task<Void, Never>?
+    private var closeTask: Task<Void, Never>?
+
+    /// ⌥ Space: AI sekmesini her yerden aç/kapat.
+    private var aiHotKey: GlobalHotKey?
+    /// Klavyeyle açıldıysa imleç dışarıdayken kapanmaz; imleç panele girince normale döner.
+    private var isOpenedByKeyboard = false
+    private static let keyboardHoldReason = "keyboard-open"
+    private var resignKeyTask: Task<Void, Never>?
+
+    private let openDelay: Duration = .milliseconds(150)
+    private let closeDelay: Duration = .milliseconds(300)
+    private let dragRecheckInterval: Duration = .milliseconds(200)
+
+    private let openAnimation = Animation.spring(response: 0.38, dampingFraction: 0.78)
+    private let closeAnimation = Animation.spring(response: 0.32, dampingFraction: 0.9)
+
+    func start() {
+        let panel = NotchPanel(contentRect: .zero)
+        let rootView = NotchRootView(viewModel: viewModel) { [weak self] in
+            self?.handleMouseMovement()
+        }
+        .environment(filesBrowser)
+        let hostingView = NSHostingView(rootView: rootView)
+        // Pencere boyutunu SwiftUI değil, biz belirliyoruz.
+        hostingView.sizingOptions = []
+        panel.contentView = hostingView
+        panel.ignoresMouseEvents = true
+        self.panel = panel
+
+        layoutPanel()
+        panel.orderFrontRegardless()
+
+        // Panel ilk açıldığında dosyalar hazır olsun.
+        filesBrowser.setRoot(AppSettings.shared.filesFolderURL)
+
+        installEventMonitors()
+        observeScreenChanges()
+        observeMenuTracking()
+        installKeyboardAccess()
+    }
+
+    // MARK: - Klavye ile açma (⌥ Space)
+
+    private func installKeyboardAccess() {
+        aiHotKey = GlobalHotKey(keyCode: kVK_Space, modifiers: optionKey) { [weak self] in
+            self?.toggleFromKeyboard(tab: .ai)
+        }
+
+        // Esc: paneli kapat.
+        panel?.onCancel = { [weak self] in
+            self?.close()
+        }
+
+        // Özelliklerden sekme değiştirme (ör. sağ tık › "AI'a sor").
+        NotchCommands.showTab = { [weak self] tab in
+            withAnimation(NotchViewModel.tabAnimation) {
+                self?.viewModel.selectedTab = tab
+            }
+        }
+
+        // Klavyeyle açıkken başka bir yere tıklanırsa (panel klavyeyi kaybederse) kapan.
+        resignKeyTask = Task { [weak self] in
+            for await notification in NotificationCenter.default.notifications(named: NSWindow.didResignKeyNotification) {
+                guard let self, (notification.object as? NSWindow) === self.panel, self.isOpenedByKeyboard else { continue }
+                self.close()
+            }
+        }
+    }
+
+    /// Kısayola basılınca: panel o sekmede açıksa kapat, değilse o sekmeyle aç ve soru kutusuna odaklan.
+    private func toggleFromKeyboard(tab: NotchTab) {
+        if viewModel.isOpen, viewModel.selectedTab == tab {
+            close()
+            return
+        }
+
+        viewModel.selectedTab = tab
+        isOpenedByKeyboard = true
+        PanelHold.hold(Self.keyboardHoldReason)
+        cancelOpen()
+        cancelClose()
+        open()
+        // Uygulamayı öne almadan panel klavyeyi alır (Spotlight gibi).
+        panel?.makeKey()
+        AIChat.shared.requestInputFocus()
+    }
+
+    /// İmleç panele girdiyse artık normal (fareyle) davranış geçerli.
+    private func endKeyboardMode() {
+        guard isOpenedByKeyboard else { return }
+        isOpenedByKeyboard = false
+        PanelHold.release(Self.keyboardHoldReason)
+    }
+
+    // MARK: - Yerleşim
+
+    private func layoutPanel() {
+        guard let panel, let screen = NotchGeometry.preferredScreen() else { return }
+        let geometry = NotchGeometry(screen: screen)
+        self.geometry = geometry
+
+        viewModel.hasNotch = geometry.hasNotch
+        viewModel.closedSize = geometry.closedSize
+
+        panel.setFrame(geometry.topCenteredRect(size: NotchViewModel.windowSize), display: true)
+    }
+
+    private func observeScreenChanges() {
+        screenObserverTask = Task { [weak self] in
+            let changes = NotificationCenter.default.notifications(
+                named: NSApplication.didChangeScreenParametersNotification
+            )
+            for await _ in changes {
+                self?.layoutPanel()
+            }
+        }
+    }
+
+    private func observeMenuTracking() {
+        let pairs: [(Notification.Name, Bool)] = [
+            (NSMenu.didBeginTrackingNotification, true),
+            (NSMenu.didEndTrackingNotification, false),
+        ]
+        menuObserverTasks = pairs.map { name, isTracking in
+            Task { [weak self] in
+                for await _ in NotificationCenter.default.notifications(named: name) {
+                    self?.isMenuTracking = isTracking
+                }
+            }
+        }
+    }
+
+    // MARK: - Fare izleme
+
+    private func installEventMonitors() {
+        let mask: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .leftMouseUp]
+
+        // Diğer uygulamalara giden olaylar (panel kapalıyken imleç çentiğe gelince).
+        if let global = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { [weak self] _ in
+            MainActor.assumeIsolated { self?.handleMouseMovement() }
+        }) {
+            eventMonitors.append(global)
+        }
+
+        // Kendi panelimize gelen olaylar (panel açıkken).
+        if let local = NSEvent.addLocalMonitorForEvents(matching: mask, handler: { [weak self] event in
+            MainActor.assumeIsolated { self?.handleMouseMovement() }
+            return event
+        }) {
+            eventMonitors.append(local)
+        }
+    }
+
+    /// SwiftUI hover değişimlerinden de çağrılır; monitörlerin kaçırdığı durumlar için ek güvence.
+    func handleMouseMovement() {
+        guard geometry != nil else { return }
+
+        let isInside = isMouseInsideActiveArea
+        updateClickThrough(isMouseInside: isInside)
+
+        if isInside, viewModel.isOpen {
+            endKeyboardMode()
+        }
+
+        if isInside {
+            cancelClose()
+            if !viewModel.isOpen { scheduleOpen() }
+        } else {
+            cancelOpen()
+            if viewModel.isOpen { scheduleClose() }
+        }
+    }
+
+    /// Pencere en büyük panel boyutunda sabit olduğu için, görünen şeklin dışındaki şeffaf
+    /// alana gelen tıklamaların alttaki uygulamaya geçmesi gerekir.
+    /// Sürükleme sürerken değiştirilmez; yoksa desk'e geri bırakma çalışmazdı.
+    private func updateClickThrough(isMouseInside: Bool) {
+        guard let panel else { return }
+        // Panel "açık tut" (PanelHold) ile açık kalsa bile şeffaf alan tıklamaları yutmamalı;
+        // sadece sürükleme/menü sırasında kilitlenir.
+        let shouldIgnore = !(viewModel.isOpen && (isMouseInside || isInteractionInProgress))
+        if panel.ignoresMouseEvents != shouldIgnore {
+            panel.ignoresMouseEvents = shouldIgnore
+        }
+    }
+
+    private var isMouseInsideActiveArea: Bool {
+        guard let geometry else { return false }
+        let mouse = NSEvent.mouseLocation
+
+        if viewModel.isOpen {
+            return geometry.topCenteredRect(size: viewModel.panelSize)
+                .insetBy(dx: 0, dy: -1)
+                .contains(mouse)
+        } else {
+            // Kapalı çentiği yakalamak kolay olsun diye biraz genişletilmiş alan.
+            return geometry.topCenteredRect(size: viewModel.closedBodySize)
+                .insetBy(dx: -8, dy: -1)
+                .contains(mouse)
+        }
+    }
+
+    /// Sürükleme veya menü sürüyor (sol fare tuşu basılı, sürükleme bildirildi ya da menü açık).
+    private var isInteractionInProgress: Bool {
+        viewModel.isDragging || isMenuTracking || (NSEvent.pressedMouseButtons & 1) != 0
+    }
+
+    /// Bir etkileşim sürüyorsa veya bir özellik paneli tutuyorsa (ör. çeviri sürüyor,
+    /// klavyeyle açıldı) panel kapanmaz.
+    private var shouldStayOpen: Bool {
+        isInteractionInProgress || PanelHold.isActive
+    }
+
+    // MARK: - Açma / kapama
+
+    private func scheduleOpen() {
+        guard openTask == nil else { return }
+        openTask = Task { [weak self, openDelay] in
+            try? await Task.sleep(for: openDelay)
+            guard let self, !Task.isCancelled else { return }
+            self.openTask = nil
+            if self.isMouseInsideActiveArea { self.open() }
+        }
+    }
+
+    private func scheduleClose() {
+        guard closeTask == nil else { return }
+        closeTask = Task { [weak self, closeDelay, dragRecheckInterval] in
+            try? await Task.sleep(for: closeDelay)
+            while let self, !Task.isCancelled {
+                if self.isMouseInsideActiveArea {
+                    self.closeTask = nil
+                    return
+                }
+                if self.shouldStayOpen {
+                    // Sürükleme / menü bitene kadar bekle, sonra tekrar değerlendir.
+                    try? await Task.sleep(for: dragRecheckInterval)
+                    continue
+                }
+                self.closeTask = nil
+                self.close()
+                return
+            }
+        }
+    }
+
+    private func cancelOpen() {
+        openTask?.cancel()
+        openTask = nil
+    }
+
+    private func cancelClose() {
+        closeTask?.cancel()
+        closeTask = nil
+    }
+
+    private func open() {
+        guard !viewModel.isOpen else { return }
+        panel?.ignoresMouseEvents = false
+        withAnimation(openAnimation) {
+            viewModel.isOpen = true
+        }
+    }
+
+    private func close() {
+        guard viewModel.isOpen else { return }
+        endKeyboardMode()
+        cancelClose()
+        panel?.ignoresMouseEvents = true
+        withAnimation(closeAnimation) {
+            viewModel.isOpen = false
+        } completion: { [weak self] in
+            self?.resignKeyIfNeeded()
+        }
+    }
+
+    /// Panel tıklamayla key olduysa, kapanınca klavyeyi öndeki uygulamaya geri ver.
+    /// Panel kısa süre gizlenip tekrar gösterilir; kapalı çentik siyah olduğu için fark edilmez.
+    private func resignKeyIfNeeded() {
+        guard let panel, panel.isKeyWindow, !viewModel.isOpen else { return }
+        panel.orderOut(nil)
+        panel.orderFrontRegardless()
+    }
+}
