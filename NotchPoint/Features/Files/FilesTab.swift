@@ -11,7 +11,8 @@ import SwiftUI
 /// Dosyalar sürüklenip başka uygulamalara bırakılabilir.
 ///
 /// Klavye: ←→↑↓ seç · ⏎ / ⌘↓ aç · ⌫ / ⌘↑ üst klasör · boşluk Quick Look · Esc temizle ·
-/// harf yazmaya başlamak aramayı açar.
+/// harf yazmaya başlamak aramayı açar. En üst satırda ↑ (veya temizlenecek bir şey yokken Esc)
+/// sekme çubuğuna çıkar (`NotchKeyboard`).
 struct FilesTab: View {
     @Environment(FilesBrowser.self) private var browser
     private let settings = AppSettings.shared
@@ -112,6 +113,11 @@ struct FilesTab: View {
             browser.locations.refresh()
         }
         .onDisappear { browser.recents.setVisible(false) }
+        // Sekme çubuğundan ↓ / ⏎ ile inilince ızgara odak alır, seçili yoksa ilk öğe seçilir.
+        .onChange(of: NotchKeyboard.shared.contentFocusRequest) {
+            focus = .browser
+            if selection == nil { moveSelection(by: 0) }
+        }
         .onChange(of: desks.activeDeskID) { modeChanged() }
         .onChange(of: desks.layout) { modeChanged() }
     }
@@ -232,7 +238,13 @@ struct FilesTab: View {
             guard focus != .search else { return .ignored }
             moveSelection(by: 1)
         case .upArrow:
-            moveSelection(by: -(isSearching ? 1 : gridColumns))
+            let step = isSearching ? 1 : gridColumns
+            // Arama kutusunda veya en üst satırda: sekme çubuğuna çık.
+            if focus == .search || isAtTopRow(step: step) {
+                NotchKeyboard.shared.focusTabBar()
+            } else {
+                moveSelection(by: -step)
+            }
         case .downArrow:
             moveSelection(by: isSearching ? 1 : gridColumns)
             // Arama kutusundan aşağı ok: sonuçlara geç.
@@ -243,8 +255,11 @@ struct FilesTab: View {
         case .escape:
             if isSearching {
                 searchText = ""
-            } else {
+            } else if selection != nil {
                 selection = nil
+            } else {
+                // Temizlenecek bir şey yok: bir kat yukarı, sekme çubuğuna.
+                NotchKeyboard.shared.focusTabBar()
             }
             focus = .browser
         default:
@@ -264,6 +279,12 @@ struct FilesTab: View {
         searchText += press.characters
         focus = .search
         return .handled
+    }
+
+    /// Seçim yok ya da ilk satırda: yukarıda başka öğe kalmadı.
+    private func isAtTopRow(step: Int) -> Bool {
+        guard let current = activeItems.firstIndex(where: { $0.url == selection }) else { return true }
+        return current < step
     }
 
     private func moveSelection(by delta: Int) {

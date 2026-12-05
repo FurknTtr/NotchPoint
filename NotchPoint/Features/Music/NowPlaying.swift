@@ -95,19 +95,26 @@ final class NowPlaying {
             observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] notification in
                 let info = notification.userInfo ?? [:]
                 MainActor.assumeIsolated {
-                    let update = name == SpotifyController.notificationName
-                        ? SpotifyController.parse(info)
-                        : AppleMusicController.parse(info)
-                    self?.handle(update)
+                    if name == SpotifyController.notificationName {
+                        // Spotify konumu bildirimle verir; hemen işlenir (sıra korunur).
+                        self?.handle(SpotifyController.parse(info))
+                    } else {
+                        // Müzik konumu vermez; arka planda sorulup sonra işlenir.
+                        var update = AppleMusicController.parse(info)
+                        Task { @MainActor in
+                            update.position = await AppleMusicController.fetchPosition()
+                            self?.handle(update)
+                        }
+                    }
                 }
             })
         }
-        refresh()
+        Task { await refresh() }
     }
 
     /// Açılışta anlık durumu sorar (sadece açık olan uygulamalara; Spotify önce).
-    func refresh() {
-        let updates = [SpotifyController.fetchState(), AppleMusicController.fetchState()].compactMap { $0 }
+    func refresh() async {
+        let updates = [await SpotifyController.fetchState(), await AppleMusicController.fetchState()].compactMap { $0 }
         updateAutomationStatus()
         if let playing = updates.first(where: { $0.state == .playing }) ?? updates.first(where: { $0.state == .paused }) {
             apply(playing)
@@ -116,31 +123,29 @@ final class NowPlaying {
 
     // MARK: - Kontroller
 
+    // Komutlar arka plandaki AppleScript kuyruğuna gider; düğme hemen döner, arayüz beklemez.
+
     func playPause() {
-        switch source {
-        case .spotify: SpotifyController.playPause()
-        case .appleMusic: AppleMusicController.playPause()
-        case nil: return
-        }
-        updateAutomationStatus()
+        send(spotify: SpotifyController.playPause, appleMusic: AppleMusicController.playPause)
     }
 
     func next() {
-        switch source {
-        case .spotify: SpotifyController.next()
-        case .appleMusic: AppleMusicController.next()
-        case nil: return
-        }
-        updateAutomationStatus()
+        send(spotify: SpotifyController.next, appleMusic: AppleMusicController.next)
     }
 
     func previous() {
-        switch source {
-        case .spotify: SpotifyController.previous()
-        case .appleMusic: AppleMusicController.previous()
-        case nil: return
+        send(spotify: SpotifyController.previous, appleMusic: AppleMusicController.previous)
+    }
+
+    private func send(spotify: @escaping () async -> Void, appleMusic: @escaping () async -> Void) {
+        guard let source else { return }
+        Task {
+            switch source {
+            case .spotify: await spotify()
+            case .appleMusic: await appleMusic()
+            }
+            updateAutomationStatus()
         }
-        updateAutomationStatus()
     }
 
     // MARK: - Konum
@@ -154,24 +159,29 @@ final class NowPlaying {
 
     /// Konumu uygulamadan yeniden okur (ileri/geri sarmayı yakalamak için).
     func syncPosition() {
-        let position: Double? = switch source {
-        case .spotify: SpotifyController.fetchPosition()
-        case .appleMusic: AppleMusicController.fetchPosition()
-        case nil: nil
+        guard let source else { return }
+        Task {
+            let position: Double? = switch source {
+            case .spotify: await SpotifyController.fetchPosition()
+            case .appleMusic: await AppleMusicController.fetchPosition()
+            }
+            // Bu arada başka uygulamaya geçildiyse eski uygulamanın konumu yazılmaz.
+            if let position, self.source == source { setPosition(position) }
         }
-        if let position { setPosition(position) }
     }
 
     /// Şarkıda verilen saniyeye atlar (söze tıklanınca). Yeni konum bilindiği için uygulamaya
     /// ayrıca sorulmaz.
     func seek(to seconds: Double) {
-        switch source {
-        case .spotify: SpotifyController.seek(to: seconds)
-        case .appleMusic: AppleMusicController.seek(to: seconds)
-        case nil: return
+        guard let source else { return }
+        Task {
+            switch source {
+            case .spotify: await SpotifyController.seek(to: seconds)
+            case .appleMusic: await AppleMusicController.seek(to: seconds)
+            }
+            updateAutomationStatus()
+            if !isAutomationDenied { setPosition(seconds) }
         }
-        updateAutomationStatus()
-        if !isAutomationDenied { setPosition(seconds) }
     }
 
     private func setPosition(_ position: Double) {
@@ -187,13 +197,20 @@ final class NowPlaying {
             apply(update)
         }
         // Gösterilen durdu/duraklarsa ve öbür uygulama çalıyorsa ona geç.
-        if update.source == source, update.state != .playing, let other = otherPlayingUpdate(than: update.source) {
-            apply(other)
+        if update.source == source, update.state != .playing {
+            let stopped = update.source
+            Task {
+                guard let other = await otherPlayingUpdate(than: stopped),
+                      // Bu arada durmuş olan yeniden çalmaya başladıysa geçilmez.
+                      self.source == stopped, state != .playing
+                else { return }
+                apply(other)
+            }
         }
     }
 
-    private func otherPlayingUpdate(than source: Source) -> Update? {
-        let other = source == .spotify ? AppleMusicController.fetchState() : SpotifyController.fetchState()
+    private func otherPlayingUpdate(than source: Source) async -> Update? {
+        let other = source == .spotify ? await AppleMusicController.fetchState() : await SpotifyController.fetchState()
         return other?.state == .playing ? other : nil
     }
 
@@ -224,6 +241,10 @@ final class NowPlaying {
         }
         trackID = update.trackID
         if trackChanged, update.state != .stopped { loadArtwork(for: update.source) }
+        // Spotify'a özel durum (beğenildi mi, karıştırma, sıra) yeni şarkıya göre yenilenir.
+        if trackChanged, update.source == .spotify, update.state != .stopped {
+            SpotifyFeatures.shared.trackDidChange(uri: update.trackID)
+        }
     }
 
     private func loadArtwork(for source: Source) {
@@ -231,7 +252,7 @@ final class NowPlaying {
         artworkTask = Task { [weak self] in
             let data: Data? = switch source {
             case .spotify: await SpotifyController.fetchArtwork()
-            case .appleMusic: AppleMusicController.fetchArtwork()
+            case .appleMusic: await AppleMusicController.fetchArtwork()
             }
             var thumbnail: CGImage?
             if let data { thumbnail = await Self.downsample(data) }

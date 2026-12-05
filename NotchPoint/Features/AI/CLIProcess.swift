@@ -79,33 +79,53 @@ nonisolated enum CLIProcess {
             try? input.fileHandleForWriting.close()
 
             // Hata çıktısı ayrı okunur; dolarsa süreç tıkanmasın.
-            let errorTask = Task { () -> String in
-                var collected = ""
-                for try await line in errorOutput.fileHandleForReading.bytes.lines {
-                    collected += line + "\n"
-                }
-                return collected
+            let stderrData = ErrorCollector()
+            let errorGroup = DispatchGroup()
+            errorGroup.enter()
+            DispatchQueue.global(qos: .utility).async {
+                stderrData.data = errorOutput.fileHandleForReading.readDataToEndOfFile()
+                errorGroup.leave()
             }
 
-            Task {
-                do {
-                    for try await line in output.fileHandleForReading.bytes.lines {
-                        if let event = parse(line) {
+            // Çıktı kendi GCD iş parçacığında, beklemeden okunur. Okuma geride kalınca boru
+            // tamponu (64 KB) doluyordu; CLI bitip kapanırken okunmamış kısım kayboluyor,
+            // cevap yarıda kesiliyordu.
+            DispatchQueue.global(qos: .userInitiated).async {
+                let handle = output.fileHandleForReading
+                var buffer = Data()
+                func emitLines() {
+                    while let newline = buffer.firstIndex(of: 0x0A) {
+                        let lineData = buffer[buffer.startIndex..<newline]
+                        buffer.removeSubrange(buffer.startIndex...newline)
+                        if let line = String(data: lineData, encoding: .utf8), let event = parse(line) {
                             continuation.yield(event)
                         }
                     }
-                    process.waitUntilExit()
-                    let stderrText = (try? await errorTask.value) ?? ""
-                    if process.terminationStatus != 0, process.terminationReason != .uncaughtSignal {
-                        continuation.finish(throwing: CLIError.failed(stderrText.trimmingCharacters(in: .whitespacesAndNewlines)))
-                    } else {
-                        continuation.finish()
-                    }
-                } catch {
-                    continuation.finish(throwing: error)
+                }
+                while true {
+                    let chunk = handle.availableData
+                    if chunk.isEmpty { break }
+                    buffer.append(chunk)
+                    emitLines()
+                }
+                buffer.append(0x0A)
+                emitLines()
+
+                process.waitUntilExit()
+                errorGroup.wait()
+                let stderrText = String(data: stderrData.data, encoding: .utf8) ?? ""
+                if process.terminationStatus != 0, process.terminationReason != .uncaughtSignal {
+                    continuation.finish(throwing: CLIError.failed(stderrText.trimmingCharacters(in: .whitespacesAndNewlines)))
+                } else {
+                    continuation.finish()
                 }
             }
         }
+    }
+
+    /// Hata çıktısını okuma kuyruğundan bitiş kuyruğuna taşır (`DispatchGroup` sırayı garanti eder).
+    private final class ErrorCollector: @unchecked Sendable {
+        var data = Data()
     }
 
     /// Kısa komutlar için (ör. model listesi): çıktının tamamını döner.

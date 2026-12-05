@@ -89,6 +89,11 @@ final class AppSettings {
         didSet { save() }
     }
 
+    /// Spotify Web API: kullanıcının developer.spotify.com'da açtığı uygulamanın Client ID'si (gizli değil).
+    var spotifyClientID: String = "" {
+        didSet { save() }
+    }
+
     // MARK: - Kalıcılık
 
     /// Diske yazılan biçim. Yeni ayarlar eklendikçe buraya opsiyonel alan olarak eklenir.
@@ -103,6 +108,7 @@ final class AppSettings {
         var aiEffort: String?
         var aiGeminiModel: String?
         var musicShowsLyrics: Bool?
+        var spotifyClientID: String?
     }
 
     @ObservationIgnored
@@ -121,6 +127,7 @@ final class AppSettings {
             aiEffort = stored.aiEffort ?? "medium"
             aiGeminiModel = stored.aiGeminiModel ?? AntigravityCLI.defaultModel
             musicShowsLyrics = stored.musicShowsLyrics ?? false
+            spotifyClientID = stored.spotifyClientID ?? ""
         }
     }
 
@@ -135,7 +142,8 @@ final class AppSettings {
             aiModel: aiModel,
             aiEffort: aiEffort,
             aiGeminiModel: aiGeminiModel,
-            musicShowsLyrics: musicShowsLyrics
+            musicShowsLyrics: musicShowsLyrics,
+            spotifyClientID: spotifyClientID
         )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]

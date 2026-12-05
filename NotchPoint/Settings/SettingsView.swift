@@ -22,37 +22,10 @@ struct SettingsView: View {
             }
 
             Tab(NotchTab.music.title, systemImage: NotchTab.music.symbol) {
-                UpcomingSettingsPane(tab: .music, upcoming: [
-                    "Spotify / Apple Music tercihi",
-                ])
+                MusicSettingsView()
             }
         }
         .frame(width: 640, height: 440)
-    }
-}
-
-/// Henüz uygulanmamış sekmelerin ayar sayfası: gelecek ayarları listeler.
-private struct UpcomingSettingsPane: View {
-    let tab: NotchTab
-    let upcoming: [String]
-
-    var body: some View {
-        Form {
-            // Müzik paneli sabit boyutlu; diğer sekmelerde seçilebilir.
-            if tab != .music {
-                PanelSizeSection(tab: tab)
-            }
-
-            Section {
-                ForEach(upcoming, id: \.self) { item in
-                    Label(item, systemImage: "circle.dashed")
-                        .foregroundStyle(.secondary)
-                }
-            } header: {
-                Text("\(tab.title) ayarları sonraki aşamada gelecek")
-            }
-        }
-        .formStyle(.grouped)
     }
 }
 

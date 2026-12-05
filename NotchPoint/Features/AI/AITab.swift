@@ -307,6 +307,12 @@ struct AITab: View {
                 .lineLimit(1...4)
                 .focused($isInputFocused)
                 .onSubmit(send)
+                // Kutu boşken ↑: sekme çubuğuna çık (doluyken ↑ yazının içinde imleci taşır).
+                .onKeyPress(.upArrow) {
+                    guard input.isEmpty else { return .ignored }
+                    NotchKeyboard.shared.focusTabBar()
+                    return .handled
+                }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 7)
                 .background(RoundedRectangle(cornerRadius: 10).fill(.white.opacity(0.1)))

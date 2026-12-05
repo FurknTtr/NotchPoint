@@ -11,6 +11,13 @@ import SwiftUI
 struct MusicTab: View {
     private let nowPlaying = NowPlaying.shared
     private let settings = AppSettings.shared
+    private let spotify = SpotifyFeatures.shared
+
+    /// Klavyeyle odaklanılan düğme / baloncuk (`MusicKeyboard.swift`).
+    @State private var keyFocus: MusicKey?
+    @FocusState private var isKeyboardFocused: Bool
+    /// Arama alanına klavyeyle girilince artar (alan yazı kutusunu odaklar).
+    @State private var paneFocusRequest = 0
 
     var body: some View {
         Group {
@@ -21,19 +28,56 @@ struct MusicTab: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .focusable()
+        .focused($isKeyboardFocused)
+        .focusEffectDisabled()
+        .onKeyPress(phases: .down, action: handleKey)
+        // Sekme çubuğundan ↓ / ⏎ ile inilince oynat/duraklat odaklanır.
+        .onChange(of: NotchKeyboard.shared.contentFocusRequest) {
+            isKeyboardFocused = true
+            keyFocus = .playPause
+        }
+        .onChange(of: NotchKeyboard.shared.isTabBarFocused) { _, onTabBar in
+            if onTabBar { keyFocus = nil }
+        }
+        // Panel her açıldığında (sekme kapanınca görünüm kaldırılıyor): beğeni sorulur, telefondan
+        // vb. değiştirilmiş olabilecek karıştırma / tekrar modu tazelenir.
+        .onAppear { spotify.panelDidAppear() }
+        .onDisappear { spotify.panelDidDisappear() }
     }
 
     private var showsLyrics: Bool { settings.musicShowsLyrics }
+    private var isSpotify: Bool { nowPlaying.source == .spotify }
+    /// Sağ alanda sözler yerine Spotify araması.
+    private var showsSearch: Bool { isSpotify && spotify.showsSearch }
+    /// Sağ alan dolu mu (sözler veya arama): bilgi sütunu daralır, baloncuklar ikona iner.
+    private var showsRightPane: Bool { showsLyrics || showsSearch }
 
     private var player: some View {
         HStack(spacing: 14) {
             AlbumArtwork(image: nowPlaying.artwork, cornerRadius: 10)
                 .frame(width: 120, height: 120)
+                .contextMenu {
+                    if isSpotify {
+                        Button("Albümü baştan çal", systemImage: "square.stack") {
+                            spotify.playCurrentAlbum()
+                        }
+                        .disabled(!spotify.isConnected)
+                    }
+                }
 
             info
-                .frame(maxWidth: showsLyrics ? 160 : .infinity, maxHeight: 120, alignment: .leading)
+                .frame(maxWidth: showsRightPane ? 170 : .infinity, maxHeight: 120, alignment: .leading)
 
-            if showsLyrics {
+            if showsSearch {
+                // Alandan Esc (veya en üstte ↑ / sağa çıkış) ile büyüteç baloncuğuna dönülür.
+                SpotifySearchPane(focusRequest: paneFocusRequest) {
+                    keyFocus = .search
+                    isKeyboardFocused = true
+                }
+                    .frame(height: 140)
+                    .transition(.opacity)
+            } else if showsLyrics {
                 LyricsView()
                     .frame(height: 140)
                     .transition(.opacity)
@@ -43,13 +87,29 @@ struct MusicTab: View {
         }
         .padding(.horizontal, 8)
         .animation(.snappy, value: showsLyrics)
+        .animation(.snappy, value: showsSearch)
     }
 
     private var info: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(nowPlaying.title)
-                .font(.system(size: 16, weight: .semibold))
-                .lineLimit(1)
+            HStack(spacing: 6) {
+                Text(nowPlaying.title)
+                    .font(.system(size: 16, weight: .semibold))
+                    .lineLimit(1)
+                if isSpotify, let isLiked = spotify.isLiked {
+                    Button(action: spotify.toggleLike) {
+                        Image(systemName: isLiked ? "heart.fill" : "heart")
+                            .font(.system(size: 14))
+                            .foregroundStyle(isLiked ? .green : .white.opacity(0.7))
+                            .contentTransition(.symbolEffect(.replace))
+                            .padding(3)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .keyFocusRing(keyFocus == .like)
+                    .help(isLiked ? "Beğenilenlerden çıkar" : "Beğenilenlere ekle")
+                }
+            }
             Text(nowPlaying.artist)
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
@@ -69,27 +129,28 @@ struct MusicTab: View {
                     .font(.system(size: 10))
                     .foregroundStyle(.orange)
                     .lineLimit(2)
+            } else if isSpotify, let notice = spotify.notice {
+                // Spotify'dan kısa bilgi/hata (ör. "Sıraya eklendi"); birkaç saniye sonra kaybolur.
+                Text(notice)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .transition(.opacity)
             }
         }
+        .animation(.snappy, value: spotify.notice)
     }
 
     private var songName: String { "\"\(nowPlaying.title)\" (\(nowPlaying.artist))" }
 
-    /// Sözler (LRCLIB'den) soruya eklenir; internet ek bilgi için açık.
+    /// Sadece internet: sözler eklenmez, AI kendisi bakar.
     private var aboutPrompt: String {
-        "\(songName) şarkısı ne anlatıyor? Sözleri aşağıda, onlara bakarak anlat; "
-            + "ek bilgi için internete de bakabilirsin."
+        "\(songName) şarkısının anlatısı ne? İnternete bakabilirsin."
     }
 
-    /// Sözler bulunamazsa: AI sözlere ve hakkındaki yazılara internetten kendisi bakar.
-    private var aboutPromptWithoutLyrics: String {
-        "\(songName) şarkısı ne anlatıyor? Sözlerine ve hakkındaki bilgilere internetten bakarak anlat."
-    }
-
-    /// İnternet açık + sözler soruya eklenir (bulunursa).
+    /// Sözler (LRCLIB'den) soruya eklenir; internet de açık. Sözler bulunamazsa `aboutPrompt` gider.
     private var withLyricsPrompt: String {
-        "\(songName) şarkısını şarkı sözleriyle birlikte ne anlatıyor bakar mısın? "
-            + "Sözler aşağıda; gerekirse internetten de bakabilirsin."
+        "\(songName) şarkısının anlatısı ne? Sana sözlerini veriyorum, ayrıca internete de bakabilirsin."
     }
 
     private var bubbles: some View {
@@ -99,22 +160,24 @@ struct MusicTab: View {
         let busyTitle = "AI meşgul…"
         let busyPreview = "AI şu an başka bir soruyu cevaplıyor. Cevap bitince tekrar dene."
 
-        return VStack(alignment: .trailing, spacing: 8) {
+        // Spotify'da 4. baloncuk (arama) var; küçük haldeyken alt alta sığsın diye aralık daralır.
+        return VStack(alignment: .trailing, spacing: showsRightPane && isSpotify ? 4 : 8) {
             MusicBubble(
                 title: isBusy ? busyTitle : "Bu şarkı ne anlatıyor?",
-                isCompact: showsLyrics,
-                preview: isBusy ? busyPreview : aboutPrompt + "\n\n+ şarkı sözleri eklenir"
+                isCompact: showsRightPane,
+                preview: isBusy ? busyPreview : aboutPrompt
             ) {
                 AIProviderIcon(provider: provider, size: 14)
             } action: {
-                askWithLyrics(aboutPrompt, fallback: aboutPromptWithoutLyrics, provider: provider)
+                ask(aboutPrompt, context: nil, provider: provider)
             }
             .disabled(provider.executable == nil || isBusy)
             .opacity(isBusy ? 0.5 : 1)
+            .keyFocusRing(keyFocus == .askAbout)
 
             MusicBubble(
                 title: isBusy ? busyTitle : "Sözleriyle yorumla",
-                isCompact: showsLyrics,
+                isCompact: showsRightPane,
                 preview: isBusy ? busyPreview : withLyricsPrompt + "\n\n+ şarkı sözleri eklenir"
             ) {
                 AIProviderIcon(provider: provider, size: 14)
@@ -125,19 +188,48 @@ struct MusicTab: View {
                             .offset(x: 4, y: 3)
                     }
             } action: {
-                // Sözler bulunamazsa "Sözler aşağıda" demesin.
-                askWithLyrics(withLyricsPrompt, fallback: aboutPromptWithoutLyrics, provider: provider)
+                // Sözler bulunamazsa "sözlerini veriyorum" demesin.
+                askWithLyrics(withLyricsPrompt, fallback: aboutPrompt, provider: provider)
             }
             .disabled(provider.executable == nil || isBusy)
             .opacity(isBusy ? 0.5 : 1)
+            .keyFocusRing(keyFocus == .askWithLyrics)
 
-            MusicBubble(title: showsLyrics ? "Sözleri gizle" : "Sözler", isCompact: showsLyrics, isActive: showsLyrics) {
-                Image(systemName: "quote.bubble")
-                    .font(.system(size: 12))
-            } action: {
-                settings.musicShowsLyrics.toggle()
+            // Geniş halde Sözler ile büyüteç yan yana (yükseklik 3 baloncuğu geçmesin);
+            // küçük halde ikonlar alt alta.
+            if showsRightPane {
+                lyricsBubble
+                if isSpotify { searchBubble }
+            } else {
+                HStack(spacing: 6) {
+                    lyricsBubble
+                    if isSpotify { searchBubble }
+                }
             }
         }
+    }
+
+    /// Sözler ve arama aynı alanı paylaşır; biri açılınca öbürü kapanır.
+    private var lyricsBubble: some View {
+        MusicBubble(title: showsLyrics ? "Sözleri gizle" : "Sözler", isCompact: showsRightPane, isActive: showsLyrics) {
+            Image(systemName: "quote.bubble")
+                .font(.system(size: 12))
+        } action: {
+            spotify.showsSearch = false
+            settings.musicShowsLyrics.toggle()
+        }
+        .keyFocusRing(keyFocus == .lyrics)
+    }
+
+    private var searchBubble: some View {
+        MusicBubble(title: showsSearch ? "Aramayı kapat" : "Spotify'da ara", isCompact: true, isActive: showsSearch) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 12))
+        } action: {
+            if !spotify.showsSearch { settings.musicShowsLyrics = false }
+            spotify.showsSearch.toggle()
+        }
+        .keyFocusRing(keyFocus == .search)
     }
 
     /// Sözler önbellekteyse hemen, değilse LRCLIB'den alınıp (~1 sn) soruya eklenir.
@@ -153,24 +245,128 @@ struct MusicTab: View {
                 let text = lyrics.plain.filter { $0 != "♪" }.joined(separator: "\n")
                 context = AIChat.QuestionContext(label: "Şarkı sözleri", text: "Şarkı sözleri:\n" + text)
             }
-            // Şarkı soruları hep aynı "Şarkılar" sohbetinde toplanır (yoksa açılır).
-            AIChat.shared.askNow(
-                context == nil ? fallback : prompt,
-                provider: provider,
-                allowWeb: true,
-                context: context,
-                conversationTitle: "Şarkılar"
-            )
-            NotchCommands.showTab(.ai)
+            ask(context == nil ? fallback : prompt, context: context, provider: provider)
         }
     }
 
+    /// Şarkı soruları hep aynı "Şarkılar" sohbetinde toplanır (yoksa açılır); internet açık.
+    private func ask(_ prompt: String, context: AIChat.QuestionContext?, provider: AIProvider) {
+        AIChat.shared.askNow(
+            prompt,
+            provider: provider,
+            allowWeb: true,
+            context: context,
+            conversationTitle: "Şarkılar"
+        )
+        NotchCommands.showTab(.ai)
+    }
+
     private var controls: some View {
-        HStack(spacing: 22) {
+        // Sağ alan doluyken bilgi sütunu dar (170 pt); düğmeler sıkışır.
+        HStack(spacing: isSpotify ? (showsRightPane ? 0 : 8) : 22) {
+            if isSpotify, let isShuffling = spotify.isShuffling {
+                ControlButton(symbol: "shuffle", size: 13, isActive: isShuffling, width: 28, action: spotify.toggleShuffle)
+                    .keyFocusRing(keyFocus == .shuffle)
+                    .help(isShuffling ? "Karıştırmayı kapat" : "Karıştır")
+            }
             ControlButton(symbol: "backward.fill", size: 16, action: nowPlaying.previous)
+                .keyFocusRing(keyFocus == .previous)
             ControlButton(symbol: nowPlaying.isPlaying ? "pause.fill" : "play.fill", size: 22, action: nowPlaying.playPause)
                 .contentTransition(.symbolEffect(.replace))
+                .keyFocusRing(keyFocus == .playPause)
             ControlButton(symbol: "forward.fill", size: 16, action: nowPlaying.next)
+                .keyFocusRing(keyFocus == .next)
+            if isSpotify, let repeatMode = spotify.repeatMode {
+                ControlButton(
+                    symbol: repeatMode == .track ? "repeat.1" : "repeat",
+                    size: 13,
+                    isActive: repeatMode != .off,
+                    width: 28,
+                    action: spotify.cycleRepeatMode
+                )
+                .keyFocusRing(keyFocus == .repeatMode)
+                .help(repeatMode == .off ? "Tekrarla" : repeatMode == .context ? "Sadece bu şarkıyı tekrarla" : "Tekrarı kapat")
+            }
+        }
+    }
+
+    // MARK: - Klavye
+
+    /// Ekrandaki sırayla, görünen kontroller.
+    private var controlKeys: [MusicKey] {
+        var keys: [MusicKey] = []
+        if isSpotify, spotify.isShuffling != nil { keys.append(.shuffle) }
+        keys += [.previous, .playPause, .next]
+        if isSpotify, spotify.repeatMode != nil { keys.append(.repeatMode) }
+        if isSpotify, spotify.isLiked != nil { keys.append(.like) }
+        return keys
+    }
+
+    /// Yukarıdan aşağı, görünen ve basılabilen baloncuklar.
+    private var bubbleKeys: [MusicKey] {
+        var keys: [MusicKey] = []
+        if AIChat.shared.provider.executable != nil, !AIChat.shared.isRunning {
+            keys += [.askAbout, .askWithLyrics]
+        }
+        keys.append(.lyrics)
+        if isSpotify { keys.append(.search) }
+        return keys
+    }
+
+    private func handleKey(_ press: KeyPress) -> KeyPress.Result {
+        guard nowPlaying.hasTrack else {
+            if press.key == .upArrow || press.key == .escape { NotchKeyboard.shared.focusTabBar() }
+            return .handled
+        }
+        let navigator = MusicKeyNavigator(controls: controlKeys, bubbles: bubbleKeys, hasPane: showsSearch)
+        // Odak yoksa (ör. fareyle açılmış) ilk ok oynat/duraklat'a gelir.
+        guard let current = keyFocus, controlKeys.contains(current) || bubbleKeys.contains(current) else {
+            if press.key == .escape { NotchKeyboard.shared.focusTabBar() } else { keyFocus = .playPause }
+            return .handled
+        }
+
+        let direction: MusicKeyNavigator.MoveDirection
+        switch press.key {
+        case .leftArrow: direction = .left
+        case .rightArrow: direction = .right
+        case .upArrow: direction = .up
+        case .downArrow: direction = .down
+        case .return, .space:
+            perform(current)
+            return .handled
+        case .escape:
+            NotchKeyboard.shared.focusTabBar()
+            return .handled
+        default:
+            return .ignored
+        }
+
+        switch navigator.target(from: current, direction) {
+        case .key(let key): keyFocus = key
+        case .tabBar: NotchKeyboard.shared.focusTabBar()
+        case .pane: paneFocusRequest += 1
+        case .none: break
+        }
+        return .handled
+    }
+
+    private func perform(_ key: MusicKey) {
+        let provider = AIChat.shared.provider
+        switch key {
+        case .shuffle: spotify.toggleShuffle()
+        case .previous: nowPlaying.previous()
+        case .playPause: nowPlaying.playPause()
+        case .next: nowPlaying.next()
+        case .repeatMode: spotify.cycleRepeatMode()
+        case .like: spotify.toggleLike()
+        case .askAbout: ask(aboutPrompt, context: nil, provider: provider)
+        case .askWithLyrics: askWithLyrics(withLyricsPrompt, fallback: aboutPrompt, provider: provider)
+        case .lyrics:
+            spotify.showsSearch = false
+            settings.musicShowsLyrics.toggle()
+        case .search:
+            if !spotify.showsSearch { settings.musicShowsLyrics = false }
+            spotify.showsSearch.toggle()
         }
     }
 
@@ -185,192 +381,6 @@ struct MusicTab: View {
             Text("Spotify veya Müzik'te çalan şarkı burada görünür.")
                 .font(.system(size: 11))
                 .foregroundStyle(.tertiary)
-        }
-    }
-}
-
-/// Sağdaki baloncuk. Sözler açıkken yer kalmadığı için sadece ikon (adı üzerine gelince görünür).
-/// `preview` verilirse üzerine gelince solunda AI'a gidecek sorunun tam metni görünür.
-private struct MusicBubble<Icon: View>: View {
-    let title: String
-    var isCompact = false
-    var isActive = false
-    var preview: String?
-    @ViewBuilder let icon: () -> Icon
-    let action: () -> Void
-
-    @State private var isHovering = false
-    @State private var showsPreview = false
-
-    var body: some View {
-        button
-            .onHover { isHovering = $0 }
-            // Fare üzerinden geçip giderken yanıp sönmesin diye kısa gecikme.
-            .task(id: isHovering) {
-                if isHovering {
-                    try? await Task.sleep(for: .milliseconds(350))
-                    guard !Task.isCancelled else { return }
-                }
-                showsPreview = isHovering && preview != nil
-            }
-            // Sistem açılır kutusu (Dosyalar'daki favoriler menüsü gibi ayrı, camlı pencere):
-            // panelin kenarına taşınca kesilmez.
-            .popover(isPresented: $showsPreview, arrowEdge: .bottom) {
-                PreviewCard(title: title, text: preview ?? "")
-            }
-    }
-
-    private var button: some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                icon()
-                if !isCompact {
-                    Text(title)
-                        .font(.system(size: 12, weight: .medium))
-                        .lineLimit(1)
-                }
-            }
-            .frame(minWidth: isCompact ? 18 : nil, minHeight: 18)
-            .padding(.horizontal, isCompact ? 7 : 12)
-            .padding(.vertical, isCompact ? 7 : 8)
-            .background(.white.opacity(isActive ? 0.22 : 0.1), in: .capsule)
-            .contentShape(.capsule)
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(.white)
-        // Önizlemesi olanlarda adı zaten kartta yazıyor.
-        .help(preview == nil ? title : "")
-    }
-}
-
-/// AI baloncuğunun önizlemesi: gönderilecek soru.
-private struct PreviewCard: View {
-    let title: String
-    let text: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(.secondary)
-            Text(text)
-                .font(.system(size: 12))
-                .foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(12)
-        .frame(width: 260, alignment: .leading)
-    }
-}
-
-private struct ControlButton: View {
-    let symbol: String
-    let size: CGFloat
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: size))
-                .frame(width: 36, height: 32)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(.white)
-    }
-}
-
-/// Albüm kapağı; kapak yoksa nota simgeli koyu kutu.
-struct AlbumArtwork: View {
-    let image: NSImage?
-    let cornerRadius: CGFloat
-
-    var body: some View {
-        ZStack {
-            if let image {
-                Image(nsImage: image)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-            } else {
-                Color.white.opacity(0.08)
-                Image(systemName: "music.note")
-                    .foregroundStyle(.tertiary)
-            }
-        }
-        .clipShape(.rect(cornerRadius: cornerRadius))
-    }
-}
-
-/// Kapalı çentikteki "çalıyor" animasyonu: zıplayan üç çubuk. Duraklayınca durur.
-///
-/// Core Animation ile çizilir: animasyon bir kez tanımlanır, sonra kareleri macOS'un çizim
-/// sunucusu üretir ve uygulama her karede hiç çalışmaz. Ölçüm (2026-12-02, 60 Hz ekran):
-/// SwiftUI ile her karede yeniden çizmek sürekli ~%8 CPU yiyordu; animasyonsuz ~%0,1.
-struct PlayingBars: NSViewRepresentable {
-    let isPlaying: Bool
-
-    func makeNSView(context: Context) -> PlayingBarsView { PlayingBarsView() }
-
-    func updateNSView(_ view: PlayingBarsView, context: Context) {
-        view.setPlaying(isPlaying)
-    }
-
-    func sizeThatFits(_ proposal: ProposedViewSize, nsView: PlayingBarsView, context: Context) -> CGSize? {
-        PlayingBarsView.size
-    }
-}
-
-final class PlayingBarsView: NSView {
-    static let size = CGSize(width: 3 * 3 + 2 * 2, height: 14)
-
-    private let barWidth: CGFloat = 3
-    private let spacing: CGFloat = 2
-    private let minHeight: CGFloat = 5
-    private let maxHeight: CGFloat = 14
-    /// Eski SwiftUI sürümündeki sin(t·hız + i·1,7) dalgasıyla aynı hız ve faz: yarım periyot = π / hız.
-    private let speeds: [Double] = [5.1, 6.7, 4.3]
-    private var bars: [CALayer] = []
-    private var isPlaying = false
-
-    init() {
-        super.init(frame: CGRect(origin: .zero, size: Self.size))
-        wantsLayer = true
-        for index in 0..<3 {
-            let bar = CALayer()
-            bar.backgroundColor = NSColor.white.withAlphaComponent(0.85).cgColor
-            bar.cornerRadius = barWidth / 2
-            bar.bounds = CGRect(x: 0, y: 0, width: barWidth, height: 4)
-            bar.position = CGPoint(x: CGFloat(index) * (barWidth + spacing) + barWidth / 2, y: maxHeight / 2)
-            layer?.addSublayer(bar)
-            bars.append(bar)
-        }
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError() }
-
-    func setPlaying(_ playing: Bool) {
-        guard playing != isPlaying else { return }
-        isPlaying = playing
-        for (index, bar) in bars.enumerated() {
-            bar.removeAllAnimations()
-            guard playing else {
-                bar.bounds.size.height = 4
-                continue
-            }
-            let halfPeriod = .pi / speeds[index]
-            let animation = CABasicAnimation(keyPath: "bounds.size.height")
-            animation.fromValue = minHeight
-            animation.toValue = maxHeight
-            animation.duration = halfPeriod
-            animation.autoreverses = true
-            animation.repeatCount = .infinity
-            // Sinüs gibi yumuşak dönüş.
-            animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-            // Çubuklar aynı anda zıplamasın: faz farkı (i·1,7 radyan) zamana çevrilir.
-            animation.timeOffset = Double(index) * 1.7 / speeds[index]
-            bar.bounds.size.height = minHeight
-            bar.add(animation, forKey: "bounce")
         }
     }
 }

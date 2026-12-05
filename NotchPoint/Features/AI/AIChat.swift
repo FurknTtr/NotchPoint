@@ -395,7 +395,10 @@ final class AIChat {
                     case .started(let id):
                         sessionID = id
                     case .thinking:
-                        if messages[index].text.isEmpty { messages[index].isThinking = true }
+                        // Düşünme parçaları yüzlerce gelir; her birinde yazmak listeyi baştan çizdiriyordu.
+                        if messages[index].text.isEmpty, !messages[index].isThinking {
+                            messages[index].isThinking = true
+                        }
                     case .status(let status):
                         flushText()
                         messages[index].status = status

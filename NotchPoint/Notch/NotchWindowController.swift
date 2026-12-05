@@ -28,8 +28,9 @@ final class NotchWindowController {
     private var openTask: Task<Void, Never>?
     private var closeTask: Task<Void, Never>?
 
-    /// ⌥ Space: AI sekmesini her yerden aç/kapat.
-    private var aiHotKey: GlobalHotKey?
+    /// Sekme kısayolları, her yerden aç/kapat: ⌥ Space → AI, ⌃⌥F → Dosyalar, ⌃⌥V → Pano, ⌃⌥M → Müzik.
+    /// (Sadece ⌃ + harf metin düzenleme kısayollarıyla çakışıyor; ⌃⌥ + harf sistemde boş.)
+    private var hotKeys: [GlobalHotKey] = []
     /// Klavyeyle açıldıysa imleç dışarıdayken kapanmaz; imleç panele girince normale döner.
     private var isOpenedByKeyboard = false
     private static let keyboardHoldReason = "keyboard-open"
@@ -67,16 +68,37 @@ final class NotchWindowController {
         installKeyboardAccess()
     }
 
-    // MARK: - Klavye ile açma (⌥ Space)
+    // MARK: - Klavye ile açma (sekme kısayolları)
 
     private func installKeyboardAccess() {
-        aiHotKey = GlobalHotKey(keyCode: kVK_Space, modifiers: optionKey) { [weak self] in
-            self?.toggleFromKeyboard(tab: .ai)
+        let shortcuts: [(keyCode: Int, modifiers: Int, tab: NotchTab)] = [
+            (kVK_Space, optionKey, .ai),
+            (kVK_ANSI_F, controlKey | optionKey, .files),
+            (kVK_ANSI_V, controlKey | optionKey, .clipboard),
+            (kVK_ANSI_M, controlKey | optionKey, .music),
+        ]
+        hotKeys = shortcuts.compactMap { shortcut in
+            GlobalHotKey(keyCode: shortcut.keyCode, modifiers: shortcut.modifiers) { [weak self] in
+                self?.toggleFromKeyboard(tab: shortcut.tab)
+            }
         }
 
-        // Esc: paneli kapat.
+        // Esc: sekmenin içindeyse sekme çubuğuna çık, çubuktaysa paneli kapat.
         panel?.onCancel = { [weak self] in
-            self?.close()
+            if NotchKeyboard.shared.isTabBarFocused {
+                self?.close()
+            } else {
+                NotchKeyboard.shared.focusTabBar()
+            }
+        }
+
+        // Sekme çubuğu odaktayken oklar / ⏎ / Esc burada işlenir, sekmenin içine gitmez.
+        if let monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown, handler: { [weak self] event in
+            let keyCode = Int(event.keyCode)
+            let handled = MainActor.assumeIsolated { self?.handleTabBarKey(keyCode) ?? false }
+            return handled ? nil : event
+        }) {
+            eventMonitors.append(monitor)
         }
 
         // Özelliklerden sekme değiştirme (ör. sağ tık › "AI'a sor").
@@ -95,14 +117,20 @@ final class NotchWindowController {
         }
     }
 
-    /// Kısayola basılınca: panel o sekmede açıksa kapat, değilse o sekmeyle aç ve soru kutusuna odaklan.
+    /// Kısayola basılınca: panel o sekmede açıksa kapat; başka sekmede açıksa o sekmeye geç;
+    /// kapalıysa o sekmeyle aç. AI'da soru kutusuna odaklanılır.
     private func toggleFromKeyboard(tab: NotchTab) {
         if viewModel.isOpen, viewModel.selectedTab == tab {
             close()
             return
         }
 
-        viewModel.selectedTab = tab
+        if viewModel.isOpen {
+            // Açık panelde sekme geçişi, sekme çubuğuna tıklamakla aynı yay.
+            withAnimation(NotchViewModel.tabAnimation) { viewModel.selectedTab = tab }
+        } else {
+            viewModel.selectedTab = tab
+        }
         isOpenedByKeyboard = true
         PanelHold.hold(Self.keyboardHoldReason)
         cancelOpen()
@@ -110,7 +138,41 @@ final class NotchWindowController {
         open()
         // Uygulamayı öne almadan panel klavyeyi alır (Spotlight gibi).
         panel?.makeKey()
-        AIChat.shared.requestInputFocus()
+        if tab == .ai {
+            // ⌥ Space: doğrudan soru kutusu.
+            NotchKeyboard.shared.focusContent()
+            AIChat.shared.requestInputFocus()
+        } else {
+            // Diğer kısayollar sekme çubuğunda başlar: ← → gez, ↓ içeri in.
+            NotchKeyboard.shared.focusTabBar()
+        }
+    }
+
+    /// Sekme çubuğu odaktayken: ← → sekme, ↓ / ⏎ içeri, Esc kapat. `true`: tuş burada işlendi.
+    private func handleTabBarKey(_ keyCode: Int) -> Bool {
+        guard viewModel.isOpen, panel?.isKeyWindow == true, NotchKeyboard.shared.isTabBarFocused else { return false }
+        let tabs = NotchTab.allCases
+        let index = tabs.firstIndex(of: viewModel.selectedTab) ?? 0
+
+        switch keyCode {
+        case kVK_LeftArrow, kVK_RightArrow:
+            let next = index + (keyCode == kVK_LeftArrow ? -1 : 1)
+            guard tabs.indices.contains(next) else { return true }
+            withAnimation(NotchViewModel.tabAnimation) { viewModel.selectedTab = tabs[next] }
+        case kVK_DownArrow, kVK_Return:
+            NotchKeyboard.shared.focusContent()
+            if viewModel.selectedTab == .ai { AIChat.shared.requestInputFocus() }
+        case kVK_UpArrow:
+            break
+        case kVK_Escape:
+            close()
+        default:
+            // Başka bir tuş (ör. Dosyalar'da harf yazıp aramaya başlamak) çubuktan çıkarır ve
+            // sekmeye gider; yoksa ← → yazı kutusunda imleç yerine sekme değiştirirdi.
+            NotchKeyboard.shared.reset()
+            return false
+        }
+        return true
     }
 
     /// İmleç panele girdiyse artık normal (fareyle) davranış geçerli.
@@ -293,6 +355,7 @@ final class NotchWindowController {
     private func close() {
         guard viewModel.isOpen else { return }
         endKeyboardMode()
+        NotchKeyboard.shared.reset()
         cancelClose()
         panel?.ignoresMouseEvents = true
         withAnimation(closeAnimation) {

@@ -66,10 +66,10 @@ struct DeskPane: View {
                     style: StrokeStyle(lineWidth: 1, dash: isDropTargeted ? [] : [4, 3])
                 )
         )
-        .onDrop(of: [.deskEntry, .fileURL], isTargeted: $isDropTargeted) { providers in
-            DeskDrag.handleDrop(providers, into: deskID, store: browser.desks)
-            return true
-        }
+        .dropDestination(for: DeskDropItem.self) { items, _ in
+            DeskDrag.handleDrop(items, into: deskID, store: browser.desks)
+            return !items.isEmpty
+        } isTargeted: { isDropTargeted = $0 }
         // Dosyalar arada taşınmış olabilir; desk her açıldığında konumları tazele.
         .task(id: deskID) {
             browser.desks.refresh(deskID)

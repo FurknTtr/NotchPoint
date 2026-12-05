@@ -3,69 +3,66 @@
 //  NotchPoint
 //
 
+import OSLog
 import SwiftUI
 import UniformTypeIdentifiers
 
 extension UTType {
     /// Desk'ler arası taşıma için iç sürükleme tipi. Sadece bu uygulama içinde görünür.
     nonisolated static let deskEntry = UTType(exportedAs: "com.furkn.NotchPoint.desk-entry")
-    /// "Bu sürükleme bizim panelden başladı" işareti. Sadece bu uygulama içinde görünür.
-    nonisolated static let inPanelDrag = UTType(exportedAs: "com.furkn.NotchPoint.in-panel-drag")
 }
 
 /// Desk'ten sürüklenen öğenin hangi desk'teki hangi kayıt olduğu.
-nonisolated struct DeskDragPayload: Codable {
+nonisolated struct DeskDragPayload: Codable, Sendable, Transferable {
     let deskID: UUID
     let entryID: UUID
+
+    static var transferRepresentation: some TransferRepresentation {
+        CodableRepresentation(contentType: .deskEntry)
+    }
 }
 
-/// Panel içi sürüklemeler için hızlı yol.
+/// Desk'e bırakılan tek öğe: başka desk'ten gelen kayıt (taşınır) ya da dosya adresi (kısayol eklenir).
 ///
-/// Normalde bırakılan öğenin ne olduğu `NSItemProvider`'dan asenkron okunur (~100–200 ms).
-/// Sürükleme bizim panelden başladıysa hangi dosya olduğunu zaten biliyoruz: başlarken not
-/// alıp sağlayıcıya iç bir işaret ekliyoruz. Bırakmada işaret varsa not beklemeden kullanılır.
-/// İşaret yoksa (Finder vb.) not silinir ve normal asenkron yol çalışır; böylece iptal edilmiş
-/// bir sürüklemeden kalan not asla yanlış bir bırakmaya uygulanmaz.
-enum InPanelDrag {
-    struct DeskSource {
-        let deskID: UUID
-        let entryID: UUID
-    }
+/// Bırakma `dropDestination` ile alınır: eski `onDrop` bu sistemde Finder'dan gelen sürüklemeyi
+/// boş `NSItemProvider` olarak veriyordu (kayıtlı tip yok), desk'e hiçbir şey eklenmiyordu.
+nonisolated enum DeskDropItem: Transferable {
+    case entry(DeskDragPayload)
+    case file(URL)
 
-    private static var file: FileItem?
-    private static var deskSource: DeskSource?
-
-    /// Sürükleme başlarken çağrılır: öğeyi not alır ve sağlayıcıya iç işareti ekler.
-    static func begin(_ provider: NSItemProvider, file: FileItem, deskSource: DeskSource? = nil) {
-        self.file = file
-        self.deskSource = deskSource
-        provider.registerDataRepresentation(
-            forTypeIdentifier: UTType.inPanelDrag.identifier,
-            visibility: .ownProcess
-        ) { completion in
-            completion(Data(), nil)
-            return nil
-        }
-    }
-
-    /// Bırakma bizim panelden başlayan sürüklemeyse notu döner. Her durumda not temizlenir.
-    static func take(from providers: [NSItemProvider]) -> (file: FileItem, deskSource: DeskSource?)? {
-        defer {
-            file = nil
-            deskSource = nil
-        }
-        let isOurs = providers.contains { $0.hasItemConformingToTypeIdentifier(UTType.inPanelDrag.identifier) }
-        guard isOurs, let file else { return nil }
-        return (file, deskSource)
+    static var transferRepresentation: some TransferRepresentation {
+        // Sıra önemli: desk'teki dosya hem kaydı hem adresi taşır; kayıt gelirse taşınır, kopyalanmaz.
+        ProxyRepresentation(importing: { (payload: DeskDragPayload) in DeskDropItem.entry(payload) })
+        ProxyRepresentation(importing: { (url: URL) in DeskDropItem.file(url) })
     }
 }
+
+/// Panel içi sürüklemeler için hızlı yol: sürüklenen dosyanın bilgisi başlarken not alınır,
+/// bırakılan adres aynıysa dosya bilgisi diskten yeniden okunmaz. Not sadece adres birebir
+/// eşleşince kullanılır; iptal edilmiş bir sürüklemeden kalan not başka bir dosyaya uygulanmaz.
+enum InPanelDrag {
+    private static var file: FileItem?
+
+    static func begin(file: FileItem) {
+        self.file = file
+    }
+
+    /// Bırakılan adres not alınan dosyaysa onu döner. Her durumda not temizlenir.
+    static func take(matching url: URL) -> FileItem? {
+        defer { file = nil }
+        guard let file, file.url.normalizedPath == url.normalizedPath else { return nil }
+        return file
+    }
+}
+
+/// GEÇİCİ: desk'e bırakma hatası için (düzeldiği doğrulanınca silinecek).
+nonisolated let dropLog = Logger(subsystem: "com.furkn.NotchPoint", category: "desk-drop")
 
 enum DeskDrag {
     /// Klasör, arama ve "Son" şeridindeki öğeler için: gerçek dosya URL'si (kopya oluşturulmaz).
     static func provider(for file: FileItem) -> NSItemProvider {
-        let provider = NSItemProvider(object: file.url as NSURL)
-        InPanelDrag.begin(provider, file: file)
-        return provider
+        InPanelDrag.begin(file: file)
+        return NSItemProvider(object: file.url as NSURL)
     }
 
     /// Desk öğesi için sürükleme verisi:
@@ -84,47 +81,34 @@ enum DeskDrag {
             return nil
         }
 
-        InPanelDrag.begin(provider, file: file, deskSource: .init(deskID: deskID, entryID: entryID))
+        InPanelDrag.begin(file: file)
         return provider
     }
 
     /// Desk'e bırakılan öğeleri işler: başka desk'ten geliyorsa taşır, değilse kısayol ekler.
-    static func handleDrop(_ providers: [NSItemProvider], into deskID: UUID, store: DeskStore) {
-        // Hızlı yol: panel içinden geldiyse beklemeden ekle/taşı.
-        if let dragged = InPanelDrag.take(from: providers) {
-            withAnimation(.snappy(duration: 0.2)) {
-                if let source = dragged.deskSource {
-                    store.move(entryID: source.entryID, from: source.deskID, to: deskID)
-                } else {
-                    store.add([dragged.file], to: deskID)
+    static func handleDrop(_ items: [DeskDropItem], into deskID: UUID, store: DeskStore) {
+        dropLog.notice("drop: \(items.count) item(s): \(String(describing: items), privacy: .public)")
+
+        var files: [FileItem] = []
+        var urls: [URL] = []
+        withAnimation(.snappy(duration: 0.2)) {
+            for item in items {
+                switch item {
+                case .entry(let payload):
+                    store.move(entryID: payload.entryID, from: payload.deskID, to: deskID)
+                case .file(let url):
+                    // Panelden gelen dosyanın bilgisi hazır; dışarıdan geleninki diskten okunur.
+                    if let file = InPanelDrag.take(matching: url) {
+                        files.append(file)
+                    } else {
+                        urls.append(url)
+                    }
                 }
             }
-            return
+            store.add(files, to: deskID)
+            store.add(urls, to: deskID)
         }
 
-        // Normal yol: dışarıdan (Finder vb.) gelen sürükleme, veri asenkron okunur.
-        for provider in providers {
-            if provider.hasItemConformingToTypeIdentifier(UTType.deskEntry.identifier) {
-                provider.loadDataRepresentation(forTypeIdentifier: UTType.deskEntry.identifier) { data, _ in
-                    guard let data, let payload = try? JSONDecoder().decode(DeskDragPayload.self, from: data) else {
-                        return
-                    }
-                    Task { @MainActor in
-                        withAnimation(.snappy(duration: 0.2)) {
-                            store.move(entryID: payload.entryID, from: payload.deskID, to: deskID)
-                        }
-                    }
-                }
-            } else if provider.canLoadObject(ofClass: URL.self) {
-                _ = provider.loadObject(ofClass: URL.self) { url, _ in
-                    guard let url else { return }
-                    Task { @MainActor in
-                        withAnimation(.snappy(duration: 0.2)) {
-                            store.add([url], to: deskID)
-                        }
-                    }
-                }
-            }
-        }
+        dropLog.notice("desk now has \(store.items(in: deskID).count) item(s)")
     }
 }

@@ -18,6 +18,27 @@ struct NotchRootView: View {
         )
 
         ZStack(alignment: .top) {
+            panelBody(shape: shape)
+
+            // Sekmeler büyüyüp küçülen şeklin dışında, sabit pencerede durur: şeklin içindeyken
+            // boyut animasyonunun her karesinde yeniden yerleşip kayıyorlardı.
+            if viewModel.isOpen {
+                NotchTabBar(
+                    selection: Bindable(viewModel).selectedTab,
+                    tabs: NotchTab.allCases,
+                    notchWidth: viewModel.closedSize.width
+                )
+                .frame(width: NotchTabBar.width, height: viewModel.closedSize.height)
+                .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
+            }
+        }
+        .onHover { _ in onHoverChange() }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .environment(\.colorScheme, .dark)
+    }
+
+    private func panelBody(shape: NotchShape) -> some View {
+        ZStack(alignment: .top) {
             shape.fill(.black)
 
             // Çentikteki imza (açık ve kapalı): gerçek ekranda kamera çentiğinin arkasında kalır,
@@ -42,13 +63,10 @@ struct NotchRootView: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
             }
         }
-        .frame(width: viewModel.shapeSize.width, height: viewModel.shapeSize.height)
+        .frame(width: viewModel.shapeSize.width, height: viewModel.shapeSize.height, alignment: .top)
         .clipShape(shape)
         // Sekme değişince (ör. Dosyalar → Müzik) panel yeni boyutuna yaylı geçer.
         .animation(NotchViewModel.tabAnimation, value: viewModel.openSize)
-        .onHover { _ in onHoverChange() }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .environment(\.colorScheme, .dark)
     }
 }
 
@@ -75,21 +93,19 @@ private struct ClosedMusicIndicator: View {
     }
 }
 
-/// Açık paneldeki sekme çubuğu + seçili sekmenin içeriği.
+/// Açık paneldeki Ayarlar butonu + seçili sekmenin içeriği.
 struct NotchContentView: View {
     @Bindable var viewModel: NotchViewModel
 
     var body: some View {
         VStack(spacing: 10) {
-            // Sekmeler çentikle aynı yükseklikteki üst şeritte, çentiğin iki yanında durur.
-            NotchTabBar(
-                selection: $viewModel.selectedTab,
-                tabs: NotchTab.allCases,
-                notchWidth: viewModel.closedSize.width
-            )
-            .frame(height: viewModel.closedSize.height)
-            // Üst şeritte yer dar; içerik kenar boşluğunun bir kısmını geri al.
-            .padding(.horizontal, -8)
+            // Üst şerit: sekmeler bunun üstünde, sabit pencerede durur (NotchRootView).
+            // Ayarlar dişlisi ise şeklin köşesiyle birlikte hareket eder.
+            NotchSettingsButton()
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .frame(height: viewModel.closedSize.height)
+                // Köşeye yakın dursun; içerik kenar boşluğunun bir kısmını geri al.
+                .padding(.horizontal, -8)
 
             Group {
                 switch viewModel.selectedTab {

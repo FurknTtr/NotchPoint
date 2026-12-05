@@ -11,13 +11,15 @@ import SwiftUI
 /// - En fazla 4 sekmede hepsi ikon + isim gösterilir.
 /// - 5–6 sekmede sadece ikon gösterilir; seçili sekmenin ismi yaylı animasyonla açılır.
 /// - 6'dan fazlası sağ gruptaki "…" menüsüne taşınır.
-/// - Sağ üst köşede Ayarlar butonu durur.
+/// - Ayarlar butonu ayrıdır (`NotchSettingsButton`), şeklin köşesinde durur.
 struct NotchTabBar: View {
     @Binding var selection: NotchTab
     let tabs: [NotchTab]
     let notchWidth: CGFloat
 
-    @Environment(\.openSettings) private var openSettings
+    /// Çubuğun sabit genişliği: en dar panele (Orta/Müzik) sığar, boyut değişince değişmez.
+    /// Eskiden içerikle birlikte genişlerdi: şekil + içerik kenar boşlukları (2 × 22) çıkınca 640 − 16.
+    static let width = PanelSize.medium.dimensions.width - 16
 
     private let maxLabeledTabs = 4
     private let maxVisibleTabs = 6
@@ -57,7 +59,6 @@ struct NotchTabBar: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, edgeReserve)
-        .overlay(alignment: .trailing) { settingsButton }
         .animation(selectionAnimation, value: selection)
     }
 
@@ -83,6 +84,12 @@ struct NotchTabBar: View {
             .padding(.vertical, 4)
             .foregroundStyle(isSelected ? .white : .white.opacity(0.55))
             .background(Capsule().fill(isSelected ? .white.opacity(0.15) : .clear))
+            // Klavyeyle sekme çubuğundayken seçili sekmenin çerçevesi (← → ile gezilir).
+            .overlay {
+                if isSelected, NotchKeyboard.shared.isTabBarFocused {
+                    Capsule().strokeBorder(.white.opacity(0.7), lineWidth: 1.5)
+                }
+            }
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -115,8 +122,15 @@ struct NotchTabBar: View {
         .fixedSize()
         .help("Diğer sekmeler")
     }
+}
 
-    private var settingsButton: some View {
+/// Açık panelin sağ üst köşesindeki Ayarlar butonu.
+struct NotchSettingsButton: View {
+    @Environment(\.openSettings) private var openSettings
+
+    private let size: CGFloat = 24
+
+    var body: some View {
         Button {
             // Ajan uygulama olduğumuz için pencere öne gelsin diye uygulamayı aktifleştir.
             NSApp.activate()
@@ -125,7 +139,7 @@ struct NotchTabBar: View {
             Image(systemName: "gearshape")
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(.white.opacity(0.6))
-                .frame(width: cornerButtonSize, height: cornerButtonSize)
+                .frame(width: size, height: size)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
