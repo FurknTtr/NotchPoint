@@ -3,7 +3,6 @@
 //  NotchPoint
 //
 
-import OSLog
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -55,9 +54,6 @@ enum InPanelDrag {
     }
 }
 
-/// GEÇİCİ: desk'e bırakma hatası için (düzeldiği doğrulanınca silinecek).
-nonisolated let dropLog = Logger(subsystem: "com.furkn.NotchPoint", category: "desk-drop")
-
 enum DeskDrag {
     /// Klasör, arama ve "Son" şeridindeki öğeler için: gerçek dosya URL'si (kopya oluşturulmaz).
     static func provider(for file: FileItem) -> NSItemProvider {
@@ -87,8 +83,6 @@ enum DeskDrag {
 
     /// Desk'e bırakılan öğeleri işler: başka desk'ten geliyorsa taşır, değilse kısayol ekler.
     static func handleDrop(_ items: [DeskDropItem], into deskID: UUID, store: DeskStore) {
-        dropLog.notice("drop: \(items.count) item(s): \(String(describing: items), privacy: .public)")
-
         var files: [FileItem] = []
         var urls: [URL] = []
         withAnimation(.snappy(duration: 0.2)) {
@@ -108,7 +102,5 @@ enum DeskDrag {
             store.add(files, to: deskID)
             store.add(urls, to: deskID)
         }
-
-        dropLog.notice("desk now has \(store.items(in: deskID).count) item(s)")
     }
 }

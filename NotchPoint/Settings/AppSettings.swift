@@ -94,6 +94,15 @@ final class AppSettings {
         didSet { save() }
     }
 
+    /// Açık panelde Ayarlar dişlisinin yanında Caffeinate anahtarı görünsün mü.
+    /// Gizlenince Caffeinate de kapatılır (görünmeyen bir anahtar Mac'i uyanık tutmasın).
+    var showsCaffeinateToggle: Bool = true {
+        didSet {
+            if !showsCaffeinateToggle { Caffeinate.shared.setOn(false) }
+            save()
+        }
+    }
+
     // MARK: - Kalıcılık
 
     /// Diske yazılan biçim. Yeni ayarlar eklendikçe buraya opsiyonel alan olarak eklenir.
@@ -109,6 +118,7 @@ final class AppSettings {
         var aiGeminiModel: String?
         var musicShowsLyrics: Bool?
         var spotifyClientID: String?
+        var showsCaffeinateToggle: Bool?
     }
 
     @ObservationIgnored
@@ -128,6 +138,7 @@ final class AppSettings {
             aiGeminiModel = stored.aiGeminiModel ?? AntigravityCLI.defaultModel
             musicShowsLyrics = stored.musicShowsLyrics ?? false
             spotifyClientID = stored.spotifyClientID ?? ""
+            showsCaffeinateToggle = stored.showsCaffeinateToggle ?? true
         }
     }
 
@@ -143,7 +154,8 @@ final class AppSettings {
             aiEffort: aiEffort,
             aiGeminiModel: aiGeminiModel,
             musicShowsLyrics: musicShowsLyrics,
-            spotifyClientID: spotifyClientID
+            spotifyClientID: spotifyClientID,
+            showsCaffeinateToggle: showsCaffeinateToggle
         )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]

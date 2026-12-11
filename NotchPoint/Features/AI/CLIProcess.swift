@@ -21,14 +21,14 @@ nonisolated enum AIEvent: Sendable {
 
 nonisolated enum CLIError: LocalizedError {
     case notFound(String)
-    case failed(String)
+    case failed(String, exitCode: Int32)
 
     var errorDescription: String? {
         switch self {
         case .notFound(let name):
             "\(name) bulunamadı. Terminal'de komutun çalıştığından emin ol."
-        case .failed(let message):
-            message.isEmpty ? "CLI hata verdi." : message
+        case .failed(let message, let exitCode):
+            message.isEmpty ? "CLI hata verdi (çıkış kodu \(exitCode)), açıklama vermedi." : message
         }
     }
 }
@@ -115,7 +115,10 @@ nonisolated enum CLIProcess {
                 errorGroup.wait()
                 let stderrText = String(data: stderrData.data, encoding: .utf8) ?? ""
                 if process.terminationStatus != 0, process.terminationReason != .uncaughtSignal {
-                    continuation.finish(throwing: CLIError.failed(stderrText.trimmingCharacters(in: .whitespacesAndNewlines)))
+                    continuation.finish(throwing: CLIError.failed(
+                        stderrText.trimmingCharacters(in: .whitespacesAndNewlines),
+                        exitCode: process.terminationStatus
+                    ))
                 } else {
                     continuation.finish()
                 }

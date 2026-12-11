@@ -49,8 +49,7 @@ struct SpotifyPlaylistsView: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             Button("Ayarlar › Müzik") {
-                NSApp.activate()
-                openSettings()
+                openSettings.openInFront()
             }
             .controlSize(.small)
         }

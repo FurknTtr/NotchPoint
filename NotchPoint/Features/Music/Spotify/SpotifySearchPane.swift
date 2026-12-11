@@ -68,8 +68,7 @@ struct SpotifySearchPane: View {
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
             Button("Ayarlar › Müzik") {
-                NSApp.activate()
-                openSettings()
+                openSettings.openInFront()
             }
             .controlSize(.small)
         }

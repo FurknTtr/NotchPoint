@@ -100,12 +100,17 @@ struct NotchContentView: View {
     var body: some View {
         VStack(spacing: 10) {
             // Üst şerit: sekmeler bunun üstünde, sabit pencerede durur (NotchRootView).
-            // Ayarlar dişlisi ise şeklin köşesiyle birlikte hareket eder.
-            NotchSettingsButton()
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .frame(height: viewModel.closedSize.height)
-                // Köşeye yakın dursun; içerik kenar boşluğunun bir kısmını geri al.
-                .padding(.horizontal, -8)
+            // Ayarlar dişlisi (ve yanındaki Caffeinate anahtarı) ise şeklin köşesiyle birlikte hareket eder.
+            HStack(spacing: 6) {
+                if AppSettings.shared.showsCaffeinateToggle {
+                    CaffeinateToggle()
+                }
+                NotchSettingsButton()
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .frame(height: viewModel.closedSize.height)
+            // Köşeye yakın dursun; içerik kenar boşluğunun bir kısmını geri al.
+            .padding(.horizontal, -8)
 
             Group {
                 switch viewModel.selectedTab {

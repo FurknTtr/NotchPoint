@@ -422,7 +422,10 @@ final class AIChat {
                     }
                 }
             } catch {
-                if currentConversationID == conversationID {
+                // CLI asıl hatayı sonuç satırında söyleyip (ör. giriş/limit) ardından hata koduyla kapanır.
+                // O mesaj zaten yazıldıysa çıkış hatası onun üstüne yazılmaz; yoksa asıl sebep bir an
+                // görünüp "CLI hata verdi." ile siliniyordu.
+                if currentConversationID == conversationID, !messages[index].isError {
                     messages[index].isError = true
                     messages[index].text = error.localizedDescription
                 }

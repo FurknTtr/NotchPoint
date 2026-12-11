@@ -132,9 +132,7 @@ struct NotchSettingsButton: View {
 
     var body: some View {
         Button {
-            // Ajan uygulama olduğumuz için pencere öne gelsin diye uygulamayı aktifleştir.
-            NSApp.activate()
-            openSettings()
+            openSettings.openInFront()
         } label: {
             Image(systemName: "gearshape")
                 .font(.system(size: 13, weight: .medium))
