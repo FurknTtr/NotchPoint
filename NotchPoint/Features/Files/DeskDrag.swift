@@ -82,14 +82,19 @@ enum DeskDrag {
     }
 
     /// Desk'e bırakılan öğeleri işler: başka desk'ten geliyorsa taşır, değilse kısayol ekler.
-    static func handleDrop(_ items: [DeskDropItem], into deskID: UUID, store: DeskStore) {
+    /// Desk'e yeni gelen kayıtları döner (iniş animasyonu için).
+    @discardableResult
+    static func handleDrop(_ items: [DeskDropItem], into deskID: UUID, store: DeskStore) -> [UUID] {
         var files: [FileItem] = []
         var urls: [URL] = []
+        var arrived: [UUID] = []
         withAnimation(.snappy(duration: 0.2)) {
             for item in items {
                 switch item {
                 case .entry(let payload):
-                    store.move(entryID: payload.entryID, from: payload.deskID, to: deskID)
+                    if store.move(entryID: payload.entryID, from: payload.deskID, to: deskID) {
+                        arrived.append(payload.entryID)
+                    }
                 case .file(let url):
                     // Panelden gelen dosyanın bilgisi hazır; dışarıdan geleninki diskten okunur.
                     if let file = InPanelDrag.take(matching: url) {
@@ -99,8 +104,9 @@ enum DeskDrag {
                     }
                 }
             }
-            store.add(files, to: deskID)
-            store.add(urls, to: deskID)
+            arrived += store.add(files, to: deskID)
+            arrived += store.add(urls, to: deskID)
         }
+        return arrived
     }
 }

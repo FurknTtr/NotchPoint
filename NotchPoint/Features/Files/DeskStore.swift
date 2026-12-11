@@ -157,18 +157,21 @@ final class DeskStore {
 
     // MARK: - Kısayollar
 
-    /// Dışarıdan gelen URL'ler için (dosya bilgisi diskten okunur).
-    func add(_ urls: [URL], to deskID: UUID) {
+    /// Dışarıdan gelen URL'ler için (dosya bilgisi diskten okunur). Eklenen kayıtları döner.
+    @discardableResult
+    func add(_ urls: [URL], to deskID: UUID) -> [UUID] {
         let files = urls
             .filter { $0.isFileURL && !contains($0, in: deskID) }
             .compactMap(FileItem.init(url:))
-        add(files, to: deskID)
+        return add(files, to: deskID)
     }
 
     /// Öğe arayüzde hemen görünür; bookmark arka planda oluşturulur.
     /// Panel içinden gelen öğelerin bilgisi zaten hazır olduğu için diske hiç gidilmez.
-    func add(_ files: [FileItem], to deskID: UUID) {
-        guard let index = desks.firstIndex(where: { $0.id == deskID }) else { return }
+    /// Eklenen kayıtları döner (zaten desk'te olanlar eklenmez).
+    @discardableResult
+    func add(_ files: [FileItem], to deskID: UUID) -> [UUID] {
+        guard let index = desks.firstIndex(where: { $0.id == deskID }) else { return [] }
 
         var newItems: [DeskItem] = []
         for file in files where !contains(file.url, in: deskID) {
@@ -176,10 +179,11 @@ final class DeskStore {
             desks[index].entries.append(entry)
             newItems.append(DeskItem(entryID: entry.id, name: file.name, file: file))
         }
-        guard !newItems.isEmpty else { return }
+        guard !newItems.isEmpty else { return [] }
 
         resolvedItems[deskID, default: []].append(contentsOf: newItems)
         createBookmarks(for: newItems, in: deskID)
+        return newItems.map(\.entryID)
     }
 
     /// Sadece kısayolu kaldırır; asıl dosyaya dokunulmaz.
@@ -198,12 +202,14 @@ final class DeskStore {
     }
 
     /// Kısayolu bir desk'ten diğerine taşır (kopyalamaz). Hedefte zaten varsa sadece kaynaktan çıkar.
-    func move(entryID: UUID, from sourceID: UUID, to targetID: UUID) {
+    /// Kayıt hedefe eklendiyse `true` döner.
+    @discardableResult
+    func move(entryID: UUID, from sourceID: UUID, to targetID: UUID) -> Bool {
         guard sourceID != targetID,
               let source = desks.firstIndex(where: { $0.id == sourceID }),
               let target = desks.firstIndex(where: { $0.id == targetID }),
               let entry = desks[source].entries.first(where: { $0.id == entryID })
-        else { return }
+        else { return false }
 
         let alreadyInTarget = desks[target].entries.contains { $0.lastKnownPath == entry.lastKnownPath }
         if !alreadyInTarget {
@@ -216,6 +222,7 @@ final class DeskStore {
         resolvedItems[sourceID]?.removeAll { $0.entryID == entryID }
 
         scheduleSave()
+        return !alreadyInTarget
     }
 
     // MARK: - Bookmark'lar (arka plan)
