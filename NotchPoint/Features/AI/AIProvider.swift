@@ -52,7 +52,7 @@ struct AIProviderIcon: View {
     }()
 }
 
-nonisolated struct AIModelOption: Identifiable, Hashable, Sendable {
+nonisolated struct AIModelOption: Codable, Identifiable, Hashable, Sendable {
     let id: String
     let title: String
 }
@@ -126,11 +126,21 @@ enum AIProvider: String, CaseIterable, Identifiable {
         }
     }
 
-    func models() async -> [AIModelOption] {
+    /// Claude'da sabit liste; Gemini'de CLI'dan gelen, diske kaydedilen liste (ilk kez alınana kadar boş).
+    var modelOptions: [AIModelOption] {
         switch self {
         case .claude: ClaudeCLI.models
-        case .gemini: await AntigravityCLI.models()
+        case .gemini: GeminiModelList.shared.options
         }
+    }
+
+    /// Liste ilk kez alınıyor mu (henüz gösterilecek bir şey yok).
+    var isLoadingModels: Bool {
+        self == .gemini && GeminiModelList.shared.options.isEmpty && GeminiModelList.shared.isRefreshing
+    }
+
+    func refreshModelsIfNeeded() {
+        if self == .gemini { GeminiModelList.shared.refreshIfNeeded() }
     }
 
     func ask(

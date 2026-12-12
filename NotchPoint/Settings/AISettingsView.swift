@@ -7,7 +7,7 @@ import SwiftUI
 
 struct AISettingsView: View {
     @Bindable private var settings = AppSettings.shared
-    @State private var geminiModels: [AIModelOption] = []
+    private var geminiModels: [AIModelOption] { GeminiModelList.shared.options }
 
     var body: some View {
         Form {
@@ -66,9 +66,7 @@ struct AISettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .task {
-            geminiModels = await AntigravityCLI.models()
-        }
+        .onAppear { GeminiModelList.shared.refreshIfNeeded() }
     }
 
     private func cliRow(_ provider: AIProvider) -> some View {

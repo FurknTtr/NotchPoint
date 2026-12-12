@@ -58,7 +58,7 @@ final class AIChat {
     private(set) var messages: [Message] = []
     private(set) var isRunning = false
     private(set) var provider: AIProvider
-    private(set) var modelOptions: [AIModelOption] = []
+    var modelOptions: [AIModelOption] { provider.modelOptions }
     private(set) var conversations: [AIConversation] = []
     /// Ekrandaki sohbet; `nil` ise henüz soru sorulmamış yeni sohbet.
     private(set) var currentConversationID: UUID?
@@ -75,8 +75,6 @@ final class AIChat {
     private(set) var webAccess = false
     /// Ekrandaki sohbet kendi klasöründe mi çalışıyor (yeni sohbetler hep öyle).
     @ObservationIgnored private var usesIsolatedFolder = true
-    /// Sağlayıcı başına model listesi; uygulama açıkken bir kez alınır (`agy models` ~saniyeler sürüyor).
-    @ObservationIgnored private var modelCache: [AIProvider: [AIModelOption]] = [:]
 
     /// Soruya eklenen, sohbette sadece etiketiyle görünen metin.
     struct QuestionContext {
@@ -102,7 +100,7 @@ final class AIChat {
         model = provider.defaultModel
         effort = AppSettings.shared.aiEffort
         loadHistory()
-        loadModels()
+        provider.refreshModelsIfNeeded()
     }
 
     var modelTitle: String {
@@ -184,7 +182,7 @@ final class AIChat {
         guard newProvider != provider else { return }
         provider = newProvider
         newChat()
-        loadModels()
+        provider.refreshModelsIfNeeded()
     }
 
     /// Geçmişten bir sohbeti açar; yeni soru aynı CLI oturumundan devam eder.
@@ -192,7 +190,7 @@ final class AIChat {
         stop()
         if let conversationProvider = AIProvider(rawValue: conversation.provider), conversationProvider != provider {
             provider = conversationProvider
-            loadModels()
+            provider.refreshModelsIfNeeded()
         }
         currentConversationID = conversation.id
         messages = conversation.messages
@@ -297,22 +295,6 @@ final class AIChat {
         let folder = attachmentFolder(for: conversationID)
         Task.detached(priority: .utility) {
             try? FileManager.default.removeItem(at: folder)
-        }
-    }
-
-    private func loadModels() {
-        let current = provider
-        if let cached = modelCache[current] {
-            modelOptions = cached
-            return
-        }
-        modelOptions = []
-        Task {
-            let options = await current.models()
-            // Boş liste (CLI hata verdi) saklanmaz; sonraki geçişte yeniden denenir.
-            if !options.isEmpty { modelCache[current] = options }
-            guard current == provider else { return }
-            modelOptions = options
         }
     }
 

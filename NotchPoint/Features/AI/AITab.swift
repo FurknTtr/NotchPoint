@@ -224,7 +224,7 @@ struct AITab: View {
     private var composerOptions: some View {
         HStack(spacing: 6) {
             chipMenu(
-                value: chat.modelOptions.isEmpty ? "Yükleniyor…" : chat.modelTitle,
+                value: chat.provider.isLoadingModels ? "Yükleniyor…" : chat.modelTitle,
                 symbol: "cpu",
                 options: chat.modelOptions.map { ($0.id, $0.title) },
                 selection: $chat.model

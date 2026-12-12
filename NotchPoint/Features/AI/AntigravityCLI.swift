@@ -13,7 +13,7 @@ import Foundation
 /// - Her soruya kendi ajan talimatlarını ekliyor: ~10.200 girdi token'ı, ilk kelime ~6 sn.
 /// - Düşünme seviyesi model adının içinde (ör. `gemini-4-carbon-low`); liste CLI'dan gelir.
 ///
-/// Kaldırmak için: bu dosyayı sil, `AIProvider` içindeki `gemini` satırlarını ve
+/// Kaldırmak için: bu dosyayı ve `GeminiModelList`'i sil, `AIProvider` içindeki `gemini` satırlarını ve
 /// `AppSettings.aiGeminiModel`'i çıkar.
 nonisolated enum AntigravityCLI {
     static let defaultModel = "gemini-4-carbon-low"
@@ -29,7 +29,7 @@ nonisolated enum AntigravityCLI {
         .map { URL(filePath: $0) }
     }
 
-    /// `agy models` çıktısı: her satır "kimlik<TAB>ad".
+    /// `agy models` çıktısı: her satır "kimlik<TAB>ad". Yavaş (~2,5 sn); görünümler `GeminiModelList`'i kullanır.
     static func models() async -> [AIModelOption] {
         guard let executable = locate(),
               let output = await CLIProcess.run(executable: executable, arguments: ["models"])
