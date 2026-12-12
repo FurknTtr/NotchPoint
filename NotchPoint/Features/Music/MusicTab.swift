@@ -119,11 +119,6 @@ struct MusicTab: View {
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
-            if let source = nowPlaying.source {
-                Text(source.title)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.tertiary)
-            }
 
             Spacer(minLength: 8)
 

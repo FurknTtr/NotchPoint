@@ -105,17 +105,19 @@ struct AlbumArtwork: View {
     let cornerRadius: CGFloat
 
     var body: some View {
-        ZStack {
-            if let image {
-                Image(nsImage: image)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-            } else {
-                Color.white.opacity(0.08)
-                Image(systemName: "music.note")
-                    .foregroundStyle(.tertiary)
+        // Resim boyutu belirlemez, verilen kutuyu doldurup kırpılır: Spotify müzik videosu çalarken
+        // kare kapak yerine 640×360 video karesi veriyor, kutudan taşıp yazıların altına giriyordu.
+        Color.white.opacity(image == nil ? 0.08 : 0)
+            .overlay {
+                if let image {
+                    Image(nsImage: image)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                } else {
+                    Image(systemName: "music.note")
+                        .foregroundStyle(.tertiary)
+                }
             }
-        }
-        .clipShape(.rect(cornerRadius: cornerRadius))
+            .clipShape(.rect(cornerRadius: cornerRadius))
     }
 }

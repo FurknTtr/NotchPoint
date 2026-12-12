@@ -17,13 +17,6 @@ final class NowPlaying {
     enum Source {
         case spotify, appleMusic
 
-        var title: String {
-            switch self {
-            case .spotify: "Spotify"
-            case .appleMusic: loc("Müzik")
-            }
-        }
-
         var bundleID: String {
             switch self {
             case .spotify: SpotifyController.bundleID
@@ -281,9 +274,14 @@ final class NowPlaying {
     @concurrent
     private nonisolated static func downsample(_ data: Data) async -> CGImage? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        // Yatay resimde (video karesi) kısa kenar 300 px kalsın; ortası kare kırpılıp gösteriliyor.
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        let width = properties?[kCGImagePropertyPixelWidth] as? Double ?? 1
+        let height = properties?[kCGImagePropertyPixelHeight] as? Double ?? 1
+        let ratio = min(max(width, height) / max(min(width, height), 1), 3)
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceThumbnailMaxPixelSize: 300,
+            kCGImageSourceThumbnailMaxPixelSize: 300 * ratio,
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceShouldCacheImmediately: true,
         ]
