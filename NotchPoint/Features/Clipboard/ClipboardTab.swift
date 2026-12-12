@@ -6,9 +6,10 @@
 import AppKit
 import SwiftUI
 
-/// Pano geçmişi, kart ızgarası. Tıkla: tekrar panoya kopyala. Sürükle: dosyası olanlar
-/// (uzun metin, görselli metin, görsel) başka uygulamalara bırakılabilir.
+/// Pano geçmişi, kart ızgarası. Tıkla: tekrar panoya kopyala. Sürükle: dosya olarak bırakılır
+/// (görsel, uzun/görselli metin kendi dosyasıyla; kısa metin o anda yazılan .txt ile).
 /// Sağ tık: Kopyala / Çevir / Finder'da Göster / Sil. "Çevir" paneli ikiye böler.
+/// "AI'a toplu sor": kartlar tıklanarak seçilir, hepsi AI'a ek olarak hazırlanır.
 ///
 /// Klavye: ←→↑↓ kart seç · ⏎ seçiliyi kopyala · en üst satırda ↑ (veya seçim yokken Esc)
 /// sekme çubuğuna çıkar (`NotchKeyboard`).
@@ -25,6 +26,9 @@ struct ClipboardTab: View {
     @FocusState private var isGridFocused: Bool
     /// Uyarlanabilir ızgaradaki sütun sayısı (↑ ↓ bu kadar kart atlar); genişlikten hesaplanır.
     @State private var columnCount = 1
+    /// "AI'a toplu sor" seçim modu ve seçilen kartlar (seçim sırasıyla).
+    @State private var isBatchSelecting = false
+    @State private var batchIDs: [UUID] = []
     private static let minCardWidth: CGFloat = 180
     private static let gridSpacing: CGFloat = 8
 
@@ -97,9 +101,11 @@ struct ClipboardTab: View {
             move(to: index - columnCount, in: ids)
         case .return:
             guard let item = store.items.first(where: { $0.id == selectedID }) else { return .ignored }
-            copy(item)
+            activate(item)
         case .escape:
-            if selectedID != nil {
+            if isBatchSelecting {
+                endBatchSelection()
+            } else if selectedID != nil {
                 selectedID = nil
             } else {
                 // Temizlenecek bir şey yok: bir kat yukarı, sekme çubuğuna.
@@ -121,17 +127,37 @@ struct ClipboardTab: View {
 
     private var header: some View {
         HStack(spacing: 6) {
-            Text("Pano")
+            Text(isBatchSelecting ? "AI'a sorulacakları seç" : "Pano")
                 .font(.system(size: 12, weight: .semibold))
-            Text("\(store.items.count) / \(ClipboardStore.maxItems)")
+            Text(isBatchSelecting ? "\(batchItems.count) / \(batchLimit)" : "\(store.items.count) / \(ClipboardStore.maxItems)")
                 .font(.system(size: 11))
                 .foregroundStyle(.white.opacity(0.45))
 
             Spacer()
 
-            if !store.items.isEmpty {
+            if isBatchSelecting {
+                headerButton("Vazgeç", systemImage: "xmark", action: endBatchSelection)
+                headerButton("\(AIChat.shared.provider.titleDative) sor", systemImage: "sparkles", isProminent: true) {
+                    let items = batchItems
+                    endBatchSelection()
+                    askAI(about: items)
+                }
+                .disabled(batchItems.isEmpty)
+                .opacity(batchItems.isEmpty ? 0.4 : 1)
+            } else if !store.items.isEmpty {
+                headerButton("AI'a toplu sor", systemImage: "sparkles") {
+                    isConfirmingClear = false
+                    withAnimation(.snappy(duration: 0.2)) { isBatchSelecting = true }
+                }
+                .disabled(AIChat.shared.provider.executable == nil || batchLimit == 0)
+
                 // İki adımlı: ilk tık onay ister, 3 sn içinde ikinci tık temizler.
-                Button {
+                headerButton(
+                    isConfirmingClear ? "Emin misin?" : "Geçmişi temizle",
+                    systemImage: "trash",
+                    color: isConfirmingClear ? .red : nil,
+                    isProminent: isConfirmingClear
+                ) {
                     if isConfirmingClear {
                         store.clear()
                         isConfirmingClear = false
@@ -142,20 +168,66 @@ struct ClipboardTab: View {
                             isConfirmingClear = false
                         }
                     }
-                } label: {
-                    Label(isConfirmingClear ? "Emin misin?" : "Geçmişi temizle", systemImage: "trash")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(isConfirmingClear ? .red : .white.opacity(0.6))
-                        .padding(.horizontal, 8)
-                        .frame(height: 20)
-                        .background(Capsule().fill(.white.opacity(isConfirmingClear ? 0.12 : 0.06)))
-                        .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
             }
         }
         .foregroundStyle(.white.opacity(0.85))
         .frame(height: 22)
+    }
+
+    private func headerButton(
+        _ title: String,
+        systemImage: String,
+        color: Color? = nil,
+        isProminent: Bool = false,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(color ?? .white.opacity(isProminent ? 0.9 : 0.6))
+                .padding(.horizontal, 8)
+                .frame(height: 20)
+                .background(Capsule().fill(.white.opacity(isProminent ? 0.12 : 0.06)))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - AI'a toplu sor
+
+    /// Seçim sürerken silinen kartlar kendiliğinden düşer.
+    private var batchItems: [ClipboardItem] {
+        batchIDs.compactMap { id in store.items.first { $0.id == id } }
+    }
+
+    /// AI tek soruda en fazla 5 dosya alır. AI cevap verirken kutuda bekleyen ekler silinmez,
+    /// onların yeri düşülür (yoksa fazlası sessizce alınmazdı).
+    private var batchLimit: Int {
+        let chat = AIChat.shared
+        return max(0, AIChat.maxAttachments - (chat.isRunning ? chat.pendingAttachments.count : 0))
+    }
+
+    private func toggleBatch(_ item: ClipboardItem) {
+        if let index = batchIDs.firstIndex(of: item.id) {
+            batchIDs.remove(at: index)
+        } else if batchItems.count < batchLimit {
+            batchIDs.append(item.id)
+        }
+    }
+
+    private func endBatchSelection() {
+        withAnimation(.snappy(duration: 0.2)) {
+            isBatchSelecting = false
+            batchIDs = []
+        }
+    }
+
+    /// Görseller kendi dosyasıyla, metinler .txt olarak eklenir; soruyu kullanıcı yazar.
+    private func askAI(about items: [ClipboardItem]) {
+        AskAIMenu.ask(files: items.compactMap { item in
+            item.kind == .image ? store.exportURL(for: item) : store.textFileURL(for: item)
+        })
     }
 
     // MARK: - Kart
@@ -163,14 +235,33 @@ struct ClipboardTab: View {
     @ViewBuilder
     private func card(for item: ClipboardItem) -> some View {
         let exportURL = store.exportURL(for: item)
-        let rowView = ClipboardCard(item: item, exportURL: exportURL, isJustCopied: justCopiedID == item.id)
+        let batchNumber = batchItems.firstIndex { $0.id == item.id }.map { $0 + 1 }
+        // Sağ tıktaki "AI'a sor" ile aynı: görsel ek olarak, metin soru kutusuna.
+        let askAboutCard: () -> Void = {
+            if item.kind == .image {
+                AskAIMenu.ask(files: exportURL.map { [$0] } ?? [])
+            } else {
+                AskAIMenu.ask(text: store.fullText(for: item))
+            }
+        }
+        ClipboardCard(
+            item: item,
+            exportURL: exportURL,
+            isJustCopied: justCopiedID == item.id,
+            onAskAI: isBatchSelecting ? nil : askAboutCard
+        )
+            .overlay(alignment: .topTrailing) {
+                if isBatchSelecting { batchMark(number: batchNumber) }
+            }
+            // Sınır dolunca seçilemeyen kartlar soluk.
+            .opacity(isBatchSelecting && batchNumber == nil && batchItems.count >= batchLimit ? 0.4 : 1)
             // Klavyeyle seçili kart (sekme çubuğundaki çerçeveyle aynı görünüm).
             .overlay {
                 if selectedID == item.id {
                     RoundedRectangle(cornerRadius: 10).strokeBorder(.white.opacity(0.7), lineWidth: 1.5)
                 }
             }
-            .onTapGesture { copy(item) }
+            .onTapGesture { activate(item) }
             .contextMenu {
                 Button("Kopyala") { copy(item) }
                 // Ayrı pencerede açılır. Görseller düzenlenmez; görselli metinde sadece yazı düzenlenir.
@@ -197,12 +288,35 @@ struct ClipboardTab: View {
                 Divider()
                 Button("Sil", role: .destructive) { store.delete(item) }
             }
+            // Gerçek dosya URL'si sürüklenir. Dosyası olmayan kısa metnin .txt'si sürükleme başlarken yazılır.
+            .onDrag {
+                guard let url = exportURL ?? store.textFileURL(for: item) else { return NSItemProvider() }
+                return NSItemProvider(object: url as NSURL)
+            }
+    }
 
-        // Sadece dosyası olanlar sürüklenir (gerçek dosya URL'si).
-        if let exportURL {
-            rowView.onDrag { NSItemProvider(object: exportURL as NSURL) }
+    /// Seçim modunda kartın köşesi: boş daire ya da seçim sırası.
+    private func batchMark(number: Int?) -> some View {
+        ZStack {
+            Circle().fill(number == nil ? .black.opacity(0.5) : Color.accentColor)
+            Circle().strokeBorder(.white.opacity(0.8), lineWidth: 1)
+            if let number {
+                Text("\(number)")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.white)
+            }
+        }
+        .frame(width: 18, height: 18)
+        .padding(6)
+        .allowsHitTesting(false)
+    }
+
+    /// Karta tıklama / ⏎: normalde kopyalar, seçim modunda seçer.
+    private func activate(_ item: ClipboardItem) {
+        if isBatchSelecting {
+            toggleBatch(item)
         } else {
-            rowView
+            copy(item)
         }
     }
 

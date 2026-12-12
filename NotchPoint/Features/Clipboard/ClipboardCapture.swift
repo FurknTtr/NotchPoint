@@ -257,7 +257,7 @@ enum ClipboardProcessor {
     }
 
     /// Metnin ilk birkaç kelimesinden okunabilir dosya adı.
-    nonisolated private static func fileBaseName(from text: String) -> String {
+    nonisolated static func fileBaseName(from text: String) -> String {
         let words = text.split(whereSeparator: \.isWhitespace).prefix(6).joined(separator: " ")
         let cleaned = words
             .components(separatedBy: CharacterSet(charactersIn: "/\\:*?\"<>|"))

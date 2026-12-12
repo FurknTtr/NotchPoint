@@ -32,6 +32,12 @@ struct AskAIMenu: View {
     }
 
     private func ask(provider: AIProvider) {
+        Self.ask(text: text, files: files, provider: provider)
+    }
+
+    /// Menü dışından da kullanılır (Pano kartındaki AI baloncuğu): AI sekmesine geçer, içeriği
+    /// soru kutusuna hazırlar; soruyu kullanıcı yazar.
+    static func ask(text: String? = nil, files: [URL] = [], provider: AIProvider = AIChat.shared.provider) {
         AIChat.shared.prepareQuestion(text: text, files: files, provider: provider)
         NotchCommands.showTab(.ai)
     }

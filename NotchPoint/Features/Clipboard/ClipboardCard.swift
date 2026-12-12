@@ -12,6 +12,8 @@ struct ClipboardCard: View {
     let item: ClipboardItem
     let exportURL: URL?
     let isJustCopied: Bool
+    /// Sağ üstteki AI baloncuğu: o an seçili AI'a geçip içeriği soru kutusuna hazırlar.
+    var onAskAI: (() -> Void)? = nil
 
     static let height: CGFloat = 96
 
@@ -86,9 +88,29 @@ struct ClipboardCard: View {
                     .foregroundStyle(.white.opacity(0.75))
                     .help("Dosya olarak sürüklenebilir")
             }
+
+            if let onAskAI {
+                askAIBubble(action: onAskAI)
+            }
         }
         .font(.system(size: 10))
         .labelStyle(.titleAndIcon)
+    }
+
+    /// Müzik'teki baloncuklar gibi o an seçili AI'ın ikonu. Kartın kopyalama tıklamasını tetiklemez.
+    private func askAIBubble(action: @escaping () -> Void) -> some View {
+        let provider = AIChat.shared.provider
+        return Button(action: action) {
+            AIProviderIcon(provider: provider, size: 11)
+                .frame(width: 18, height: 18)
+                .background(Circle().fill(.white.opacity(isHovered ? 0.16 : 0.08)))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        // Başlık satırı 14 pt; baloncuk satırı yükseltip içeriği daraltmasın.
+        .padding(.vertical, -2)
+        .disabled(provider.executable == nil)
+        .help("\(provider.titleDative) sor")
     }
 
     @ViewBuilder

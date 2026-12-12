@@ -51,6 +51,26 @@ final class ClipboardStore {
         return text.replacingOccurrences(of: "\u{FFFC}", with: "")
     }
 
+    /// Metnin .txt dosyası. Uzun düz metinde zaten var; diğerlerinde ilk istendiğinde (kart
+    /// sürüklenirken veya AI'a toplu sorarken) yazılır, kopyalama sırasında ek iş çıkmaz.
+    /// Öğenin kendi klasöründe durduğu için öğeyle birlikte silinir.
+    func textFileURL(for item: ClipboardItem) -> URL? {
+        if let exportURL = exportURL(for: item), exportURL.pathExtension == "txt" { return exportURL }
+        guard item.kind != .image, let text = fullText(for: item), !text.isEmpty else { return nil }
+
+        // Ayrı alt klasör: pano biçimlerinin dosya adlarıyla çakışmasın.
+        let textFolder = folder(for: item).appending(path: "text", directoryHint: .isDirectory)
+        let url = textFolder.appending(path: "\(ClipboardProcessor.fileBaseName(from: text)).txt")
+        if FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) { return url }
+        do {
+            try FileManager.default.createDirectory(at: textFolder, withIntermediateDirectories: true)
+            try Data(text.utf8).write(to: url, options: .atomic)
+            return url
+        } catch {
+            return nil
+        }
+    }
+
     // MARK: - Yeni kopyalama
 
     /// İzleyiciden gelir. İşleme ve diske yazma arka planda; liste sonra güncellenir.
