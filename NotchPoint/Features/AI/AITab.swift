@@ -42,7 +42,7 @@ struct AITab: View {
                         .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
                         .background(RoundedRectangle(cornerRadius: 12).fill(.black.opacity(0.55)))
                         .overlay(
-                            Label("Soruya eklemek için bırak", systemImage: "paperclip")
+                            Label(loc("Soruya eklemek için bırak"), systemImage: "paperclip")
                                 .font(.system(size: 12, weight: .medium))
                                 .foregroundStyle(.white.opacity(0.9))
                         )
@@ -84,7 +84,7 @@ struct AITab: View {
                         .contentShape(RoundedRectangle(cornerRadius: 8))
                 }
                 .buttonStyle(.plain)
-                .help("Yeni sohbet")
+                .help(loc("Yeni sohbet"))
             }
 
             Text(chat.provider.title)
@@ -117,7 +117,7 @@ struct AITab: View {
         }
         .buttonStyle(.plain)
         .disabled(chat.isRunning)
-        .help(isAvailable ? "\(provider.title) · \(provider.subtitle)" : "\(provider.title): CLI bulunamadı")
+        .help(isAvailable ? "\(provider.title) · \(provider.subtitle)" : loc("\(provider.title): CLI bulunamadı"))
     }
 
     private var history: some View {
@@ -131,7 +131,7 @@ struct AITab: View {
         .scrollIndicators(.never)
         .overlay {
             if chat.providerConversations.isEmpty {
-                Text("Henüz sohbet yok")
+                Text(loc("Henüz sohbet yok"))
                     .font(.system(size: 10))
                     .foregroundStyle(.white.opacity(0.3))
             }
@@ -162,7 +162,7 @@ struct AITab: View {
         .buttonStyle(.plain)
         .disabled(chat.isRunning)
         .contextMenu {
-            Button("Sil", role: .destructive) { chat.delete(conversation) }
+            Button(loc("Sil"), role: .destructive) { chat.delete(conversation) }
         }
     }
 
@@ -191,7 +191,7 @@ struct AITab: View {
                                     .foregroundStyle(.white.opacity(0.6))
                             }
                             .buttonStyle(.plain)
-                            .help("Kaldır")
+                            .help(loc("Kaldır"))
                         }
                         .padding(.horizontal, 8)
                         .frame(height: 22)
@@ -212,7 +212,7 @@ struct AITab: View {
 
     private func showDropWarning(rejected: Int) {
         guard rejected > 0 else { return }
-        dropWarning = "\(rejected) dosya eklenmedi (klasör, 30 MB'tan büyük ya da en fazla 5 dosya)"
+        dropWarning = loc("\(rejected) dosya eklenmedi (klasör, 30 MB'tan büyük ya da en fazla 5 dosya)")
         Task {
             try? await Task.sleep(for: .seconds(4))
             dropWarning = nil
@@ -224,7 +224,7 @@ struct AITab: View {
     private var composerOptions: some View {
         HStack(spacing: 6) {
             chipMenu(
-                value: chat.provider.isLoadingModels ? "Yükleniyor…" : chat.modelTitle,
+                value: chat.provider.isLoadingModels ? loc("Yükleniyor…") : chat.modelTitle,
                 symbol: "cpu",
                 options: chat.modelOptions.map { ($0.id, $0.title) },
                 selection: $chat.model
@@ -273,7 +273,7 @@ struct AITab: View {
                 if chat.messages.isEmpty {
                     VStack(spacing: 8) {
                         AIProviderIcon(provider: chat.provider, size: 28)
-                        Text("\(chat.provider.titleDative) hızlı bir soru sor · ⌥ Space")
+                        Text(loc("\(chat.provider.titleDative) hızlı bir soru sor · ⌥ Space"))
                             .font(.system(size: 12))
                             .foregroundStyle(.white.opacity(0.5))
                     }
@@ -301,7 +301,7 @@ struct AITab: View {
 
     private var inputBar: some View {
         HStack(alignment: .bottom, spacing: 6) {
-            TextField("\(chat.provider.titleDative) sor…", text: $input, axis: .vertical)
+            TextField(loc("\(chat.provider.titleDative) sor…"), text: $input, axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(.system(size: 12))
                 .lineLimit(1...4)
@@ -327,7 +327,7 @@ struct AITab: View {
                     .background(Circle().fill(.white.opacity(chat.isRunning || !input.isEmpty || !chat.pendingAttachments.isEmpty ? 0.9 : 0.3)))
             }
             .buttonStyle(.plain)
-            .help(chat.isRunning ? "Durdur" : "Gönder")
+            .help(chat.isRunning ? loc("Durdur") : loc("Gönder"))
         }
     }
 
@@ -373,7 +373,7 @@ private struct AIMessageView: View {
                 if message.text.isEmpty {
                     HStack(spacing: 6) {
                         ProgressView().controlSize(.mini)
-                        Text(message.status ?? (message.isThinking ? "Düşünüyor…" : "Bekleniyor…"))
+                        Text(message.status ?? (message.isThinking ? loc("Düşünüyor…") : loc("Bekleniyor…")))
                             .font(.system(size: 11))
                             .foregroundStyle(.white.opacity(0.5))
                     }
@@ -413,7 +413,7 @@ private struct AIMessageView: View {
                             .foregroundStyle(didCopy ? .green : .white.opacity(0.45))
                     }
                     .buttonStyle(.plain)
-                    .help("Cevabı kopyala")
+                    .help(loc("Cevabı kopyala"))
                 }
             }
         }
@@ -424,8 +424,8 @@ private struct AIMessageView: View {
         var parts: [String] = []
         if let modelTitle = message.modelTitle { parts.append(modelTitle) }
         if let effort = message.effort { parts.append(effort) }
-        if let first = message.firstTokenSeconds { parts.append("ilk kelime \(first.formatted(.number.precision(.fractionLength(1)))) sn") }
-        if let total = message.totalSeconds { parts.append("toplam \(total.formatted(.number.precision(.fractionLength(1)))) sn") }
+        if let first = message.firstTokenSeconds { parts.append(loc("ilk kelime \(first.formatted(.number.precision(.fractionLength(1)).locale(AppLanguage.current.locale))) sn")) }
+        if let total = message.totalSeconds { parts.append(loc("toplam \(total.formatted(.number.precision(.fractionLength(1)).locale(AppLanguage.current.locale))) sn")) }
         return parts.joined(separator: " · ")
     }
 

@@ -36,7 +36,7 @@ struct ClipboardCard: View {
                 RoundedRectangle(cornerRadius: 10)
                     .fill(.black.opacity(0.55))
                     .overlay(
-                        Label("Kopyalandı", systemImage: "checkmark")
+                        Label(loc("Kopyalandı"), systemImage: "checkmark")
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(.green)
                     )
@@ -69,13 +69,13 @@ struct ClipboardCard: View {
             if let webImageCount = item.webImageCount, webImageCount > 0 {
                 Label("\(webImageCount)", systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.orange.opacity(0.8))
-                    .help("\(webImageCount) görsel alınamadı. Bu görseller sadece tarayıcının içinde duruyor (Gemini ve ChatGPT görselleri gibi), dışarıdan indirilemez. Görsele sağ tıklayıp \"Görseli Kopyala\" dersen ayrıca kaydedilir.")
+                    .help(loc("\(webImageCount) görsel alınamadı. Bu görseller sadece tarayıcının içinde duruyor (Gemini ve ChatGPT görselleri gibi), dışarıdan indirilemez. Görsele sağ tıklayıp \"Görseli Kopyala\" dersen ayrıca kaydedilir."))
             }
 
             if item.imagesTooLarge == true {
                 Image(systemName: "photo.badge.exclamationmark")
                     .foregroundStyle(.orange.opacity(0.8))
-                    .help("Görseller çok büyük olduğu için kaydedilmedi (kopyalama başına 20 MB sınırı). Metin kaydedildi; görsellerin yerinde \"\(HTMLSanitizer.imagePlaceholder)\" işareti var.")
+                    .help(loc("Görseller çok büyük olduğu için kaydedilmedi (kopyalama başına 20 MB sınırı). Metin kaydedildi; görsellerin yerinde \"\(HTMLSanitizer.imagePlaceholder)\" işareti var."))
             }
 
             // Sürüklenebilir dosyası olanlar: dosya türü rozeti.
@@ -86,7 +86,7 @@ struct ClipboardCard: View {
                     .padding(.vertical, 1)
                     .background(Capsule().fill(.white.opacity(0.12)))
                     .foregroundStyle(.white.opacity(0.75))
-                    .help("Dosya olarak sürüklenebilir")
+                    .help(loc("Dosya olarak sürüklenebilir"))
             }
 
             if let onAskAI {
@@ -110,7 +110,7 @@ struct ClipboardCard: View {
         // Başlık satırı 14 pt; baloncuk satırı yükseltip içeriği daraltmasın.
         .padding(.vertical, -2)
         .disabled(provider.executable == nil)
-        .help("\(provider.titleDative) sor")
+        .help(loc("\(provider.titleDative) sor"))
     }
 
     @ViewBuilder

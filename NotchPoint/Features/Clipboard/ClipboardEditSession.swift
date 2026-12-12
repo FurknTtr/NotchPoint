@@ -25,7 +25,7 @@ final class ClipboardEditSession {
     /// Pencere başlığı: metnin ilk kelimeleri.
     var title: String {
         let preview = (item.previewText ?? "").split(whereSeparator: \.isWhitespace).prefix(6).joined(separator: " ")
-        return preview.isEmpty ? "Düzenle" : "Düzenle — \(preview)…"
+        return preview.isEmpty ? loc("Düzenle") : loc("Düzenle — \(preview)…")
     }
 
     // MARK: - Yükleme

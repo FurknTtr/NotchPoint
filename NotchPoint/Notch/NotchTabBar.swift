@@ -120,7 +120,7 @@ struct NotchTabBar: View {
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
-        .help("Diğer sekmeler")
+        .help(loc("Diğer sekmeler"))
     }
 }
 
@@ -141,6 +141,6 @@ struct NotchSettingsButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("Ayarlar")
+        .help(loc("Ayarlar"))
     }
 }

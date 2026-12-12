@@ -44,11 +44,11 @@ struct SpotifyPlaylistsView: View {
 
     private var needsReconnect: some View {
         VStack(spacing: 6) {
-            Text("Çalma listelerin için Spotify bağlantısını bir kez yenile: Bağlantıyı kes → Spotify'a bağlan.")
+            Text(loc("Çalma listelerin için Spotify bağlantısını bir kez yenile: Bağlantıyı kes → Spotify'a bağlan."))
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-            Button("Ayarlar › Müzik") {
+            Button(loc("Ayarlar › Müzik")) {
                 openSettings.openInFront()
             }
             .controlSize(.small)
@@ -59,7 +59,7 @@ struct SpotifyPlaylistsView: View {
     private var playlistList: some View {
         VStack(alignment: .leading, spacing: 2) {
             if browser.playlists.isEmpty {
-                Text(browser.isLoading ? "Yükleniyor…" : browser.failed ? "Listeler alınamadı." : "Çalma listesi yok.")
+                Text(browser.isLoading ? loc("Yükleniyor…") : browser.failed ? loc("Listeler alınamadı.") : loc("Çalma listesi yok."))
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -73,7 +73,7 @@ struct SpotifyPlaylistsView: View {
                                     .id(playlist.id)
                             }
                             if browser.canLoadMore {
-                                Button("Daha fazla", action: browser.loadMore)
+                                Button(loc("Daha fazla"), action: browser.loadMore)
                                     .buttonStyle(.plain)
                                     .font(.system(size: 11, weight: .medium))
                                     .foregroundStyle(.secondary)
@@ -94,19 +94,19 @@ struct SpotifyPlaylistsView: View {
     private func playlistTracks(_ playlist: SpotifyPlaylist) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
-                SmallIconButton(symbol: "chevron.left", help: "Listelere dön", action: browser.close)
+                SmallIconButton(symbol: "chevron.left", help: loc("Listelere dön"), action: browser.close)
                 Text(playlist.name)
                     .font(.system(size: 11, weight: .semibold))
                     .lineLimit(1)
                 Spacer(minLength: 4)
-                SmallIconButton(symbol: "play.fill", help: "Listeyi baştan çal") { browser.play(playlist) }
+                SmallIconButton(symbol: "play.fill", help: loc("Listeyi baştan çal")) { browser.play(playlist) }
             }
             .padding(.horizontal, 4)
 
             if browser.tracks.isEmpty {
-                Text(browser.isLoadingTracks ? "Yükleniyor…"
-                     : browser.tracksUnavailable ? "Spotify bu listenin içini vermiyor; ▶ ile çalabilirsin."
-                     : "Liste boş.")
+                Text(browser.isLoadingTracks ? loc("Yükleniyor…")
+                     : browser.tracksUnavailable ? loc("Spotify bu listenin içini vermiyor; ▶ ile çalabilirsin.")
+                     : loc("Liste boş."))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -167,7 +167,7 @@ private struct PlaylistRow: View {
                     .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .help("Listeyi çal")
+            .help(loc("Listeyi çal"))
 
             VStack(alignment: .leading, spacing: 0) {
                 Text(playlist.name)
@@ -262,7 +262,7 @@ private struct PlaylistTrackRow: View {
         .contentShape(.rect)
         .onHover { isHovering = $0 }
         .onTapGesture(perform: onPlay)
-        .help("Bu şarkıdan çal")
+        .help(loc("Bu şarkıdan çal"))
     }
 }
 

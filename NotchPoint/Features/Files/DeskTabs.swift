@@ -37,7 +37,7 @@ struct DeskTabs: View {
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
-                .help("Yeni desk oluştur")
+                .help(loc("Yeni desk oluştur"))
             }
         }
     }
@@ -74,17 +74,17 @@ struct DeskTabs: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .help("\(desk.name) · \(desk.entries.count) kısayol")
+        .help(loc("\(desk.name) · \(desk.entries.count) kısayol"))
         .contextMenu {
-            Button("Yeniden Adlandır") { startRenaming(desk) }
-            Button("Desk'i Sil", role: .destructive) {
+            Button(loc("Yeniden Adlandır")) { startRenaming(desk) }
+            Button(loc("Desk'i Sil"), role: .destructive) {
                 browser.desks.deleteDesk(desk.id)
             }
         }
     }
 
     private func nameField(for desk: Desk) -> some View {
-        TextField("Desk adı", text: $draftName)
+        TextField(loc("Desk adı"), text: $draftName)
             .textFieldStyle(.plain)
             .font(.system(size: 11, weight: .semibold))
             .padding(.horizontal, 8)

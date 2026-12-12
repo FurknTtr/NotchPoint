@@ -15,11 +15,11 @@ struct LyricsView: View {
         Group {
             switch store.state {
             case .idle, .loading:
-                message("Sözler aranıyor…", showsProgress: true)
+                message(loc("Sözler aranıyor…"), showsProgress: true)
             case .notFound:
-                message("Bu şarkının sözleri bulunamadı.")
+                message(loc("Bu şarkının sözleri bulunamadı."))
             case .failed:
-                message("Sözler alınamadı (internet bağlantısı?).")
+                message(loc("Sözler alınamadı (internet bağlantısı?)."))
             case .loaded(let lyrics):
                 if lyrics.isSynced {
                     syncedLyrics(lyrics)

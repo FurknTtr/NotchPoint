@@ -26,9 +26,9 @@ nonisolated enum CLIError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .notFound(let name):
-            "\(name) bulunamadı. Terminal'de komutun çalıştığından emin ol."
+            loc("\(name) bulunamadı. Terminal'de komutun çalıştığından emin ol.")
         case .failed(let message, let exitCode):
-            message.isEmpty ? "CLI hata verdi (çıkış kodu \(exitCode)), açıklama vermedi." : message
+            message.isEmpty ? loc("CLI hata verdi (çıkış kodu \(exitCode)), açıklama vermedi.") : message
         }
     }
 }

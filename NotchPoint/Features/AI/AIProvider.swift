@@ -74,8 +74,8 @@ enum AIProvider: String, CaseIterable, Identifiable {
     /// Yönelme hâli (Türkçe ünlü uyumu): "Claude'a", "Gemini'ye".
     var titleDative: String {
         switch self {
-        case .claude: "Claude'a"
-        case .gemini: "Gemini'ye"
+        case .claude: loc("Claude'a")
+        case .gemini: loc("Gemini'ye")
         }
     }
 

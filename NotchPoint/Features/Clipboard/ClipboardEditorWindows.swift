@@ -73,7 +73,7 @@ private final class EditorWindowController: NSObject, NSWindowDelegate {
             session: session,
             onCancel: { [weak self] in self?.window.performClose(nil) },
             onSaved: { [weak self] in self?.closeWithoutAsking() }
-        ))
+        ).localizedRoot())
         window.center()
     }
 
@@ -88,11 +88,11 @@ private final class EditorWindowController: NSObject, NSWindowDelegate {
         guard !closesWithoutAsking, session.document.isDirty else { return true }
 
         let alert = NSAlert()
-        alert.messageText = "Değişiklikleri kaydetmek istiyor musun?"
-        alert.informativeText = "Kaydetmezsen yaptığın değişiklikler kaybolur."
-        alert.addButton(withTitle: "Kaydet ve Kopyala")
-        alert.addButton(withTitle: "Kaydetme")
-        alert.addButton(withTitle: "Vazgeç")
+        alert.messageText = loc("Değişiklikleri kaydetmek istiyor musun?")
+        alert.informativeText = loc("Kaydetmezsen yaptığın değişiklikler kaybolur.")
+        alert.addButton(withTitle: loc("Kaydet ve Kopyala"))
+        alert.addButton(withTitle: loc("Kaydetme"))
+        alert.addButton(withTitle: loc("Vazgeç"))
 
         alert.beginSheetModal(for: window) { [weak self] response in
             guard let self else { return }

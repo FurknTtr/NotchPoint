@@ -18,19 +18,19 @@ struct MusicSettingsView: View {
     var body: some View {
         Form {
             Section {
-                LabeledContent("Durum") {
-                    Text(auth.isConnected ? "Bağlı" : "Bağlı değil")
+                LabeledContent(loc("Durum")) {
+                    Text(auth.isConnected ? loc("Bağlı") : loc("Bağlı değil"))
                         .foregroundStyle(auth.isConnected ? .green : .secondary)
                 }
 
-                TextField("Client ID", text: $settings.spotifyClientID, prompt: Text("developer.spotify.com'daki Client ID"))
+                TextField("Client ID", text: $settings.spotifyClientID, prompt: Text(loc("developer.spotify.com'daki Client ID")))
                     .disabled(auth.isConnected)
 
                 HStack {
                     if auth.isConnected {
-                        Button("Bağlantıyı kes", role: .destructive, action: auth.disconnect)
+                        Button(loc("Bağlantıyı kes"), role: .destructive, action: auth.disconnect)
                     } else {
-                        Button("Spotify'a bağlan", action: connect)
+                        Button(loc("Spotify'a bağlan"), action: connect)
                             .disabled(settings.spotifyClientID.isEmpty || isConnecting)
                     }
                     if isConnecting {
@@ -46,27 +46,28 @@ struct MusicSettingsView: View {
             } header: {
                 Text("Spotify")
             } footer: {
-                Text("Beğenme, sıradakiler ve arama için gerekir. Çalma, karıştırma ve albümü çalma bağlantısız da çalışır.")
+                Text(loc("Beğenme, sıradakiler ve arama için gerekir. Çalma, karıştırma ve albümü çalma bağlantısız da çalışır."))
                     .foregroundStyle(.secondary)
             }
 
-            Section("Bir kerelik kurulum") {
+            Section(loc("Bir kerelik kurulum")) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("1. developer.spotify.com/dashboard › **Create app**")
-                    Text("2. Redirect URI olarak birebir şunu ekle:")
+                    // `LocalizedStringKey`: **kalın** işaretleri işlensin (düz `String`'te işlenmiyor).
+                    Text(LocalizedStringKey(loc("1. developer.spotify.com/dashboard › **Create app**")))
+                    Text(loc("2. Redirect URI olarak birebir şunu ekle:"))
                     HStack {
                         Text(SpotifyAuth.redirectURI)
                             .font(.system(.body, design: .monospaced))
                             .textSelection(.enabled)
-                        Button("Kopyala") {
+                        Button(loc("Kopyala")) {
                             NSPasteboard.general.clearContents()
                             NSPasteboard.general.setString(SpotifyAuth.redirectURI, forType: .string)
                         }
                         .controlSize(.small)
                     }
-                    Text("3. \"Which API/SDKs are you planning to use?\" › **Web API** işaretle, kaydet.")
-                    Text("4. Uygulamanın **Settings** sayfasındaki Client ID'yi yukarı yapıştır, **Spotify'a bağlan**.")
-                    Text("Spotify kuralı: uygulamanın sahibi Premium olmalı.")
+                    Text(LocalizedStringKey(loc("3. \"Which API/SDKs are you planning to use?\" › **Web API** işaretle, kaydet.")))
+                    Text(LocalizedStringKey(loc("4. Uygulamanın **Settings** sayfasındaki Client ID'yi yukarı yapıştır, **Spotify'a bağlan**.")))
+                    Text(loc("Spotify kuralı: uygulamanın sahibi Premium olmalı."))
                         .foregroundStyle(.secondary)
                 }
                 .font(.callout)

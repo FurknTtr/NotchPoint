@@ -32,8 +32,8 @@ extension View {
                 actions.dragProvider(item)
             }
             .contextMenu {
-                Button("Aç") { NSWorkspace.shared.open(item.url) }
-                Button("Finder'da Göster") {
+                Button(loc("Aç")) { NSWorkspace.shared.open(item.url) }
+                Button(loc("Finder'da Göster")) {
                     NSWorkspace.shared.activateFileViewerSelecting([item.url])
                 }
                 Divider()
@@ -44,7 +44,7 @@ extension View {
                 }
                 if let removeFromDesk = actions.removeFromDesk {
                     Divider()
-                    Button("Desk'ten Kaldır") { removeFromDesk(item) }
+                    Button(loc("Desk'ten Kaldır")) { removeFromDesk(item) }
                 }
             }
     }

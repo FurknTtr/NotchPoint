@@ -31,20 +31,20 @@ struct FilesHeader: View {
 
             if isSearching {
                 if isDeskOnly {
-                    Text("Her yerde")
+                    Text(loc("Her yerde"))
                         .font(.system(size: 12, weight: .semibold))
                 } else {
                     scopePicker
                 }
-                countText("\(browser.search.results.count) sonuç")
+                countText(loc("\(browser.search.results.count) sonuç"))
             } else {
                 if browser.canGoBack, !isDeskOnly {
-                    iconButton("chevron.left", help: "Üst klasör (⌫)", action: browser.goBack)
+                    iconButton("chevron.left", help: loc("Üst klasör (⌫)"), action: browser.goBack)
                 }
                 breadcrumb
                     .opacity(isDeskOnly ? 0.6 : 1)
                 if isLarge || desks.desks.isEmpty {
-                    countText("\(browser.items.count) öğe")
+                    countText(loc("\(browser.items.count) öğe"))
                 }
             }
 
@@ -63,7 +63,7 @@ struct FilesHeader: View {
                 .frame(width: isLarge ? 200 : 160)
 
             if !isDeskOnly, let currentURL = browser.currentURL {
-                iconButton("arrow.up.forward.app", help: "Finder'da aç") {
+                iconButton("arrow.up.forward.app", help: loc("Finder'da aç")) {
                     NSWorkspace.shared.open(currentURL)
                 }
             }
@@ -88,17 +88,17 @@ struct FilesHeader: View {
         let hasDesks = !desks.desks.isEmpty
 
         return HStack(spacing: 2) {
-            layoutButton(.deskOnly, symbol: "rectangle", help: "Sadece desk: arayıp ekle")
-            layoutButton(.sideBySide, symbol: "rectangle.split.2x1", help: "Klasörle yan yana: sürükleyip ekle")
+            layoutButton(.deskOnly, symbol: "rectangle", help: loc("Sadece desk: arayıp ekle"))
+            layoutButton(.sideBySide, symbol: "rectangle.split.2x1", help: loc("Klasörle yan yana: sürükleyip ekle"))
             if desks.desks.count == 2 {
-                layoutButton(.twoDesks, symbol: "tray.2", help: "İki desk yan yana: aralarında taşı")
+                layoutButton(.twoDesks, symbol: "tray.2", help: loc("İki desk yan yana: aralarında taşı"))
             }
         }
         .padding(2)
         .background(Capsule().fill(.white.opacity(0.08)))
         .disabled(!hasDesks)
         .opacity(hasDesks ? 1 : 0.4)
-        .help(hasDesks ? "" : "Önce bir desk oluştur")
+        .help(hasDesks ? "" : loc("Önce bir desk oluştur"))
     }
 
     private func layoutButton(_ layout: DeskLayout, symbol: String, help: String) -> some View {
@@ -127,11 +127,11 @@ struct FilesHeader: View {
                 Button {
                     goToFolder(rootURL)
                 } label: {
-                    Label("Başlangıç: \(displayName(of: rootURL))", systemImage: "star")
+                    Label(loc("Başlangıç: \(displayName(of: rootURL))"), systemImage: "star")
                 }
             }
 
-            Section("Favoriler") {
+            Section(loc("Favoriler")) {
                 ForEach(browser.locations.favorites(from: AppSettings.shared.favoriteFolderPaths)) { location in
                     Button {
                         goToFolder(location.url)
@@ -141,7 +141,7 @@ struct FilesHeader: View {
                 }
             }
 
-            Section("Konumlar") {
+            Section(loc("Konumlar")) {
                 ForEach(browser.locations.volumes) { location in
                     Button {
                         goToFolder(location.url)
@@ -160,15 +160,15 @@ struct FilesHeader: View {
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
-        .help("Konumlar")
+        .help(loc("Konumlar"))
     }
 
     // MARK: - Arama kapsamı
 
     private var scopePicker: some View {
         HStack(spacing: 2) {
-            scopeButton("Bu klasör", scope: .currentFolder)
-            scopeButton("Her yer", scope: .everywhere)
+            scopeButton(loc("Bu klasör"), scope: .currentFolder)
+            scopeButton(loc("Her yer"), scope: .everywhere)
         }
         .padding(2)
         .background(Capsule().fill(.white.opacity(0.08)))
@@ -188,7 +188,7 @@ struct FilesHeader: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .help(scope == .currentFolder ? "\(displayName(of: browser.currentURL)) ve alt klasörleri" : "Tüm ev klasörün ve Uygulamalar")
+        .help(scope == .currentFolder ? loc("\(displayName(of: browser.currentURL)) ve alt klasörleri") : loc("Tüm ev klasörün ve Uygulamalar"))
     }
 
     // MARK: - Yol çubuğu
@@ -241,7 +241,7 @@ struct FilesHeader: View {
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(.white.opacity(0.5))
 
-            TextField("Dosya ara", text: $searchText)
+            TextField(loc("Dosya ara"), text: $searchText)
                 .textFieldStyle(.plain)
                 .font(.system(size: 11))
                 .focused(focus, equals: .search)

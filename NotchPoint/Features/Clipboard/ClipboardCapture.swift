@@ -213,7 +213,7 @@ enum ClipboardProcessor {
     ) -> ProcessedClip.Export? {
         if kind == .image, let png {
             let stamp = Date.now.formatted(.dateTime.year().month(.twoDigits).day(.twoDigits).hour().minute())
-            return .file(name: "Görsel \(stamp.replacingOccurrences(of: ":", with: ".")).png", data: png)
+            return .file(name: loc("Görsel \(stamp.replacingOccurrences(of: ":", with: "."))") + ".png", data: png)
         }
         guard let text, kind == .richTextWithImages || wordCount > wordLimit else { return nil }
         let base = fileBaseName(from: text)
@@ -264,7 +264,7 @@ enum ClipboardProcessor {
             .joined()
             .trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
         let short = String(cleaned.prefix(40))
-        return short.isEmpty ? "Pano metni" : short
+        return short.isEmpty ? loc("Pano metni") : short
     }
 
     // MARK: - Görsel yardımcıları

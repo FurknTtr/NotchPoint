@@ -176,7 +176,7 @@ struct DeskPane: View {
                 .font(.system(size: 10))
                 .lineLimit(1)
                 .truncationMode(.middle)
-            Text("bulunamadı")
+            Text(loc("bulunamadı"))
                 .font(.system(size: 9))
         }
         .foregroundStyle(.white.opacity(0.35))
@@ -184,7 +184,7 @@ struct DeskPane: View {
         .frame(width: FileCell.size.width, height: FileCell.size.height)
         .contentShape(RoundedRectangle(cornerRadius: 8))
         .contextMenu {
-            Button("Desk'ten Kaldır") {
+            Button(loc("Desk'ten Kaldır")) {
                 browser.desks.remove(entryID: item.entryID, from: deskID)
             }
         }

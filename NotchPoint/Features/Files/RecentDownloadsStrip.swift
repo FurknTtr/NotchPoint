@@ -13,10 +13,10 @@ struct RecentDownloadsStrip: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Label("Son", systemImage: "arrow.down.circle")
+            Label(loc("Son"), systemImage: "arrow.down.circle")
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(.white.opacity(0.45))
-                .help("Son indirilenler")
+                .help(loc("Son indirilenler"))
                 .fixedSize()
 
             ScrollView(.horizontal) {

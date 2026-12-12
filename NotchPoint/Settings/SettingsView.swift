@@ -9,7 +9,7 @@ import SwiftUI
 struct SettingsView: View {
     var body: some View {
         TabView {
-            Tab("Genel", systemImage: "gearshape") {
+            Tab(loc("Genel"), systemImage: "gearshape") {
                 GeneralSettingsView()
             }
 
@@ -59,7 +59,7 @@ struct PanelSizeSection: View {
 
     var body: some View {
         Section {
-            Picker("Panel boyutu", selection: Binding(
+            Picker(loc("Panel boyutu"), selection: Binding(
                 get: { settings.panelSize(for: tab) },
                 set: { settings.setPanelSize($0, for: tab) }
             )) {
@@ -69,7 +69,7 @@ struct PanelSizeSection: View {
             }
             .pickerStyle(.segmented)
         } footer: {
-            Text("\(tab.title) sekmesi açıkken çentik bu boyutta açılır.")
+            Text(loc("\(tab.title) sekmesi açıkken çentik bu boyutta açılır."))
                 .foregroundStyle(.secondary)
         }
     }

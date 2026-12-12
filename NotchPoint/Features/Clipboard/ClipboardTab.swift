@@ -43,7 +43,7 @@ struct ClipboardTab: View {
                 header
 
                 if store.items.isEmpty {
-                    FilesEmptyState(symbol: "doc.on.clipboard", text: "Kopyaladıkların burada görünür")
+                    FilesEmptyState(symbol: "doc.on.clipboard", text: loc("Kopyaladıkların burada görünür"))
                 } else {
                     ScrollViewReader { proxy in
                         ScrollView {
@@ -127,7 +127,7 @@ struct ClipboardTab: View {
 
     private var header: some View {
         HStack(spacing: 6) {
-            Text(isBatchSelecting ? "AI'a sorulacakları seç" : "Pano")
+            Text(isBatchSelecting ? loc("AI'a sorulacakları seç") : loc("Pano"))
                 .font(.system(size: 12, weight: .semibold))
             Text(isBatchSelecting ? "\(batchItems.count) / \(batchLimit)" : "\(store.items.count) / \(ClipboardStore.maxItems)")
                 .font(.system(size: 11))
@@ -136,8 +136,8 @@ struct ClipboardTab: View {
             Spacer()
 
             if isBatchSelecting {
-                headerButton("Vazgeç", systemImage: "xmark", action: endBatchSelection)
-                headerButton("\(AIChat.shared.provider.titleDative) sor", systemImage: "sparkles", isProminent: true) {
+                headerButton(loc("Vazgeç"), systemImage: "xmark", action: endBatchSelection)
+                headerButton(loc("\(AIChat.shared.provider.titleDative) sor"), systemImage: "sparkles", isProminent: true) {
                     let items = batchItems
                     endBatchSelection()
                     askAI(about: items)
@@ -145,7 +145,7 @@ struct ClipboardTab: View {
                 .disabled(batchItems.isEmpty)
                 .opacity(batchItems.isEmpty ? 0.4 : 1)
             } else if !store.items.isEmpty {
-                headerButton("AI'a toplu sor", systemImage: "sparkles") {
+                headerButton(loc("AI'a toplu sor"), systemImage: "sparkles") {
                     isConfirmingClear = false
                     withAnimation(.snappy(duration: 0.2)) { isBatchSelecting = true }
                 }
@@ -153,7 +153,7 @@ struct ClipboardTab: View {
 
                 // İki adımlı: ilk tık onay ister, 3 sn içinde ikinci tık temizler.
                 headerButton(
-                    isConfirmingClear ? "Emin misin?" : "Geçmişi temizle",
+                    isConfirmingClear ? loc("Emin misin?") : loc("Geçmişi temizle"),
                     systemImage: "trash",
                     color: isConfirmingClear ? .red : nil,
                     isProminent: isConfirmingClear
@@ -263,15 +263,15 @@ struct ClipboardTab: View {
             }
             .onTapGesture { activate(item) }
             .contextMenu {
-                Button("Kopyala") { copy(item) }
+                Button(loc("Kopyala")) { copy(item) }
                 // Ayrı pencerede açılır. Görseller düzenlenmez; görselli metinde sadece yazı düzenlenir.
                 if item.kind != .image {
-                    Button("Düzenle…") {
+                    Button(loc("Düzenle…")) {
                         ClipboardEditorWindows.shared.open(item)
                     }
                 }
                 // Metinler doğrudan, görseller içindeki yazı çıkarılarak çevrilir.
-                Button("Çevir") {
+                Button(loc("Çevir")) {
                     withAnimation(.snappy(duration: 0.2)) { translatingItem = item }
                 }
                 // Metin kartı: metin soru kutusuna; görsel kartı: görsel ek olarak.
@@ -281,12 +281,12 @@ struct ClipboardTab: View {
                     AskAIMenu(text: store.fullText(for: item))
                 }
                 if let exportURL {
-                    Button("Finder'da Göster") {
+                    Button(loc("Finder'da Göster")) {
                         NSWorkspace.shared.activateFileViewerSelecting([exportURL])
                     }
                 }
                 Divider()
-                Button("Sil", role: .destructive) { store.delete(item) }
+                Button(loc("Sil"), role: .destructive) { store.delete(item) }
             }
             // Gerçek dosya URL'si sürüklenir. Dosyası olmayan kısa metnin .txt'si sürükleme başlarken yazılır.
             .onDrag {

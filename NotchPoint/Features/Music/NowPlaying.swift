@@ -20,7 +20,7 @@ final class NowPlaying {
         var title: String {
             switch self {
             case .spotify: "Spotify"
-            case .appleMusic: "Müzik"
+            case .appleMusic: loc("Müzik")
             }
         }
 

@@ -92,7 +92,7 @@ final class FilesBrowser {
                 errorMessage = nil
             case .failure:
                 items = []
-                errorMessage = "Klasör okunamadı"
+                errorMessage = loc("Klasör okunamadı")
             }
         }
     }

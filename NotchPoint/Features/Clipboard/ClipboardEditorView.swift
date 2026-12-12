@@ -21,7 +21,7 @@ struct ClipboardEditorView: View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
                 if session.hasLockedImages {
-                    Label("Görseller kilitli, sadece yazı düzenlenir", systemImage: "lock")
+                    Label(loc("Görseller kilitli, sadece yazı düzenlenir"), systemImage: "lock")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -29,12 +29,12 @@ struct ClipboardEditorView: View {
                 Spacer()
 
                 if session.document.isDirty {
-                    Text("Kaydedilmedi")
+                    Text(loc("Kaydedilmedi"))
                         .font(.callout)
                         .foregroundStyle(.orange)
                 }
 
-                Button("Vazgeç", action: onCancel)
+                Button(loc("Vazgeç"), action: onCancel)
                     .keyboardShortcut(.cancelAction)
 
                 Button {
@@ -43,12 +43,12 @@ struct ClipboardEditorView: View {
                         onSaved()
                     }
                 } label: {
-                    Label("Kaydet ve Kopyala", systemImage: "checkmark")
+                    Label(loc("Kaydet ve Kopyala"), systemImage: "checkmark")
                 }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut("s", modifiers: .command)
                 .disabled(!session.document.isDirty || session.isSaving)
-                .help("Kartın üzerine yazar ve düzenlenmiş hâlini panoya kopyalar")
+                .help(loc("Kartın üzerine yazar ve düzenlenmiş hâlini panoya kopyalar"))
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)

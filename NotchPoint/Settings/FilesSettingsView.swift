@@ -16,7 +16,7 @@ struct FilesSettingsView: View {
             PanelSizeSection(tab: .files)
 
             Section {
-                LabeledContent("Klasör") {
+                LabeledContent(loc("Klasör")) {
                     HStack(spacing: 6) {
                         Image(nsImage: NSWorkspace.shared.icon(forFile: folder.path(percentEncoded: false)))
                             .resizable()
@@ -29,17 +29,17 @@ struct FilesSettingsView: View {
 
                 HStack {
                     Spacer()
-                    Button("Varsayılana Dön") {
+                    Button(loc("Varsayılana Dön")) {
                         settings.filesFolderPath = nil
                     }
                     .disabled(settings.filesFolderPath == nil)
 
-                    Button("Klasör Seç…", action: chooseFolder)
+                    Button(loc("Klasör Seç…"), action: chooseFolder)
                 }
             } header: {
-                Text("Başlangıç klasörü")
+                Text(loc("Başlangıç klasörü"))
             } footer: {
-                Text("Varsayılan klasör İndirilenler. Alt klasörlere çentikteki panelden çift tıklayarak girebilirsin.")
+                Text(loc("Varsayılan klasör İndirilenler. Alt klasörlere çentikteki panelden çift tıklayarak girebilirsin."))
                     .foregroundStyle(.secondary)
             }
 
@@ -56,7 +56,7 @@ struct FilesSettingsView: View {
 
         return Section {
             if paths.isEmpty {
-                Text("Favori klasör yok")
+                Text(loc("Favori klasör yok"))
                     .foregroundStyle(.secondary)
             }
 
@@ -66,17 +66,17 @@ struct FilesSettingsView: View {
 
             HStack {
                 Spacer()
-                Button("Varsayılanlara Dön") {
+                Button(loc("Varsayılanlara Dön")) {
                     settings.favoriteFolderPaths = AppSettings.defaultFavoritePaths
                 }
                 .disabled(paths == AppSettings.defaultFavoritePaths)
 
-                Button("Klasör Ekle…", action: addFavorites)
+                Button(loc("Klasör Ekle…"), action: addFavorites)
             }
         } header: {
-            Text("Favori klasörler")
+            Text(loc("Favori klasörler"))
         } footer: {
-            Text("Çentikteki konum menüsünde bu sırayla görünür. Macintosh HD her zaman Konumlar altında yer alır.")
+            Text(loc("Çentikteki konum menüsünde bu sırayla görünür. Macintosh HD her zaman Konumlar altında yer alır."))
                 .foregroundStyle(.secondary)
         }
     }
@@ -93,7 +93,7 @@ struct FilesSettingsView: View {
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(location.name)
-                Text(exists ? displayPath(url) : "Klasör bulunamadı")
+                Text(exists ? displayPath(url) : loc("Klasör bulunamadı"))
                     .font(.caption)
                     .foregroundStyle(exists ? .secondary : Color.red)
                     .lineLimit(1)
@@ -113,7 +113,7 @@ struct FilesSettingsView: View {
                         .contentShape(Rectangle())
                 }
                 .disabled(index == 0)
-                .help("Yukarı taşı")
+                .help(loc("Yukarı taşı"))
 
                 Button {
                     moveFavorite(at: index, by: 1)
@@ -124,7 +124,7 @@ struct FilesSettingsView: View {
                         .contentShape(Rectangle())
                 }
                 .disabled(index == count - 1)
-                .help("Aşağı taşı")
+                .help(loc("Aşağı taşı"))
             }
 
             Button {
@@ -132,7 +132,7 @@ struct FilesSettingsView: View {
             } label: {
                 Image(systemName: "minus.circle")
             }
-            .help("Favorilerden çıkar")
+            .help(loc("Favorilerden çıkar"))
         }
         .buttonStyle(.borderless)
     }
@@ -148,7 +148,7 @@ struct FilesSettingsView: View {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = true
-        panel.prompt = "Ekle"
+        panel.prompt = loc("Ekle")
 
         guard panel.runModal() == .OK else { return }
         let newPaths = panel.urls
@@ -163,7 +163,7 @@ struct FilesSettingsView: View {
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
         panel.directoryURL = settings.filesFolderURL
-        panel.prompt = "Seç"
+        panel.prompt = loc("Seç")
 
         if panel.runModal() == .OK, let url = panel.url {
             settings.filesFolderPath = url.path(percentEncoded: false)

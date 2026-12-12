@@ -1,0 +1,2398 @@
+{
+  "sourceLanguage" : "tr",
+  "strings" : {
+    "\n\n+ şarkı sözleri eklenir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\n\n+ the lyrics are attached"
+          }
+        }
+      }
+    },
+    "%@ bulunamadı. Terminal'de komutun çalıştığından emin ol." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ not found. Make sure the command works in Terminal."
+          }
+        }
+      }
+    },
+    "%@ hızlı bir soru sor · ⌥ Space" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask %@ a quick question · ⌥ Space"
+          }
+        }
+      }
+    },
+    "%@ içinde" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %@"
+          }
+        }
+      }
+    },
+    "%@ sekmesi açıkken çentik bu boyutta açılır." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The notch opens at this size when the %@ tab is open."
+          }
+        }
+      }
+    },
+    "%@ sor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask %@"
+          }
+        }
+      }
+    },
+    "%@ sor…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask %@…"
+          }
+        }
+      }
+    },
+    "%@ ve alt klasörleri" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ and its subfolders"
+          }
+        }
+      }
+    },
+    "%@ · %lld kısayol" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ · %lld shortcut"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ · %lld shortcuts"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%@ şarkısının anlatısı ne? Sana sözlerini veriyorum, ayrıca internete de bakabilirsin." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What is the song %@ about? I'm giving you the lyrics, and you can also look it up online."
+          }
+        }
+      }
+    },
+    "%@ şarkısının anlatısı ne? İnternete bakabilirsin." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What is the song %@ about? You can look it up online."
+          }
+        }
+      }
+    },
+    "%@'e ekle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to %@"
+          }
+        }
+      }
+    },
+    "%@: CLI bulunamadı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: CLI not found"
+          }
+        }
+      }
+    },
+    "%lld dosya eklenmedi (klasör, 30 MB'tan büyük ya da en fazla 5 dosya)" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file wasn't added (folder, over 30 MB, or more than 5 files)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files weren't added (folder, over 30 MB, or more than 5 files)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld görsel alınamadı. Bu görseller sadece tarayıcının içinde duruyor (Gemini ve ChatGPT görselleri gibi), dışarıdan indirilemez. Görsele sağ tıklayıp \"Görseli Kopyala\" dersen ayrıca kaydedilir." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Couldn't get %lld image. It only exists inside the browser (like Gemini and ChatGPT images) and can't be downloaded from outside. Right-click the image and choose \"Copy Image\" to save it separately."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Couldn't get %lld images. They only exist inside the browser (like Gemini and ChatGPT images) and can't be downloaded from outside. Right-click an image and choose \"Copy Image\" to save it separately."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld kelime" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld word"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld words"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld sonuç" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld result"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld results"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld öğe" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "1. developer.spotify.com/dashboard › **Create app**" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. developer.spotify.com/dashboard › **Create app**"
+          }
+        }
+      }
+    },
+    "2. Redirect URI olarak birebir şunu ekle:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Add exactly this as the Redirect URI:"
+          }
+        }
+      }
+    },
+    "3. \"Which API/SDKs are you planning to use?\" › **Web API** işaretle, kaydet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Under \"Which API/SDKs are you planning to use?\", check **Web API** and save."
+          }
+        }
+      }
+    },
+    "4. Uygulamanın **Settings** sayfasındaki Client ID'yi yukarı yapıştır, **Spotify'a bağlan**." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4. Paste the Client ID from the app's **Settings** page above, then **Connect to Spotify**."
+          }
+        }
+      }
+    },
+    "AI meşgul…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI is busy…"
+          }
+        }
+      }
+    },
+    "AI sekmesine her yerden ⌥ Space ile ulaşabilirsin." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the AI tab from anywhere with ⌥ Space."
+          }
+        }
+      }
+    },
+    "AI şu an başka bir soruyu cevaplıyor. Cevap bitince tekrar dene." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI is answering another question right now. Try again when it's done."
+          }
+        }
+      }
+    },
+    "AI'a sor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask AI"
+          }
+        }
+      }
+    },
+    "AI'a sorulacakları seç" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick what to ask AI"
+          }
+        }
+      }
+    },
+    "AI'a toplu sor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask AI in bulk"
+          }
+        }
+      }
+    },
+    "Albümü baştan çal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play album from the start"
+          }
+        }
+      }
+    },
+    "Algılanıyor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detecting"
+          }
+        }
+      }
+    },
+    "Arama için Spotify'a bağlan." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to Spotify to search."
+          }
+        }
+      }
+    },
+    "Aramayı kapat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close search"
+          }
+        }
+      }
+    },
+    "Aramayı temizle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear search"
+          }
+        }
+      }
+    },
+    "Araç kullanıyor: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Using a tool: %@"
+          }
+        }
+      }
+    },
+    "Ayarlar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings"
+          }
+        }
+      }
+    },
+    "Ayarlar › Müzik" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings › Music"
+          }
+        }
+      }
+    },
+    "Ayarlar…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings…"
+          }
+        }
+      }
+    },
+    "Aç" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open"
+          }
+        }
+      }
+    },
+    "Açık Tut: Off" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Awake: Off"
+          }
+        }
+      }
+    },
+    "Açık Tut: On" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Awake: On"
+          }
+        }
+      }
+    },
+    "Açıkken Mac ve ekran boşta kalınca uyumaz (Terminal'deki caffeinate -d gibi). Kapağı kapatınca uyku yine olur. NotchPoint her açıldığında kapalı başlar. Düğme gizlenirse Caffeinate de kapanır." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "While on, the Mac and the display don't sleep when idle (like caffeinate -d in Terminal). Closing the lid still puts it to sleep. It's always off when NotchPoint starts. Hiding the button also turns Caffeinate off."
+          }
+        }
+      }
+    },
+    "Açılışta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At launch"
+          }
+        }
+      }
+    },
+    "Aşağı taşı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move down"
+          }
+        }
+      }
+    },
+    "Bağlantıyı kes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnect"
+          }
+        }
+      }
+    },
+    "Bağlı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected"
+          }
+        }
+      }
+    },
+    "Bağlı değil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not connected"
+          }
+        }
+      }
+    },
+    "Başlangıç klasörü" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start folder"
+          }
+        }
+      }
+    },
+    "Başlangıç: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start: %@"
+          }
+        }
+      }
+    },
+    "Bekleniyor…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting…"
+          }
+        }
+      }
+    },
+    "Beğenilen Şarkılar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liked Songs"
+          }
+        }
+      }
+    },
+    "Beğenilenlerden çıkar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from Liked Songs"
+          }
+        }
+      }
+    },
+    "Beğenilenlere ekle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to Liked Songs"
+          }
+        }
+      }
+    },
+    "Beğenme, sıradakiler ve arama için gerekir. Çalma, karıştırma ve albümü çalma bağlantısız da çalışır." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needed for liking songs, the queue and search. Playback, shuffle and playing the album work without it."
+          }
+        }
+      }
+    },
+    "Bir hata oluştu." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something went wrong."
+          }
+        }
+      }
+    },
+    "Bir kerelik kurulum" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One-time setup"
+          }
+        }
+      }
+    },
+    "Bu dosyalara bakar mısın?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can you take a look at these files?"
+          }
+        }
+      }
+    },
+    "Bu dosyaya bakar mısın?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can you take a look at this file?"
+          }
+        }
+      }
+    },
+    "Bu görselde metin bulunamadı." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No text found in this image."
+          }
+        }
+      }
+    },
+    "Bu klasör" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This folder"
+          }
+        }
+      }
+    },
+    "Bu sınırı geçen metinler ayrıca dosya olarak da kaydedilir ve panelden sürüklenebilir: düz metin .txt, biçimli metin .rtf, görselli metin .rtfd. Görseller her zaman .png olarak kaydedilir." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Texts over this limit are also saved as files: plain text as .txt, rich text as .rtf, text with images as .rtfd. Images are always saved as .png."
+          }
+        }
+      }
+    },
+    "Bu şarkı ne anlatıyor?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What's this song about?"
+          }
+        }
+      }
+    },
+    "Bu şarkıdan çal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play from this song"
+          }
+        }
+      }
+    },
+    "Bu şarkının sözleri bulunamadı." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No lyrics found for this song."
+          }
+        }
+      }
+    },
+    "Bulunamadı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not found"
+          }
+        }
+      }
+    },
+    "Büyük" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Large"
+          }
+        }
+      }
+    },
+    "CLI hata verdi (çıkış kodu %d), açıklama vermedi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The CLI failed (exit code %d) without an explanation."
+          }
+        }
+      }
+    },
+    "Cevabı kopyala" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy answer"
+          }
+        }
+      }
+    },
+    "Claude'a" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude"
+          }
+        }
+      }
+    },
+    "Daha fazla" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More"
+          }
+        }
+      }
+    },
+    "Desk adı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desk name"
+          }
+        }
+      }
+    },
+    "Desk boş — yukarıdan arayıp ekle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desk is empty — search above to add"
+          }
+        }
+      }
+    },
+    "Desk'e ekle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to Desk"
+          }
+        }
+      }
+    },
+    "Desk'i Sil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Desk"
+          }
+        }
+      }
+    },
+    "Desk'ten Kaldır" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from Desk"
+          }
+        }
+      }
+    },
+    "Değişiklikleri kaydetmek istiyor musun?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do you want to save your changes?"
+          }
+        }
+      }
+    },
+    "Dil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Language"
+          }
+        }
+      }
+    },
+    "Diğer desk'ten sürükle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag from the other desk"
+          }
+        }
+      }
+    },
+    "Diğer sekmeler" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More tabs"
+          }
+        }
+      }
+    },
+    "Dosya ara" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search files"
+          }
+        }
+      }
+    },
+    "Dosya olarak sürüklenebilir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can be dragged as a file"
+          }
+        }
+      }
+    },
+    "Dosyalar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files"
+          }
+        }
+      }
+    },
+    "Dosyayı okuyor…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading the file…"
+          }
+        }
+      }
+    },
+    "Duraklat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause"
+          }
+        }
+      }
+    },
+    "Durdur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        }
+      }
+    },
+    "Durum" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status"
+          }
+        }
+      }
+    },
+    "Düzenle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
+          }
+        }
+      }
+    },
+    "Düzenle — %@…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit — %@…"
+          }
+        }
+      }
+    },
+    "Düzenle…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit…"
+          }
+        }
+      }
+    },
+    "Düşünüyor…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thinking…"
+          }
+        }
+      }
+    },
+    "Ekle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        }
+      }
+    },
+    "Ekli dosyalar (çalışma klasörüne göre):\n" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attached files (relative to the working folder):\n"
+          }
+        }
+      }
+    },
+    "Emin misin?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Are you sure?"
+          }
+        }
+      }
+    },
+    "Evet, Temizle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yes, Clear"
+          }
+        }
+      }
+    },
+    "Favori klasör yok" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No favorite folders"
+          }
+        }
+      }
+    },
+    "Favori klasörler" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorite folders"
+          }
+        }
+      }
+    },
+    "Favoriler" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorites"
+          }
+        }
+      }
+    },
+    "Favorilerden çıkar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from favorites"
+          }
+        }
+      }
+    },
+    "Favorilere ekle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to favorites"
+          }
+        }
+      }
+    },
+    "Finder'da Göster" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show in Finder"
+          }
+        }
+      }
+    },
+    "Finder'da aç" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in Finder"
+          }
+        }
+      }
+    },
+    "Gemini'ye" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemini"
+          }
+        }
+      }
+    },
+    "Genel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "General"
+          }
+        }
+      }
+    },
+    "Geri" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back"
+          }
+        }
+      }
+    },
+    "Geçmiş" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History"
+          }
+        }
+      }
+    },
+    "Geçmişi Temizle…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear History…"
+          }
+        }
+      }
+    },
+    "Geçmişi temizle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear history"
+          }
+        }
+      }
+    },
+    "Google Antigravity CLI'sı (agy) ile çalışır. Düşünme seviyesi model adının içindedir. Bu CLI'nın araçları tamamen kapatılamıyor; kısıtlı ortamda ve boş bir klasörde çalıştırılır. Claude'a göre daha yavaş başlar ve soru başına daha çok token harcar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runs Google's Antigravity CLI (agy). The thinking level is part of the model name. This CLI's tools can't be turned off completely, so it runs in a sandbox and an empty folder. It starts slower than Claude and uses more tokens per question."
+          }
+        }
+      }
+    },
+    "Gönder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send"
+          }
+        }
+      }
+    },
+    "Görsel %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image %@"
+          }
+        }
+      }
+    },
+    "Görseldeki metin okunuyor…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading the text in the image…"
+          }
+        }
+      }
+    },
+    "Görseldeki metin · düzenlenebilir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text in the image · editable"
+          }
+        }
+      }
+    },
+    "Görseller kilitli, sadece yazı düzenlenir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Images are locked, only the text can be edited"
+          }
+        }
+      }
+    },
+    "Görseller çok büyük olduğu için kaydedilmedi (kopyalama başına 20 MB sınırı). Metin kaydedildi; görsellerin yerinde \"%@\" işareti var." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The images were too large to save (20 MB limit per copy). The text was saved, with \"%@\" in place of the images."
+          }
+        }
+      }
+    },
+    "Hedef" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Target"
+          }
+        }
+      }
+    },
+    "Henüz sohbet yok" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No chats yet"
+          }
+        }
+      }
+    },
+    "Her yer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everywhere"
+          }
+        }
+      }
+    },
+    "Her yerde" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everywhere"
+          }
+        }
+      }
+    },
+    "Kaldır" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
+          }
+        }
+      }
+    },
+    "Kartlara sağ tıklayıp \"Çevir\" deyince bu dile çevrilir; metin zaten bu dildeyse İngilizceye çevrilir. Çeviri ekranında dili anlık değiştirebilirsin. Çeviri tamamen cihazda yapılır; bir dil ilk kez kullanılırken macOS dil paketini indirmek için onay ister." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right-click a card and choose \"Translate\" to translate it into this language; if the text is already in this language, it's translated into English (or Turkish if this is English). You can switch languages on the translation screen. Everything is translated on your device; the first time a language is used, macOS asks to download its language pack."
+          }
+        }
+      }
+    },
+    "Kartın üzerine yazar ve düzenlenmiş hâlini panoya kopyalar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overwrites the card and copies the edited version to the clipboard"
+          }
+        }
+      }
+    },
+    "Karıştır" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shuffle"
+          }
+        }
+      }
+    },
+    "Karıştırmayı kapat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn off shuffle"
+          }
+        }
+      }
+    },
+    "Kaydedilmedi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not saved"
+          }
+        }
+      }
+    },
+    "Kaydet ve Kopyala" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save and Copy"
+          }
+        }
+      }
+    },
+    "Kaydetme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't Save"
+          }
+        }
+      }
+    },
+    "Kaydetmezsen yaptığın değişiklikler kaybolur." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your changes will be lost if you don't save them."
+          }
+        }
+      }
+    },
+    "Kayıtlı öğe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved items"
+          }
+        }
+      }
+    },
+    "Kelime sınırı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Word limit"
+          }
+        }
+      }
+    },
+    "Kitaplığın" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your library"
+          }
+        }
+      }
+    },
+    "Klasör" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder"
+          }
+        }
+      }
+    },
+    "Klasör Ekle…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Folder…"
+          }
+        }
+      }
+    },
+    "Klasör Seç…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Folder…"
+          }
+        }
+      }
+    },
+    "Klasör boş" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder is empty"
+          }
+        }
+      }
+    },
+    "Klasör bulunamadı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder not found"
+          }
+        }
+      }
+    },
+    "Klasör okunamadı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't read the folder"
+          }
+        }
+      }
+    },
+    "Klasörle yan yana: sürükleyip ekle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Side by side with a folder: drag to add"
+          }
+        }
+      }
+    },
+    "Kontrol için izin gerekiyor: Sistem Ayarları › Gizlilik ve Güvenlik › Otomasyon › NotchPoint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permission needed for controls: System Settings › Privacy & Security › Automation › NotchPoint"
+          }
+        }
+      }
+    },
+    "Konumlar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locations"
+          }
+        }
+      }
+    },
+    "Kopyala" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy"
+          }
+        }
+      }
+    },
+    "Kopyaladıkların burada görünür" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Things you copy show up here"
+          }
+        }
+      }
+    },
+    "Kopyalandı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied"
+          }
+        }
+      }
+    },
+    "Liste boş." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playlist is empty."
+          }
+        }
+      }
+    },
+    "Listeler alınamadı." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't get the playlists."
+          }
+        }
+      }
+    },
+    "Listelere dön" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to playlists"
+          }
+        }
+      }
+    },
+    "Listeyi baştan çal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play playlist from the start"
+          }
+        }
+      }
+    },
+    "Listeyi çal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play playlist"
+          }
+        }
+      }
+    },
+    "Müzik" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Music"
+          }
+        }
+      }
+    },
+    "NotchPoint'dan Çık" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quit NotchPoint"
+          }
+        }
+      }
+    },
+    "Orijinal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original"
+          }
+        }
+      }
+    },
+    "Orta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium"
+          }
+        }
+      }
+    },
+    "Panel boyutu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Panel size"
+          }
+        }
+      }
+    },
+    "Panelde Caffeinate düğmesini göster" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show the Caffeinate button in the panel"
+          }
+        }
+      }
+    },
+    "Pano" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clipboard"
+          }
+        }
+      }
+    },
+    "Pano metni" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clipboard text"
+          }
+        }
+      }
+    },
+    "Resmi Claude Code komutuyla (claude -p) çalışır ve aboneliğini kullanır. Dosya ve komut araçları kapalıdır, sadece soru-cevap yapar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runs the official Claude Code command (claude -p) and uses your subscription. File and command tools are off; it only answers questions."
+          }
+        }
+      }
+    },
+    "Sadece bu şarkıyı tekrarla" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repeat only this song"
+          }
+        }
+      }
+    },
+    "Sadece desk: arayıp ekle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desk only: search and add"
+          }
+        }
+      }
+    },
+    "Sayfa okuyor…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading a page…"
+          }
+        }
+      }
+    },
+    "Sağlayıcı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provider"
+          }
+        }
+      }
+    },
+    "Seç" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose"
+          }
+        }
+      }
+    },
+    "Seçmezsen sistemin dili kullanılır. Dosya seçme penceresi gibi macOS'a ait yerler NotchPoint yeniden açılınca değişir." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you don't choose, the system language is used. Parts that belong to macOS, like the file picker, change after you reopen NotchPoint."
+          }
+        }
+      }
+    },
+    "Sil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete"
+          }
+        }
+      }
+    },
+    "Soldan dosya sürükle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag files from the left"
+          }
+        }
+      }
+    },
+    "Son" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent"
+          }
+        }
+      }
+    },
+    "Son indirilenler" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent downloads"
+          }
+        }
+      }
+    },
+    "Sonuç yok" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No results"
+          }
+        }
+      }
+    },
+    "Soruya eklemek için bırak" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drop to attach to your question"
+          }
+        }
+      }
+    },
+    "Spotify bu listenin içini vermiyor; ▶ ile çalabilirsin." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify doesn't share this playlist's songs; you can play it with ▶."
+          }
+        }
+      }
+    },
+    "Spotify girişi tamamlanamadı: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't finish the Spotify sign-in: %@"
+          }
+        }
+      }
+    },
+    "Spotify hatası (%lld): %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify error (%lld): %@"
+          }
+        }
+      }
+    },
+    "Spotify izin vermedi (%@)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify denied access (%@)."
+          }
+        }
+      }
+    },
+    "Spotify izin vermedi. Uygulamanın \"User Management\" listesinde hesabın ekli mi?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify denied access. Is your account in the app's \"User Management\" list?"
+          }
+        }
+      }
+    },
+    "Spotify kuralı: uygulamanın sahibi Premium olmalı." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify's rule: the app's owner must have Premium."
+          }
+        }
+      }
+    },
+    "Spotify veya Müzik'te çalan şarkı burada görünür." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Songs playing in Spotify or Music show up here."
+          }
+        }
+      }
+    },
+    "Spotify çok fazla istek dedi, biraz sonra tekrar dene." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify says there were too many requests, try again in a bit."
+          }
+        }
+      }
+    },
+    "Spotify'a bağlan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to Spotify"
+          }
+        }
+      }
+    },
+    "Spotify'a bağlı değil (Ayarlar › Müzik)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not connected to Spotify (Settings › Music)."
+          }
+        }
+      }
+    },
+    "Spotify'da ara" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search Spotify"
+          }
+        }
+      }
+    },
+    "Spotify'da etkin bir oynatıcı bulunamadı." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No active player found in Spotify."
+          }
+        }
+      }
+    },
+    "Sözler" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrics"
+          }
+        }
+      }
+    },
+    "Sözler alınamadı (internet bağlantısı?)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't get the lyrics (internet connection?)."
+          }
+        }
+      }
+    },
+    "Sözler aranıyor…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looking for lyrics…"
+          }
+        }
+      }
+    },
+    "Sözleri gizle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide lyrics"
+          }
+        }
+      }
+    },
+    "Sözleriyle yorumla" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explain with lyrics"
+          }
+        }
+      }
+    },
+    "Sıraya ekle (veya satırı iki parmakla kaydır)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to queue (or swipe the row with two fingers)"
+          }
+        }
+      }
+    },
+    "Sıraya eklendi: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added to queue: %@"
+          }
+        }
+      }
+    },
+    "Tekrarla" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repeat"
+          }
+        }
+      }
+    },
+    "Tekrarı kapat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn off repeat"
+          }
+        }
+      }
+    },
+    "Tüm ev klasörün ve Uygulamalar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your whole home folder and Applications"
+          }
+        }
+      }
+    },
+    "Uzun metinler" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Long texts"
+          }
+        }
+      }
+    },
+    "Varsayılan düşünme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default thinking"
+          }
+        }
+      }
+    },
+    "Varsayılan klasör İndirilenler. Alt klasörlere çentikteki panelden çift tıklayarak girebilirsin." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The default folder is Downloads. Double-click subfolders in the notch panel to open them."
+          }
+        }
+      }
+    },
+    "Varsayılan model" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default model"
+          }
+        }
+      }
+    },
+    "Varsayılana Dön" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset to Default"
+          }
+        }
+      }
+    },
+    "Varsayılanlara Dön" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset to Defaults"
+          }
+        }
+      }
+    },
+    "Vazgeç" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "Yakında" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coming soon"
+          }
+        }
+      }
+    },
+    "Yeni desk oluştur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create a new desk"
+          }
+        }
+      }
+    },
+    "Yeni sohbet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New chat"
+          }
+        }
+      }
+    },
+    "Yeniden Adlandır" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rename"
+          }
+        }
+      }
+    },
+    "Yetki yenilenemedi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't renew the authorization"
+          }
+        }
+      }
+    },
+    "Yukarı taşı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move up"
+          }
+        }
+      }
+    },
+    "Yükleniyor…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading…"
+          }
+        }
+      }
+    },
+    "[🖼 Görsel alınamadı]" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[🖼 Image unavailable]"
+          }
+        }
+      }
+    },
+    "[🖼 Görsel: %@]" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[🖼 Image: %@]"
+          }
+        }
+      }
+    },
+    "[🖼 Görsel]" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[🖼 Image]"
+          }
+        }
+      }
+    },
+    "bağlı değil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not connected"
+          }
+        }
+      }
+    },
+    "bulunamadı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not found"
+          }
+        }
+      }
+    },
+    "developer.spotify.com'daki Client ID" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Client ID from developer.spotify.com"
+          }
+        }
+      }
+    },
+    "ilk kelime %@ sn" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "first word %@ s"
+          }
+        }
+      }
+    },
+    "kod gelmedi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no code received"
+          }
+        }
+      }
+    },
+    "toplam %@ sn" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "total %@ s"
+          }
+        }
+      }
+    },
+    "Çal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play"
+          }
+        }
+      }
+    },
+    "Çalma listelerin için Spotify bağlantısını bir kez yenile: Bağlantıyı kes → Spotify'a bağlan." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renew the Spotify connection once to see your playlists: Disconnect → Connect to Spotify."
+          }
+        }
+      }
+    },
+    "Çalma listesi yok." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No playlists."
+          }
+        }
+      }
+    },
+    "Çentikteki konum menüsünde bu sırayla görünür. Macintosh HD her zaman Konumlar altında yer alır." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They appear in this order in the notch's location menu. Macintosh HD is always under Locations."
+          }
+        }
+      }
+    },
+    "Çevir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Translate"
+          }
+        }
+      }
+    },
+    "Çeviri" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Translation"
+          }
+        }
+      }
+    },
+    "Çeviri yapılamadı. Dil paketi indirilmemiş olabilir ya da bu dil çifti desteklenmiyor olabilir." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't translate. The language pack may not be downloaded, or this language pair may not be supported."
+          }
+        }
+      }
+    },
+    "Çevrilecek dil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Translate to"
+          }
+        }
+      }
+    },
+    "Çevrilecek metin yok." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to translate."
+          }
+        }
+      }
+    },
+    "Çevriliyor… İlk kullanımda macOS dil paketini indirmek için onay isteyebilir." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Translating… The first time, macOS may ask to download the language pack."
+          }
+        }
+      }
+    },
+    "Önce Client ID'yi gir." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the Client ID first."
+          }
+        }
+      }
+    },
+    "Önce bir desk oluştur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create a desk first"
+          }
+        }
+      }
+    },
+    "Üst klasör (⌫)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parent folder (⌫)"
+          }
+        }
+      }
+    },
+    "İki desk yan yana: aralarında taşı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Two desks side by side: move between them"
+          }
+        }
+      }
+    },
+    "İnternette arıyor…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching the web…"
+          }
+        }
+      }
+    },
+    "Şarkı sözleri" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Song lyrics"
+          }
+        }
+      }
+    },
+    "Şarkı sözleri:\n" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Song lyrics:\n"
+          }
+        }
+      }
+    },
+    "Şarkılar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Songs"
+          }
+        }
+      }
+    },
+    "Şifre yöneticilerinin gizli olarak işaretlediği kopyalamalar hiçbir zaman kaydedilmez." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copies that password managers mark as private are never saved."
+          }
+        }
+      }
+    },
+    "Şu an bir şey çalmıyor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing is playing"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

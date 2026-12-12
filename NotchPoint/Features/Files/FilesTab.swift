@@ -155,7 +155,7 @@ struct FilesTab: View {
                         deskID: deskID,
                         selection: selection,
                         actions: deskActions(for: deskID),
-                        emptyHint: "Desk boş — yukarıdan arayıp ekle"
+                        emptyHint: loc("Desk boş — yukarıdan arayıp ekle")
                     )
                 }
             case .sideBySide:
@@ -167,7 +167,7 @@ struct FilesTab: View {
                         deskID: deskID,
                         selection: selection,
                         actions: deskActions(for: deskID),
-                        emptyHint: "Soldan dosya sürükle"
+                        emptyHint: loc("Soldan dosya sürükle")
                     )
                     .frame(maxWidth: .infinity)
                 }
@@ -182,7 +182,7 @@ struct FilesTab: View {
                                 deskID: desk.id,
                                 selection: selection,
                                 actions: deskActions(for: desk.id),
-                                emptyHint: "Diğer desk'ten sürükle",
+                                emptyHint: loc("Diğer desk'ten sürükle"),
                                 title: desk.name
                             )
                             .frame(maxWidth: .infinity)
@@ -214,7 +214,7 @@ struct FilesTab: View {
         } else if let errorMessage = browser.errorMessage {
             FilesEmptyState(symbol: "exclamationmark.triangle", text: errorMessage)
         } else if browser.items.isEmpty {
-            FilesEmptyState(symbol: "tray", text: "Klasör boş")
+            FilesEmptyState(symbol: "tray", text: loc("Klasör boş"))
         } else {
             FileGrid(items: browser.items, selection: selection, columnCount: $gridColumns, actions: actions)
         }

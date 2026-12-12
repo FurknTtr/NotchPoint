@@ -10,6 +10,21 @@ import Foundation
 final class AppSettings {
     static let shared = AppSettings()
 
+    /// Uygulamanın dili. Seçilmediyse (`chosenLanguage == nil`) sistemin dili; sistem değişirse o da değişir.
+    var language: AppLanguage {
+        get { chosenLanguage ?? .system }
+        set { chosenLanguage = newValue }
+    }
+
+    private var chosenLanguage: AppLanguage? = nil {
+        didSet {
+            AppLanguage.current = language
+            // macOS'a ait yerler (dosya seçme penceresi, izin soruları) sonraki açılışta bu dile geçer.
+            UserDefaults.standard.set([language.rawValue], forKey: "AppleLanguages")
+            save()
+        }
+    }
+
     /// Dosyalar sekmesinde gösterilecek klasör. `nil` ise İndirilenler.
     var filesFolderPath: String? = nil {
         didSet { save() }
@@ -61,7 +76,8 @@ final class AppSettings {
 
     /// Pano çevirisinin varsayılan hedef dili (BCP-47, ör. "tr").
     /// Metin zaten bu dildeyse İngilizceye (hedef İngilizceyse Türkçeye) çevrilir.
-    var translationTargetLanguage: String = "tr" {
+    /// Ayar hiç kaydedilmemişse (ilk açılış) sistemin dili.
+    var translationTargetLanguage: String = AppLanguage.system.rawValue {
         didSet { save() }
     }
 
@@ -119,6 +135,7 @@ final class AppSettings {
         var musicShowsLyrics: Bool?
         var spotifyClientID: String?
         var showsCaffeinateToggle: Bool?
+        var language: AppLanguage?
     }
 
     @ObservationIgnored
@@ -131,7 +148,7 @@ final class AppSettings {
             favoriteFolderPaths = stored.favoriteFolderPaths ?? Self.defaultFavoritePaths
             panelSizes = stored.panelSizes ?? [:]
             clipboardWordLimit = stored.clipboardWordLimit ?? Self.defaultClipboardWordLimit
-            translationTargetLanguage = stored.translationTargetLanguage ?? "tr"
+            translationTargetLanguage = stored.translationTargetLanguage ?? AppLanguage.system.rawValue
             aiProvider = stored.aiProvider ?? "claude"
             aiModel = stored.aiModel ?? "sonnet"
             aiEffort = stored.aiEffort ?? "medium"
@@ -139,7 +156,9 @@ final class AppSettings {
             musicShowsLyrics = stored.musicShowsLyrics ?? false
             spotifyClientID = stored.spotifyClientID ?? ""
             showsCaffeinateToggle = stored.showsCaffeinateToggle ?? true
+            chosenLanguage = stored.language
         }
+        AppLanguage.current = language
     }
 
     private func save() {
@@ -155,7 +174,8 @@ final class AppSettings {
             aiGeminiModel: aiGeminiModel,
             musicShowsLyrics: musicShowsLyrics,
             spotifyClientID: spotifyClientID,
-            showsCaffeinateToggle: showsCaffeinateToggle
+            showsCaffeinateToggle: showsCaffeinateToggle,
+            language: chosenLanguage
         )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]

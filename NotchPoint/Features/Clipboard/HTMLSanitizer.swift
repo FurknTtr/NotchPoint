@@ -10,8 +10,8 @@ import Foundation
 /// Çeviriden önce dış kaynaklar çıkarılır; görsellerin yerine "[🖼 Görsel]" işareti konur.
 /// Metne, noktalamaya ve satır yapısına dokunulmaz (sadece etiketler değişir).
 nonisolated enum HTMLSanitizer {
-    static let imagePlaceholder = "[🖼 Görsel]"
-    static let failedImagePlaceholder = "[🖼 Görsel alınamadı]"
+    static var imagePlaceholder: String { loc("[🖼 Görsel]") }
+    static var failedImagePlaceholder: String { loc("[🖼 Görsel alınamadı]") }
 
     static func removingExternalResources(from html: Data) -> Data {
         guard var source = String(data: html, encoding: .utf8) else { return html }
@@ -21,7 +21,7 @@ nonisolated enum HTMLSanitizer {
             let tag = String(match.output)
             if let alt = tag.firstMatch(of: /alt\s*=\s*["']([^"']*)["']/.ignoresCase()),
                !alt.1.trimmingCharacters(in: .whitespaces).isEmpty {
-                return "[🖼 Görsel: \(alt.1)]"
+                return loc("[🖼 Görsel: \(alt.1)]")
             }
             return imagePlaceholder
         }

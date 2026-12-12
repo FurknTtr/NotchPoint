@@ -26,15 +26,15 @@ enum SpotifyAPI {
         var errorDescription: String? {
             switch self {
             case .notConnected:
-                "Spotify'a bağlı değil (Ayarlar › Müzik)."
+                loc("Spotify'a bağlı değil (Ayarlar › Müzik).")
             case .http(403, _):
-                "Spotify izin vermedi. Uygulamanın \"User Management\" listesinde hesabın ekli mi?"
+                loc("Spotify izin vermedi. Uygulamanın \"User Management\" listesinde hesabın ekli mi?")
             case .http(404, _):
-                "Spotify'da etkin bir oynatıcı bulunamadı."
+                loc("Spotify'da etkin bir oynatıcı bulunamadı.")
             case .http(429, _):
-                "Spotify çok fazla istek dedi, biraz sonra tekrar dene."
+                loc("Spotify çok fazla istek dedi, biraz sonra tekrar dene.")
             case .http(let code, let message):
-                "Spotify hatası (\(code)): \(message)"
+                loc("Spotify hatası (\(code)): \(message)")
             }
         }
     }
@@ -157,7 +157,7 @@ enum SpotifyAPI {
             }
             return data
         }
-        throw APIError.http(401, "Yetki yenilenemedi")
+        throw APIError.http(401, loc("Yetki yenilenemedi"))
     }
 
     private static func message(from data: Data) -> String {

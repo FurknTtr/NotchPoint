@@ -50,9 +50,9 @@ struct MusicModes {
 
     func likeHelp(isLiked: Bool) -> String {
         if source == .appleMusic {
-            return isLiked ? "Favorilerden çıkar" : "Favorilere ekle"
+            return isLiked ? loc("Favorilerden çıkar") : loc("Favorilere ekle")
         }
-        return isLiked ? "Beğenilenlerden çıkar" : "Beğenilenlere ekle"
+        return isLiked ? loc("Beğenilenlerden çıkar") : loc("Beğenilenlere ekle")
     }
 
     // MARK: - Düğmeler

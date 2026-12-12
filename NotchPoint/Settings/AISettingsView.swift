@@ -14,28 +14,28 @@ struct AISettingsView: View {
             PanelSizeSection(tab: .ai)
 
             Section {
-                Picker("Açılışta", selection: $settings.aiProvider) {
+                Picker(loc("Açılışta"), selection: $settings.aiProvider) {
                     ForEach(AIProvider.allCases) { provider in
                         Text(provider.title).tag(provider.rawValue)
                     }
                 }
             } header: {
-                Text("Sağlayıcı")
+                Text(loc("Sağlayıcı"))
             } footer: {
-                Text("AI sekmesine her yerden ⌥ Space ile ulaşabilirsin.")
+                Text(loc("AI sekmesine her yerden ⌥ Space ile ulaşabilirsin."))
                     .foregroundStyle(.secondary)
             }
 
             Section {
                 cliRow(.claude)
 
-                Picker("Varsayılan model", selection: $settings.aiModel) {
+                Picker(loc("Varsayılan model"), selection: $settings.aiModel) {
                     ForEach(ClaudeCLI.models) { model in
                         Text(model.title).tag(model.id)
                     }
                 }
 
-                Picker("Varsayılan düşünme", selection: $settings.aiEffort) {
+                Picker(loc("Varsayılan düşünme"), selection: $settings.aiEffort) {
                     ForEach(ClaudeCLI.effortLevels, id: \.self) { level in
                         Text(level).tag(level)
                     }
@@ -43,14 +43,14 @@ struct AISettingsView: View {
             } header: {
                 Text("Claude")
             } footer: {
-                Text("Resmi Claude Code komutuyla (claude -p) çalışır ve aboneliğini kullanır. Dosya ve komut araçları kapalıdır, sadece soru-cevap yapar.")
+                Text(loc("Resmi Claude Code komutuyla (claude -p) çalışır ve aboneliğini kullanır. Dosya ve komut araçları kapalıdır, sadece soru-cevap yapar."))
                     .foregroundStyle(.secondary)
             }
 
             Section {
                 cliRow(.gemini)
 
-                Picker("Varsayılan model", selection: $settings.aiGeminiModel) {
+                Picker(loc("Varsayılan model"), selection: $settings.aiGeminiModel) {
                     if !geminiModels.contains(where: { $0.id == settings.aiGeminiModel }) {
                         Text(settings.aiGeminiModel).tag(settings.aiGeminiModel)
                     }
@@ -61,7 +61,7 @@ struct AISettingsView: View {
             } header: {
                 Text("Gemini")
             } footer: {
-                Text("Google Antigravity CLI'sı (agy) ile çalışır. Düşünme seviyesi model adının içindedir. Bu CLI'nın araçları tamamen kapatılamıyor; kısıtlı ortamda ve boş bir klasörde çalıştırılır. Claude'a göre daha yavaş başlar ve soru başına daha çok token harcar.")
+                Text(loc("Google Antigravity CLI'sı (agy) ile çalışır. Düşünme seviyesi model adının içindedir. Bu CLI'nın araçları tamamen kapatılamıyor; kısıtlı ortamda ve boş bir klasörde çalıştırılır. Claude'a göre daha yavaş başlar ve soru başına daha çok token harcar."))
                     .foregroundStyle(.secondary)
             }
         }
@@ -77,7 +77,7 @@ struct AISettingsView: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
             } else {
-                Text("Bulunamadı").foregroundStyle(.orange)
+                Text(loc("Bulunamadı")).foregroundStyle(.orange)
             }
         }
     }

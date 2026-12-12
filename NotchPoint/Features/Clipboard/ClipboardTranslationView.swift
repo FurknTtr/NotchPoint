@@ -70,7 +70,7 @@ struct ClipboardTranslationView: View {
     private var header: some View {
         HStack(spacing: 8) {
             Button(action: onClose) {
-                Label("Geri", systemImage: "chevron.left")
+                Label(loc("Geri"), systemImage: "chevron.left")
                     .font(.system(size: 11, weight: .medium))
                     .padding(.horizontal, 8)
                     .frame(height: 20)
@@ -79,13 +79,13 @@ struct ClipboardTranslationView: View {
             }
             .buttonStyle(.plain)
 
-            Text("Çeviri")
+            Text(loc("Çeviri"))
                 .font(.system(size: 12, weight: .semibold))
 
             Spacer()
 
             HStack(spacing: 5) {
-                Text(sourceLanguage.map(Self.displayName) ?? "Algılanıyor")
+                Text(sourceLanguage.map(Self.displayName) ?? loc("Algılanıyor"))
                     .foregroundStyle(.white.opacity(0.6))
                 Image(systemName: "arrow.right")
                     .font(.system(size: 9, weight: .semibold))
@@ -97,7 +97,7 @@ struct ClipboardTranslationView: View {
             Button {
                 copyTranslation()
             } label: {
-                Label(didCopyTranslation ? "Kopyalandı" : "Kopyala", systemImage: didCopyTranslation ? "checkmark" : "doc.on.doc")
+                Label(didCopyTranslation ? loc("Kopyalandı") : loc("Kopyala"), systemImage: didCopyTranslation ? "checkmark" : "doc.on.doc")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(didCopyTranslation ? .green : .white.opacity(0.8))
                     .padding(.horizontal, 8)
@@ -124,7 +124,7 @@ struct ClipboardTranslationView: View {
             }
         } label: {
             HStack(spacing: 3) {
-                Text(targetLanguage.map(Self.displayName) ?? "Hedef")
+                Text(targetLanguage.map(Self.displayName) ?? loc("Hedef"))
                 Image(systemName: "chevron.down")
                     .font(.system(size: 8, weight: .semibold))
             }
@@ -143,7 +143,7 @@ struct ClipboardTranslationView: View {
 
     private var sourcePane: some View {
         VStack(alignment: .leading, spacing: 6) {
-            paneTitle(isImage ? "Görseldeki metin · düzenlenebilir" : "Orijinal")
+            paneTitle(isImage ? loc("Görseldeki metin · düzenlenebilir") : loc("Orijinal"))
 
             if isImage {
                 HStack(alignment: .top, spacing: 8) {
@@ -172,9 +172,9 @@ struct ClipboardTranslationView: View {
     @ViewBuilder
     private var imageTextEditor: some View {
         if status == .recognizing {
-            progress("Görseldeki metin okunuyor…")
+            progress(loc("Görseldeki metin okunuyor…"))
         } else if status == .noText, sourceText.isEmpty {
-            message("Bu görselde metin bulunamadı.")
+            message(loc("Bu görselde metin bulunamadı."))
         } else {
             TextEditor(text: $sourceText)
                 .font(.system(size: 12))
@@ -190,21 +190,21 @@ struct ClipboardTranslationView: View {
 
     private var translationPane: some View {
         VStack(alignment: .leading, spacing: 6) {
-            paneTitle("Çeviri")
+            paneTitle(loc("Çeviri"))
 
             switch status {
             case .loading, .recognizing:
                 progress(nil)
             case .translating:
                 if translatedText.isEmpty {
-                    progress("Çevriliyor… İlk kullanımda macOS dil paketini indirmek için onay isteyebilir.")
+                    progress(loc("Çevriliyor… İlk kullanımda macOS dil paketini indirmek için onay isteyebilir."))
                 } else {
                     translatedTextView.opacity(0.5)
                 }
             case .done:
                 translatedTextView
             case .noText:
-                message("Çevrilecek metin yok.")
+                message(loc("Çevrilecek metin yok."))
             case .failed(let text):
                 message(text, color: .orange)
             }
@@ -318,7 +318,7 @@ struct ClipboardTranslationView: View {
             translatedText = response.targetText
             status = .done
         } catch {
-            status = .failed("Çeviri yapılamadı. Dil paketi indirilmemiş olabilir ya da bu dil çifti desteklenmiyor olabilir.")
+            status = .failed(loc("Çeviri yapılamadı. Dil paketi indirilmemiş olabilir ya da bu dil çifti desteklenmiyor olabilir."))
         }
         PanelHold.release(Self.holdReason)
     }
@@ -358,6 +358,6 @@ struct ClipboardTranslationView: View {
     }
 
     nonisolated static func displayName(_ language: Locale.Language) -> String {
-        Locale.current.localizedString(forIdentifier: language.minimalIdentifier) ?? language.minimalIdentifier
+        AppLanguage.current.locale.localizedString(forIdentifier: language.minimalIdentifier) ?? language.minimalIdentifier
     }
 }

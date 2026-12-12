@@ -12,10 +12,10 @@ enum NotchTab: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .files: "Dosyalar"
-        case .clipboard: "Pano"
+        case .files: loc("Dosyalar")
+        case .clipboard: loc("Pano")
         case .ai: "AI"
-        case .music: "Müzik"
+        case .music: loc("Müzik")
         }
     }
 
@@ -37,8 +37,8 @@ enum PanelSize: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .medium: "Orta"
-        case .large: "Büyük"
+        case .medium: loc("Orta")
+        case .large: loc("Büyük")
         }
     }
 

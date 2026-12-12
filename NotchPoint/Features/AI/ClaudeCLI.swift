@@ -125,9 +125,9 @@ nonisolated enum ClaudeCLI {
                let block = event["content_block"] as? [String: Any],
                block["type"] as? String == "tool_use" {
                 switch block["name"] as? String {
-                case "WebSearch": return .status("İnternette arıyor…")
-                case "WebFetch": return .status("Sayfa okuyor…")
-                case "Read": return .status("Dosyayı okuyor…")
+                case "WebSearch": return .status(loc("İnternette arıyor…"))
+                case "WebFetch": return .status(loc("Sayfa okuyor…"))
+                case "Read": return .status(loc("Dosyayı okuyor…"))
                 default: return nil
                 }
             }

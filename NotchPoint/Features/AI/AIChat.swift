@@ -305,7 +305,7 @@ final class AIChat {
         let attachments = pendingAttachments
         guard !trimmed.isEmpty || !attachments.isEmpty, !isRunning else { return }
         if trimmed.isEmpty {
-            trimmed = attachments.count == 1 ? "Bu dosyaya bakar mısın?" : "Bu dosyalara bakar mısın?"
+            trimmed = attachments.count == 1 ? loc("Bu dosyaya bakar mısın?") : loc("Bu dosyalara bakar mısın?")
         }
 
         if currentConversationID == nil {
@@ -318,7 +318,7 @@ final class AIChat {
         if let conversationID = currentConversationID, !attachments.isEmpty {
             let paths = stageAttachments(attachments, conversationID: conversationID)
             if !paths.isEmpty {
-                cliPrompt = "Ekli dosyalar (çalışma klasörüne göre):\n"
+                cliPrompt = loc("Ekli dosyalar (çalışma klasörüne göre):\n")
                     + paths.map { "- \($0)" }.joined(separator: "\n")
                     + "\n\n" + trimmed
             }
@@ -396,7 +396,7 @@ final class AIChat {
                         flushText()
                         if isError {
                             messages[index].isError = true
-                            messages[index].text = message ?? "Bir hata oluştu."
+                            messages[index].text = message ?? loc("Bir hata oluştu.")
                         } else if messages[index].text.isEmpty, let message {
                             // Akış gelmediyse tam cevap sonuçtan alınır.
                             messages[index].text = message

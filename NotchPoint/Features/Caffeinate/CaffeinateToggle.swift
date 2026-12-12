@@ -18,7 +18,7 @@ struct CaffeinateToggle: View {
     @State private var isHovering = false
     @State private var showsHint = false
 
-    private var hint: String { caffeinate.isOn ? "Açık Tut: On" : "Açık Tut: Off" }
+    private var hint: String { caffeinate.isOn ? loc("Açık Tut: On") : loc("Açık Tut: Off") }
 
     var body: some View {
         Button {

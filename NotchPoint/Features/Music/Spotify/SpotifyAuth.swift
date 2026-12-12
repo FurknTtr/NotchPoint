@@ -47,9 +47,9 @@ final class SpotifyAuth {
 
         var errorDescription: String? {
             switch self {
-            case .missingClientID: "Önce Client ID'yi gir."
-            case .denied(let reason): "Spotify izin vermedi (\(reason))."
-            case .tokenRequestFailed(let message): "Spotify girişi tamamlanamadı: \(message)"
+            case .missingClientID: loc("Önce Client ID'yi gir.")
+            case .denied(let reason): loc("Spotify izin vermedi (\(reason)).")
+            case .tokenRequestFailed(let message): loc("Spotify girişi tamamlanamadı: \(message)")
             }
         }
     }
@@ -95,7 +95,7 @@ final class SpotifyAuth {
             throw AuthError.denied(error)
         }
         guard let code = items.first(where: { $0.name == "code" })?.value else {
-            throw AuthError.denied("kod gelmedi")
+            throw AuthError.denied(loc("kod gelmedi"))
         }
         let tokens = try await requestTokens([
             "grant_type": "authorization_code",
@@ -118,7 +118,7 @@ final class SpotifyAuth {
 
     /// Geçerli erişim anahtarı; süresi dolmak üzereyse önce yenilenir.
     func accessToken() async throws -> String {
-        guard let tokens else { throw AuthError.denied("bağlı değil") }
+        guard let tokens else { throw AuthError.denied(loc("bağlı değil")) }
         if tokens.expiresAt.timeIntervalSinceNow > 60 { return tokens.accessToken }
         return try await refresh().accessToken
     }
@@ -126,7 +126,7 @@ final class SpotifyAuth {
     /// Spotify 401 dönerse (anahtar beklenmedik şekilde geçersiz) zorla yenilenir.
     func refresh() async throws -> Tokens {
         if let refreshTask { return try await refreshTask.value }
-        guard let refreshToken = tokens?.refreshToken else { throw AuthError.denied("bağlı değil") }
+        guard let refreshToken = tokens?.refreshToken else { throw AuthError.denied(loc("bağlı değil")) }
         let task = Task {
             try await requestTokens([
                 "grant_type": "refresh_token",

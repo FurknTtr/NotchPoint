@@ -24,7 +24,7 @@ struct FileSearchResults: View {
                     .controlSize(.small)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                FilesEmptyState(symbol: "magnifyingglass", text: "Sonuç yok")
+                FilesEmptyState(symbol: "magnifyingglass", text: loc("Sonuç yok"))
             }
         } else {
             ScrollViewReader { proxy in
@@ -91,7 +91,7 @@ struct FileSearchResults: View {
             }
             .buttonStyle(.plain)
             .disabled(addedEverywhere)
-            .help(addedEverywhere ? "\(desk.name) içinde" : "\(desk.name)'e ekle")
+            .help(addedEverywhere ? loc("\(desk.name) içinde") : loc("\(desk.name)'e ekle"))
         } else {
             Menu {
                 ForEach(deskTargets) { desk in
@@ -110,7 +110,7 @@ struct FileSearchResults: View {
             .buttonStyle(.plain)
             .menuIndicator(.hidden)
             .fixedSize()
-            .help("Desk'e ekle")
+            .help(loc("Desk'e ekle"))
         }
     }
 

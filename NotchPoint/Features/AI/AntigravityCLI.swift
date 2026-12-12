@@ -98,7 +98,7 @@ nonisolated enum AntigravityCLI {
             }
             if step["step_type"] as? String == "tool", step["state"] as? String == "ACTIVE",
                let tool = step["tool_name"] as? String {
-                return .status("Araç kullanıyor: \(tool)")
+                return .status(loc("Araç kullanıyor: \(tool)"))
             }
             return nil
 

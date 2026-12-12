@@ -16,7 +16,7 @@ struct PlaceholderTabView: View {
                 .font(.system(size: 28, weight: .light))
             Text(title)
                 .font(.headline)
-            Text("Yakında")
+            Text(loc("Yakında"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

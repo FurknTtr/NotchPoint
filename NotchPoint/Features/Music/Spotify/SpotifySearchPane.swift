@@ -64,10 +64,10 @@ struct SpotifySearchPane: View {
 
     private var notConnected: some View {
         VStack(spacing: 6) {
-            Text("Arama için Spotify'a bağlan.")
+            Text(loc("Arama için Spotify'a bağlan."))
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
-            Button("Ayarlar › Müzik") {
+            Button(loc("Ayarlar › Müzik")) {
                 openSettings.openInFront()
             }
             .controlSize(.small)
@@ -80,7 +80,7 @@ struct SpotifySearchPane: View {
         return HStack(spacing: 6) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.secondary)
-            TextField("Spotify'da ara", text: $spotify.searchText)
+            TextField(loc("Spotify'da ara"), text: $spotify.searchText)
                 .textFieldStyle(.plain)
                 .focused($isFieldFocused)
             if spotify.isSearching {
@@ -93,7 +93,7 @@ struct SpotifySearchPane: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
-                .help("Aramayı temizle")
+                .help(loc("Aramayı temizle"))
             }
         }
         .font(.system(size: 12))
@@ -113,7 +113,7 @@ struct SpotifySearchPane: View {
                             .id(track.id)
                     }
                     if spotify.canLoadMoreResults {
-                        Button("Daha fazla", action: spotify.loadMoreResults)
+                        Button(loc("Daha fazla"), action: spotify.loadMoreResults)
                             .buttonStyle(.plain)
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(.secondary)
@@ -171,7 +171,7 @@ private struct TrackRow: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.white)
-                .help("Sıraya ekle (veya satırı iki parmakla kaydır)")
+                .help(loc("Sıraya ekle (veya satırı iki parmakla kaydır)"))
             }
         }
         .padding(.horizontal, 4)
@@ -216,6 +216,6 @@ private struct TrackRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .help(isCurrent && nowPlaying.isPlaying ? "Duraklat" : "Çal")
+        .help(isCurrent && nowPlaying.isPlaying ? loc("Duraklat") : loc("Çal"))
     }
 }

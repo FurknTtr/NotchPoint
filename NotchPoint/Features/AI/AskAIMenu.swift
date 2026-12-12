@@ -19,11 +19,11 @@ struct AskAIMenu: View {
 
         Divider()
 
-        Button("\(current.titleDative) sor") {
+        Button(loc("\(current.titleDative) sor")) {
             ask(provider: current)
         }
 
-        Menu("AI'a sor") {
+        Menu(loc("AI'a sor")) {
             ForEach(AIProvider.allCases) { provider in
                 Button(provider.title) { ask(provider: provider) }
                     .disabled(provider.executable == nil)

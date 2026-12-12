@@ -49,6 +49,7 @@ final class NotchWindowController {
             self?.handleMouseMovement()
         }
         .environment(filesBrowser)
+        .localizedRoot()
         let hostingView = NSHostingView(rootView: rootView)
         // Pencere boyutunu SwiftUI değil, biz belirliyoruz.
         hostingView.sizingOptions = []

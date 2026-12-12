@@ -1,0 +1,91 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSAppleEventsUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotchPoint talks to Spotify and Music to show and control the song that's playing."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotchPoint, çalan şarkıyı göstermek ve kontrol etmek için Spotify ve Müzik uygulamalarıyla iletişim kurar."
+          }
+        }
+      }
+    },
+    "NSDesktopFolderUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotchPoint asks for access to show files on your Desktop in the notch panel and let you drag them."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotchPoint, Masaüstündeki dosyaları çentik panelinde gösterip sürükleyebilmen için erişim ister."
+          }
+        }
+      }
+    },
+    "NSDocumentsFolderUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotchPoint asks for access to show files in your Documents folder in the notch panel and let you drag them."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotchPoint, Belgeler klasöründeki dosyaları çentik panelinde gösterip sürükleyebilmen için erişim ister."
+          }
+        }
+      }
+    },
+    "NSDownloadsFolderUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotchPoint asks for access to show files in your Downloads folder in the notch panel and let you drag them."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotchPoint, İndirilenler klasöründeki dosyaları çentik panelinde gösterip sürükleyebilmen için erişim ister."
+          }
+        }
+      }
+    },
+    "NSRemovableVolumesUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotchPoint asks for access to show files on external drives in the notch panel and let you drag them."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotchPoint, harici disklerdeki dosyaları çentik panelinde gösterip sürükleyebilmen için erişim ister."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

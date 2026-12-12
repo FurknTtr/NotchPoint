@@ -236,7 +236,7 @@ final class SpotifyFeatures {
         Task {
             do {
                 try await SpotifyAPI.addToQueue(track.uri)
-                showMessage("Sıraya eklendi: \(track.title)")
+                showMessage(loc("Sıraya eklendi: \(track.title)"))
             } catch {
                 show(error)
             }

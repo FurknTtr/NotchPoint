@@ -64,7 +64,7 @@ struct MusicTab: View {
                 .frame(width: 120, height: 120)
                 .contextMenu {
                     if isSpotify {
-                        Button("Albümü baştan çal", systemImage: "square.stack") {
+                        Button(loc("Albümü baştan çal"), systemImage: "square.stack") {
                             spotify.playCurrentAlbum()
                         }
                         .disabled(!spotify.isConnected)
@@ -130,7 +130,7 @@ struct MusicTab: View {
             controls
 
             if nowPlaying.isAutomationDenied {
-                Text("Kontrol için izin gerekiyor: Sistem Ayarları › Gizlilik ve Güvenlik › Otomasyon › NotchPoint")
+                Text(loc("Kontrol için izin gerekiyor: Sistem Ayarları › Gizlilik ve Güvenlik › Otomasyon › NotchPoint"))
                     .font(.system(size: 10))
                     .foregroundStyle(.orange)
                     .lineLimit(2)
@@ -150,25 +150,25 @@ struct MusicTab: View {
 
     /// Sadece internet: sözler eklenmez, AI kendisi bakar.
     private var aboutPrompt: String {
-        "\(songName) şarkısının anlatısı ne? İnternete bakabilirsin."
+        loc("\(songName) şarkısının anlatısı ne? İnternete bakabilirsin.")
     }
 
     /// Sözler (LRCLIB'den) soruya eklenir; internet de açık. Sözler bulunamazsa `aboutPrompt` gider.
     private var withLyricsPrompt: String {
-        "\(songName) şarkısının anlatısı ne? Sana sözlerini veriyorum, ayrıca internete de bakabilirsin."
+        loc("\(songName) şarkısının anlatısı ne? Sana sözlerini veriyorum, ayrıca internete de bakabilirsin.")
     }
 
     private var bubbles: some View {
         let provider = AIChat.shared.provider
         // AI başka bir soruyu cevaplarken baloncuklar kapalı; yarıda kesilmez, soru da kaybolmaz.
         let isBusy = AIChat.shared.isRunning
-        let busyTitle = "AI meşgul…"
-        let busyPreview = "AI şu an başka bir soruyu cevaplıyor. Cevap bitince tekrar dene."
+        let busyTitle = loc("AI meşgul…")
+        let busyPreview = loc("AI şu an başka bir soruyu cevaplıyor. Cevap bitince tekrar dene.")
 
         // Spotify'da 4. baloncuk (arama) var; küçük haldeyken alt alta sığsın diye aralık daralır.
         return VStack(alignment: .trailing, spacing: showsRightPane && isSpotify ? 4 : 8) {
             MusicBubble(
-                title: isBusy ? busyTitle : "Bu şarkı ne anlatıyor?",
+                title: isBusy ? busyTitle : loc("Bu şarkı ne anlatıyor?"),
                 isCompact: showsRightPane,
                 preview: isBusy ? busyPreview : aboutPrompt
             ) {
@@ -181,9 +181,9 @@ struct MusicTab: View {
             .keyFocusRing(keyFocus == .askAbout)
 
             MusicBubble(
-                title: isBusy ? busyTitle : "Sözleriyle yorumla",
+                title: isBusy ? busyTitle : loc("Sözleriyle yorumla"),
                 isCompact: showsRightPane,
-                preview: isBusy ? busyPreview : withLyricsPrompt + "\n\n+ şarkı sözleri eklenir"
+                preview: isBusy ? busyPreview : withLyricsPrompt + loc("\n\n+ şarkı sözleri eklenir")
             ) {
                 AIProviderIcon(provider: provider, size: 14)
                     .overlay(alignment: .bottomTrailing) {
@@ -216,7 +216,7 @@ struct MusicTab: View {
 
     /// Sözler ve arama aynı alanı paylaşır; biri açılınca öbürü kapanır.
     private var lyricsBubble: some View {
-        MusicBubble(title: showsLyrics ? "Sözleri gizle" : "Sözler", isCompact: showsRightPane, isActive: showsLyrics) {
+        MusicBubble(title: showsLyrics ? loc("Sözleri gizle") : loc("Sözler"), isCompact: showsRightPane, isActive: showsLyrics) {
             Image(systemName: "quote.bubble")
                 .font(.system(size: 12))
         } action: {
@@ -227,7 +227,7 @@ struct MusicTab: View {
     }
 
     private var searchBubble: some View {
-        MusicBubble(title: showsSearch ? "Aramayı kapat" : "Spotify'da ara", isCompact: true, isActive: showsSearch) {
+        MusicBubble(title: showsSearch ? loc("Aramayı kapat") : loc("Spotify'da ara"), isCompact: true, isActive: showsSearch) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 12))
         } action: {
@@ -248,7 +248,7 @@ struct MusicTab: View {
             var context: AIChat.QuestionContext?
             if case .found(let lyrics) = await LyricsService.lyrics(title: title, artist: artist, duration: duration) {
                 let text = lyrics.plain.filter { $0 != "♪" }.joined(separator: "\n")
-                context = AIChat.QuestionContext(label: "Şarkı sözleri", text: "Şarkı sözleri:\n" + text)
+                context = AIChat.QuestionContext(label: loc("Şarkı sözleri"), text: loc("Şarkı sözleri:\n") + text)
             }
             ask(context == nil ? fallback : prompt, context: context, provider: provider)
         }
@@ -261,7 +261,7 @@ struct MusicTab: View {
             provider: provider,
             allowWeb: true,
             context: context,
-            conversationTitle: "Şarkılar"
+            conversationTitle: loc("Şarkılar")
         )
         NotchCommands.showTab(.ai)
     }
@@ -274,7 +274,7 @@ struct MusicTab: View {
             if let isShuffling = modes.isShuffling {
                 ControlButton(symbol: "shuffle", size: 13, isActive: isShuffling, width: 28, action: modes.toggleShuffle)
                     .keyFocusRing(keyFocus == .shuffle)
-                    .help(isShuffling ? "Karıştırmayı kapat" : "Karıştır")
+                    .help(isShuffling ? loc("Karıştırmayı kapat") : loc("Karıştır"))
             }
             ControlButton(symbol: "backward.fill", size: 16, action: nowPlaying.previous)
                 .keyFocusRing(keyFocus == .previous)
@@ -292,7 +292,7 @@ struct MusicTab: View {
                     action: modes.cycleRepeatMode
                 )
                 .keyFocusRing(keyFocus == .repeatMode)
-                .help(repeatMode == .off ? "Tekrarla" : repeatMode == .context ? "Sadece bu şarkıyı tekrarla" : "Tekrarı kapat")
+                .help(repeatMode == .off ? loc("Tekrarla") : repeatMode == .context ? loc("Sadece bu şarkıyı tekrarla") : loc("Tekrarı kapat"))
             }
         }
     }
@@ -382,10 +382,10 @@ struct MusicTab: View {
             Image(systemName: "music.note")
                 .font(.system(size: 26))
                 .foregroundStyle(.tertiary)
-            Text("Şu an bir şey çalmıyor")
+            Text(loc("Şu an bir şey çalmıyor"))
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(.secondary)
-            Text("Spotify veya Müzik'te çalan şarkı burada görünür.")
+            Text(loc("Spotify veya Müzik'te çalan şarkı burada görünür."))
                 .font(.system(size: 11))
                 .foregroundStyle(.tertiary)
         }

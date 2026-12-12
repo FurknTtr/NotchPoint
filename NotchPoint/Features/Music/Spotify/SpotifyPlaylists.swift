@@ -110,7 +110,9 @@ final class SpotifyPlaylistBrowser {
     /// sondadır), Beğenilenlerde baştan sona ilerler. `nil`: hepsi yüklendi.
     @ObservationIgnored private var nextOffset: Int?
 
-    private let liked = SpotifyPlaylist(id: SpotifyPlaylist.likedID, uri: nil, name: "Beğenilen Şarkılar", subtitle: "Kitaplığın", imageURL: nil)
+    private var liked: SpotifyPlaylist {
+        SpotifyPlaylist(id: SpotifyPlaylist.likedID, uri: nil, name: loc("Beğenilen Şarkılar"), subtitle: loc("Kitaplığın"), imageURL: nil)
+    }
 
     private init() {}
 
