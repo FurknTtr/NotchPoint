@@ -13,18 +13,31 @@ enum AppleMusicController {
 
     private static let separator = "|||"
 
-    /// Bildirimden: "Player State", "Name", "Artist", "Album", "PersistentID", "Total Time" (milisaniye).
+    /// Şarkı kimliği ad + sanatçı + albümden kurulur. Müzik, Apple Music'ten akan şarkılarda
+    /// bildirime "PersistentID" koymuyor (denendi, 2026-12-12: sadece Album, Artist, Composer,
+    /// Genre, Name, Player State, Total Time); kimlik hep boş kalınca şarkı değişse de "aynı
+    /// şarkı" sanılıyor, kapak / sözler / düğmeler yenilenmiyordu. AppleScript'in kimliği de
+    /// bildirimdekinden farklı biçimde (onaltılık); iki yol aynı kimliği üretsin diye ikisi de
+    /// bunu kullanır.
+    private static func trackID(name: String?, artist: String?, album: String?) -> String? {
+        guard let name, !name.isEmpty else { return nil }
+        return [name, artist ?? "", album ?? ""].joined(separator: "\u{1F}")
+    }
+
+    /// Bildirimden: "Player State", "Name", "Artist", "Album", "Total Time" (milisaniye).
     /// Konum bildirimde yok; çağıran ayrıca `fetchPosition()` ile sorar.
     static func parse(_ info: [AnyHashable: Any]) -> NowPlaying.Update {
         let state = info["Player State"] as? String ?? ""
-        let persistentID = (info["PersistentID"] as? NSNumber).map { String($0.int64Value) }
+        let name = info["Name"] as? String
+        let artist = info["Artist"] as? String
+        let album = info["Album"] as? String
         return NowPlaying.Update(
             source: .appleMusic,
             state: NowPlaying.State(rawState: state),
-            title: info["Name"] as? String,
-            artist: info["Artist"] as? String,
-            album: info["Album"] as? String,
-            trackID: persistentID,
+            title: name,
+            artist: artist,
+            album: album,
+            trackID: trackID(name: name, artist: artist, album: album),
             duration: (info["Total Time"] as? NSNumber).map { $0.doubleValue / 1000 }
         )
     }
@@ -36,12 +49,12 @@ enum AppleMusicController {
         tell application "Music"
             if player state is stopped then return "stopped"
             set t to current track
-            return (player state as string) & "\(separator)" & (name of t) & "\(separator)" & (artist of t) & "\(separator)" & (album of t) & "\(separator)" & (persistent ID of t) & "\(separator)" & ((duration of t) * 1000 div 1)
+            return (player state as string) & "\(separator)" & (name of t) & "\(separator)" & (artist of t) & "\(separator)" & (album of t) & "\(separator)" & ((duration of t) * 1000 div 1)
         end tell
         """
         guard let result = await AppleScriptRunner.run(script)?.stringValue else { return nil }
         let parts = result.components(separatedBy: separator)
-        guard parts.count == 6 else {
+        guard parts.count == 5 else {
             return NowPlaying.Update(source: .appleMusic, state: .stopped)
         }
         return NowPlaying.Update(
@@ -50,8 +63,8 @@ enum AppleMusicController {
             title: parts[1],
             artist: parts[2],
             album: parts[3],
-            trackID: parts[4],
-            duration: Double(parts[5]).map { $0 / 1000 },
+            trackID: trackID(name: parts[1], artist: parts[2], album: parts[3]),
+            duration: Double(parts[4]).map { $0 / 1000 },
             position: await fetchPosition()
         )
     }
@@ -65,14 +78,71 @@ enum AppleMusicController {
     /// gelir (3000px olabilir); gösterilmeden önce küçültülür.
     static func fetchArtwork() async -> Data? {
         guard AppleScriptRunner.isRunning(bundleID) else { return nil }
+        // Kapak yoksa (akan bazı şarkılarda Müzik hiç vermiyor; bkz. `searchArtwork`) "none" döner.
+        // Eskiden `missing value` dönüyordu: onun 4 baytlık verisi kapak sanılıp boş resim
+        // gösteriliyor, yeniden deneme de hiç yapılmıyordu (ölçüldü, 2026-12-12: "bytes=4").
         let script = """
         tell application "Music"
-            if (count of artworks of current track) is 0 then return missing value
+            if (count of artworks of current track) is 0 then return "none"
             return data of artwork 1 of current track
         end tell
         """
-        guard let data = await AppleScriptRunner.run(script)?.data, !data.isEmpty else { return nil }
-        return data
+        guard let output = await AppleScriptRunner.run(script), output.stringValue != "none", !output.data.isEmpty
+        else { return nil }
+        return output.data
+    }
+
+    // MARK: - Kapak yedeği (iTunes araması)
+
+    /// Müzik, Apple Music'ten akan bazı şarkılarda kapağı AppleScript'e hiç vermiyor (ölçüldü,
+    /// 2026-12-12: "We Are the People" 28. saniyede bile 0 kapak; beklemek işe yaramıyor).
+    /// O zaman kapak Apple'ın herkese açık iTunes aramasından bulunur (ücretsiz, anahtarsız).
+    /// Önce albüm adı da tutan sonuç seçilir; yoksa aynı sanatçının aynı adlı şarkısı (derleme
+    /// albümden çalıyorsa orijinal albümün kapağı gelebilir). Sanatçı tutmazsa kapak gösterilmez.
+    @concurrent
+    nonisolated static func searchArtwork(title: String, artist: String, album: String) async -> Data? {
+        guard !title.isEmpty, !artist.isEmpty else { return nil }
+        var components = URLComponents(string: "https://itunes.apple.com/search")
+        components?.queryItems = [
+            URLQueryItem(name: "term", value: "\(artist) \(title)"),
+            URLQueryItem(name: "media", value: "music"),
+            URLQueryItem(name: "entity", value: "song"),
+            URLQueryItem(name: "limit", value: "10"),
+            // Kullanıcının mağazası (Türkiye'deki şarkılar ABD mağazasında olmayabilir).
+            URLQueryItem(name: "country", value: Locale.current.region?.identifier ?? "US"),
+        ]
+        guard let url = components?.url,
+              let (data, _) = try? await URLSession.shared.data(from: url),
+              let response = try? JSONDecoder().decode(ITunesSearchResponse.self, from: data)
+        else { return nil }
+
+        func same(_ lhs: String?, _ rhs: String) -> Bool {
+            lhs?.compare(rhs, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+        }
+        let byArtist = response.results.filter { same($0.artistName, artist) }
+        let match = byArtist.first { same($0.collectionName, album) }
+            ?? byArtist.first { same($0.trackName, title) }
+            ?? byArtist.first
+        // Arama 100 px'lik adres veriyor; aynı adreste boyut değiştirilerek büyüğü alınır. Kapak
+        // zaten 300 px'e küçültülüp gösteriliyor: 300 px indirmek yeterli ve daha hızlı
+        // (ölçüldü: 600 px 135 KB / ~0,5–0,7 sn, 300 px 41 KB / ~0,4 sn).
+        guard let small = match?.artworkUrl100,
+              let large = URL(string: small.replacingOccurrences(of: "100x100bb", with: "300x300bb")),
+              let (image, _) = try? await URLSession.shared.data(from: large),
+              !image.isEmpty
+        else { return nil }
+        return image
+    }
+
+    nonisolated private struct ITunesSearchResponse: Decodable {
+        let results: [ITunesTrack]
+    }
+
+    nonisolated private struct ITunesTrack: Decodable {
+        let trackName: String?
+        let artistName: String?
+        let collectionName: String?
+        let artworkUrl100: String?
     }
 
     /// Şarkıda verilen saniyeye atlar (söze tıklanınca).
@@ -81,6 +151,57 @@ enum AppleMusicController {
     static func playPause() async { await send("playpause") }
     static func next() async { await send("next track") }
     static func previous() async { await send("previous track") }
+
+    // MARK: - Karıştırma / tekrar / favori
+
+    nonisolated struct PlaybackModes: Sendable {
+        let isShuffling: Bool
+        let repeatMode: SpotifyAPI.RepeatMode
+        /// `nil`: çalan şarkı favorilenemiyor (ör. radyo yayını).
+        let isFavorite: Bool?
+    }
+
+    /// Üçü tek betikte okunur. Müzik'in tekrar modları: kapalı / tümü / tek şarkı
+    /// (Spotify'daki `context` = Müzik'teki "all").
+    static func fetchPlaybackModes() async -> PlaybackModes? {
+        guard AppleScriptRunner.isRunning(bundleID) else { return nil }
+        let script = """
+        tell application "Music"
+            set f to "unknown"
+            try
+                set f to (favorited of current track) as string
+            end try
+            return ((shuffle enabled) as string) & "\(separator)" & ((song repeat) as string) & "\(separator)" & f
+        end tell
+        """
+        guard let parts = await AppleScriptRunner.run(script)?.stringValue?.components(separatedBy: separator),
+              parts.count == 3
+        else { return nil }
+        let repeatMode: SpotifyAPI.RepeatMode = switch parts[1] {
+        case "one": .track
+        case "all": .context
+        default: .off
+        }
+        // Müzik büyük/küçük harfi tutarsız döndürüyor (denendi: "False|||off|||false").
+        return PlaybackModes(
+            isShuffling: parts[0].lowercased() == "true",
+            repeatMode: repeatMode,
+            isFavorite: parts[2] == "unknown" ? nil : parts[2].lowercased() == "true"
+        )
+    }
+
+    static func setShuffling(_ isOn: Bool) async { await send("set shuffle enabled to \(isOn)") }
+
+    static func setRepeatMode(_ mode: SpotifyAPI.RepeatMode) async {
+        let value = switch mode {
+        case .off: "off"
+        case .context: "all"
+        case .track: "one"
+        }
+        await send("set song repeat to \(value)")
+    }
+
+    static func setFavorite(_ isFavorite: Bool) async { await send("set favorited of current track to \(isFavorite)") }
 
     private static func send(_ command: String) async {
         guard AppleScriptRunner.isRunning(bundleID) else { return }

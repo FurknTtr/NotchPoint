@@ -42,12 +42,17 @@ struct MusicTab: View {
         }
         // Panel her açıldığında (sekme kapanınca görünüm kaldırılıyor): beğeni sorulur, telefondan
         // vb. değiştirilmiş olabilecek karıştırma / tekrar modu tazelenir.
-        .onAppear { spotify.panelDidAppear() }
+        .onAppear {
+            spotify.panelDidAppear()
+            AppleMusicFeatures.shared.panelDidAppear()
+        }
         .onDisappear { spotify.panelDidDisappear() }
     }
 
     private var showsLyrics: Bool { settings.musicShowsLyrics }
     private var isSpotify: Bool { nowPlaying.source == .spotify }
+    /// Karıştır / tekrarla / beğen: Spotify ve Apple Music için aynı düğmeler.
+    private var modes: MusicModes { MusicModes(source: nowPlaying.source) }
     /// Sağ alanda sözler yerine Spotify araması.
     private var showsSearch: Bool { isSpotify && spotify.showsSearch }
     /// Sağ alan dolu mu (sözler veya arama): bilgi sütunu daralır, baloncuklar ikona iner.
@@ -96,18 +101,18 @@ struct MusicTab: View {
                 Text(nowPlaying.title)
                     .font(.system(size: 16, weight: .semibold))
                     .lineLimit(1)
-                if isSpotify, let isLiked = spotify.isLiked {
-                    Button(action: spotify.toggleLike) {
-                        Image(systemName: isLiked ? "heart.fill" : "heart")
+                if let isLiked = modes.isLiked {
+                    Button(action: modes.toggleLike) {
+                        Image(systemName: modes.likeSymbol(isLiked: isLiked))
                             .font(.system(size: 14))
-                            .foregroundStyle(isLiked ? .green : .white.opacity(0.7))
+                            .foregroundStyle(isLiked ? modes.likeColor : .white.opacity(0.7))
                             .contentTransition(.symbolEffect(.replace))
                             .padding(3)
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
                     .keyFocusRing(keyFocus == .like)
-                    .help(isLiked ? "Beğenilenlerden çıkar" : "Beğenilenlere ekle")
+                    .help(modes.likeHelp(isLiked: isLiked))
                 }
             }
             Text(nowPlaying.artist)
@@ -263,9 +268,11 @@ struct MusicTab: View {
 
     private var controls: some View {
         // Sağ alan doluyken bilgi sütunu dar (170 pt); düğmeler sıkışır.
-        HStack(spacing: isSpotify ? (showsRightPane ? 0 : 8) : 22) {
-            if isSpotify, let isShuffling = spotify.isShuffling {
-                ControlButton(symbol: "shuffle", size: 13, isActive: isShuffling, width: 28, action: spotify.toggleShuffle)
+        // Karıştır/tekrarla yoksa sadece üç düğme kalır, aralık açılır.
+        let hasModeButtons = modes.isShuffling != nil || modes.repeatMode != nil
+        return HStack(spacing: hasModeButtons ? (showsRightPane ? 0 : 8) : 22) {
+            if let isShuffling = modes.isShuffling {
+                ControlButton(symbol: "shuffle", size: 13, isActive: isShuffling, width: 28, action: modes.toggleShuffle)
                     .keyFocusRing(keyFocus == .shuffle)
                     .help(isShuffling ? "Karıştırmayı kapat" : "Karıştır")
             }
@@ -276,13 +283,13 @@ struct MusicTab: View {
                 .keyFocusRing(keyFocus == .playPause)
             ControlButton(symbol: "forward.fill", size: 16, action: nowPlaying.next)
                 .keyFocusRing(keyFocus == .next)
-            if isSpotify, let repeatMode = spotify.repeatMode {
+            if let repeatMode = modes.repeatMode {
                 ControlButton(
                     symbol: repeatMode == .track ? "repeat.1" : "repeat",
                     size: 13,
                     isActive: repeatMode != .off,
                     width: 28,
-                    action: spotify.cycleRepeatMode
+                    action: modes.cycleRepeatMode
                 )
                 .keyFocusRing(keyFocus == .repeatMode)
                 .help(repeatMode == .off ? "Tekrarla" : repeatMode == .context ? "Sadece bu şarkıyı tekrarla" : "Tekrarı kapat")
@@ -295,10 +302,10 @@ struct MusicTab: View {
     /// Ekrandaki sırayla, görünen kontroller.
     private var controlKeys: [MusicKey] {
         var keys: [MusicKey] = []
-        if isSpotify, spotify.isShuffling != nil { keys.append(.shuffle) }
+        if modes.isShuffling != nil { keys.append(.shuffle) }
         keys += [.previous, .playPause, .next]
-        if isSpotify, spotify.repeatMode != nil { keys.append(.repeatMode) }
-        if isSpotify, spotify.isLiked != nil { keys.append(.like) }
+        if modes.repeatMode != nil { keys.append(.repeatMode) }
+        if modes.isLiked != nil { keys.append(.like) }
         return keys
     }
 
@@ -353,12 +360,12 @@ struct MusicTab: View {
     private func perform(_ key: MusicKey) {
         let provider = AIChat.shared.provider
         switch key {
-        case .shuffle: spotify.toggleShuffle()
+        case .shuffle: modes.toggleShuffle()
         case .previous: nowPlaying.previous()
         case .playPause: nowPlaying.playPause()
         case .next: nowPlaying.next()
-        case .repeatMode: spotify.cycleRepeatMode()
-        case .like: spotify.toggleLike()
+        case .repeatMode: modes.cycleRepeatMode()
+        case .like: modes.toggleLike()
         case .askAbout: ask(aboutPrompt, context: nil, provider: provider)
         case .askWithLyrics: askWithLyrics(withLyricsPrompt, fallback: aboutPrompt, provider: provider)
         case .lyrics:

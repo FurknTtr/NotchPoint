@@ -245,14 +245,27 @@ final class NowPlaying {
         if trackChanged, update.source == .spotify, update.state != .stopped {
             SpotifyFeatures.shared.trackDidChange(uri: update.trackID)
         }
+        // Apple Music'te de karıştırma / tekrar / favori yeni şarkıya göre okunur.
+        if trackChanged, update.source == .appleMusic, update.state != .stopped {
+            AppleMusicFeatures.shared.trackDidChange()
+        }
     }
 
     private func loadArtwork(for source: Source) {
         artworkTask?.cancel()
+        let (title, artist, album) = (self.title, self.artist, self.album)
         artworkTask = Task { [weak self] in
-            let data: Data? = switch source {
-            case .spotify: await SpotifyController.fetchArtwork()
-            case .appleMusic: await AppleMusicController.fetchArtwork()
+            var data: Data?
+            switch source {
+            case .spotify:
+                data = await SpotifyController.fetchArtwork()
+            case .appleMusic:
+                data = await AppleMusicController.fetchArtwork()
+                // Müzik akan bazı şarkılarda kapağı hiç vermiyor (beklemek işe yaramıyor, ölçüldü);
+                // o zaman iTunes aramasından bulunur.
+                if data == nil, !Task.isCancelled {
+                    data = await AppleMusicController.searchArtwork(title: title, artist: artist, album: album)
+                }
             }
             var thumbnail: CGImage?
             if let data { thumbnail = await Self.downsample(data) }
