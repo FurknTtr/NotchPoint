@@ -12,11 +12,11 @@ struct GeneralSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Panelde Caffeinate anahtarını göster", isOn: $settings.showsCaffeinateToggle)
+                Toggle("Panelde Caffeinate düğmesini göster", isOn: $settings.showsCaffeinateToggle)
             } header: {
                 Text("Caffeinate")
             } footer: {
-                Text("Açıkken Mac ve ekran boşta kalınca uyumaz (Terminal'deki caffeinate -d gibi). Kapağı kapatınca uyku yine olur. NotchPoint her açıldığında kapalı başlar. Anahtar gizlenirse Caffeinate de kapanır.")
+                Text("Açıkken Mac ve ekran boşta kalınca uyumaz (Terminal'deki caffeinate -d gibi). Kapağı kapatınca uyku yine olur. NotchPoint her açıldığında kapalı başlar. Düğme gizlenirse Caffeinate de kapanır.")
                     .foregroundStyle(.secondary)
             }
         }

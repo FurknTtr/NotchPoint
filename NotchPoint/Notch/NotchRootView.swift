@@ -100,8 +100,9 @@ struct NotchContentView: View {
     var body: some View {
         VStack(spacing: 10) {
             // Üst şerit: sekmeler bunun üstünde, sabit pencerede durur (NotchRootView).
-            // Ayarlar dişlisi (ve yanındaki Caffeinate anahtarı) ise şeklin köşesiyle birlikte hareket eder.
-            HStack(spacing: 6) {
+            // Ayarlar dişlisi (ve yanındaki Caffeinate düğmesi) ise şeklin köşesiyle birlikte hareket eder.
+            // İkisi de 24 pt'lik simge düğmesi; aralık dar (eskiden anahtar vardı, 6 pt'ti).
+            HStack(spacing: 2) {
                 if AppSettings.shared.showsCaffeinateToggle {
                     CaffeinateToggle()
                 }
@@ -111,6 +112,8 @@ struct NotchContentView: View {
             .frame(height: viewModel.closedSize.height)
             // Köşeye yakın dursun; içerik kenar boşluğunun bir kısmını geri al.
             .padding(.horizontal, -8)
+            // Caffeinate'in durum yazısı şeridin altına taşıyor; sekme içeriğinin altında kalmasın.
+            .zIndex(1)
 
             Group {
                 switch viewModel.selectedTab {
