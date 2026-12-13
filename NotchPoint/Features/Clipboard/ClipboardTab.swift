@@ -9,7 +9,8 @@ import SwiftUI
 /// Pano geçmişi, kart ızgarası. Tıkla: tekrar panoya kopyala. Sürükle: dosya olarak bırakılır
 /// (görsel, uzun/görselli metin kendi dosyasıyla; kısa metin o anda yazılan .txt ile).
 /// Sağ tık: Kopyala / Çevir / Finder'da Göster / Sil. "Çevir" paneli ikiye böler.
-/// "AI'a toplu sor": kartlar tıklanarak seçilir, hepsi AI'a ek olarak hazırlanır.
+/// "Seç" (veya ⌘-tık): kartlar seçilir; seçilenlerden birini sürükleyince hepsi birlikte gider,
+/// "Claude'a sor" hepsini AI'a ek olarak hazırlar (AI tek seferde en fazla 5 dosya alır).
 ///
 /// Klavye: ←→↑↓ kart seç · ⏎ seçiliyi kopyala · en üst satırda ↑ (veya seçim yokken Esc)
 /// sekme çubuğuna çıkar (`NotchKeyboard`).
@@ -26,7 +27,7 @@ struct ClipboardTab: View {
     @FocusState private var isGridFocused: Bool
     /// Uyarlanabilir ızgaradaki sütun sayısı (↑ ↓ bu kadar kart atlar); genişlikten hesaplanır.
     @State private var columnCount = 1
-    /// "AI'a toplu sor" seçim modu ve seçilen kartlar (seçim sırasıyla).
+    /// Seçim modu ve seçilen kartlar (seçim sırasıyla).
     @State private var isBatchSelecting = false
     @State private var batchIDs: [UUID] = []
     private static let minCardWidth: CGFloat = 180
@@ -56,6 +57,12 @@ struct ClipboardTab: View {
                                         .id(item.id)
                                 }
                             }
+                            // Sürüklenen kart seçiliyse bütün seçilenler birlikte gider, değilse sadece kendisi.
+                            .dragContainer(for: ClipboardDragFile.self) { ids in
+                                ids.compactMap(dragFile)
+                            }
+                            .dragContainerSelection(isBatchSelecting ? batchIDs : [])
+                            .dragPreviewsFormation(.stack)
                         }
                         .scrollIndicators(.never)
                         // Uyarlanabilir ızgara: sığan sütun = (genişlik + aralık) / (en az kart + aralık).
@@ -127,9 +134,9 @@ struct ClipboardTab: View {
 
     private var header: some View {
         HStack(spacing: 6) {
-            Text(isBatchSelecting ? loc("AI'a sorulacakları seç") : loc("Pano"))
+            Text(isBatchSelecting ? loc("Sürükle ya da AI'a sor") : loc("Pano"))
                 .font(.system(size: 12, weight: .semibold))
-            Text(isBatchSelecting ? "\(batchItems.count) / \(batchLimit)" : "\(store.items.count) / \(ClipboardStore.maxItems)")
+            Text(isBatchSelecting ? loc("\(batchItems.count) seçili") : "\(store.items.count) / \(ClipboardStore.maxItems)")
                 .font(.system(size: 11))
                 .foregroundStyle(.white.opacity(0.45))
 
@@ -142,14 +149,15 @@ struct ClipboardTab: View {
                     endBatchSelection()
                     askAI(about: items)
                 }
-                .disabled(batchItems.isEmpty)
-                .opacity(batchItems.isEmpty ? 0.4 : 1)
+                .disabled(!canAskAboutBatch)
+                .opacity(canAskAboutBatch ? 1 : 0.4)
+                .help(batchItems.count > batchLimit ? loc("AI'a tek seferde en fazla \(batchLimit) dosya gidebilir") : "")
             } else if !store.items.isEmpty {
-                headerButton(loc("AI'a toplu sor"), systemImage: "sparkles") {
+                headerButton(loc("Seç"), systemImage: "checkmark.circle") {
                     isConfirmingClear = false
                     withAnimation(.snappy(duration: 0.2)) { isBatchSelecting = true }
                 }
-                .disabled(AIChat.shared.provider.executable == nil || batchLimit == 0)
+                .help(loc("Seçip birlikte sürükle ya da AI'a sor (⌘-tık da seçer)"))
 
                 // İki adımlı: ilk tık onay ister, 3 sn içinde ikinci tık temizler.
                 headerButton(
@@ -194,7 +202,7 @@ struct ClipboardTab: View {
         .buttonStyle(.plain)
     }
 
-    // MARK: - AI'a toplu sor
+    // MARK: - Seçim: birlikte sürükle / AI'a sor
 
     /// Seçim sürerken silinen kartlar kendiliğinden düşer.
     private var batchItems: [ClipboardItem] {
@@ -202,18 +210,30 @@ struct ClipboardTab: View {
     }
 
     /// AI tek soruda en fazla 5 dosya alır. AI cevap verirken kutuda bekleyen ekler silinmez,
-    /// onların yeri düşülür (yoksa fazlası sessizce alınmazdı).
+    /// onların yeri düşülür (yoksa fazlası sessizce alınmazdı). Seçimi değil, sadece sormayı sınırlar.
     private var batchLimit: Int {
         let chat = AIChat.shared
         return max(0, AIChat.maxAttachments - (chat.isRunning ? chat.pendingAttachments.count : 0))
     }
 
+    private var canAskAboutBatch: Bool {
+        !batchItems.isEmpty && batchItems.count <= batchLimit && AIChat.shared.provider.executable != nil
+    }
+
     private func toggleBatch(_ item: ClipboardItem) {
         if let index = batchIDs.firstIndex(of: item.id) {
             batchIDs.remove(at: index)
-        } else if batchItems.count < batchLimit {
+        } else {
             batchIDs.append(item.id)
         }
+    }
+
+    /// Kartın sürüklenen dosyası: görsel ve uzun metin kendi dosyası, kısa metin o anda yazılan .txt.
+    private func dragFile(for id: UUID) -> ClipboardDragFile? {
+        guard let item = store.items.first(where: { $0.id == id }),
+              let url = store.exportURL(for: item) ?? store.textFileURL(for: item)
+        else { return nil }
+        return ClipboardDragFile(id: id, url: url)
     }
 
     private func endBatchSelection() {
@@ -253,8 +273,6 @@ struct ClipboardTab: View {
             .overlay(alignment: .topTrailing) {
                 if isBatchSelecting { batchMark(number: batchNumber) }
             }
-            // Sınır dolunca seçilemeyen kartlar soluk.
-            .opacity(isBatchSelecting && batchNumber == nil && batchItems.count >= batchLimit ? 0.4 : 1)
             // Klavyeyle seçili kart (sekme çubuğundaki çerçeveyle aynı görünüm).
             .overlay {
                 if selectedID == item.id {
@@ -288,11 +306,8 @@ struct ClipboardTab: View {
                 Divider()
                 Button(loc("Sil"), role: .destructive) { store.delete(item) }
             }
-            // Gerçek dosya URL'si sürüklenir. Dosyası olmayan kısa metnin .txt'si sürükleme başlarken yazılır.
-            .onDrag {
-                guard let url = exportURL ?? store.textFileURL(for: item) else { return NSItemProvider() }
-                return NSItemProvider(object: url as NSURL)
-            }
+            // Sürüklenecek dosyayı ızgaradaki `dragContainer` verir (seçiliyse diğer seçilenlerle birlikte).
+            .draggable(containerItemID: item.id)
     }
 
     /// Seçim modunda kartın köşesi: boş daire ya da seçim sırası.
@@ -311,8 +326,12 @@ struct ClipboardTab: View {
         .allowsHitTesting(false)
     }
 
-    /// Karta tıklama / ⏎: normalde kopyalar, seçim modunda seçer.
+    /// Karta tıklama / ⏎: normalde kopyalar, seçim modunda seçer. ⌘-tık seçim modunu açıp seçer.
     private func activate(_ item: ClipboardItem) {
+        if !isBatchSelecting, NSEvent.modifierFlags.contains(.command) {
+            isConfirmingClear = false
+            withAnimation(.snappy(duration: 0.2)) { isBatchSelecting = true }
+        }
         if isBatchSelecting {
             toggleBatch(item)
         } else {
@@ -329,5 +348,15 @@ struct ClipboardTab: View {
                 withAnimation(.easeOut(duration: 0.2)) { justCopiedID = nil }
             }
         }
+    }
+}
+
+/// Pano kartından sürüklenen dosya (gerçek dosya adresi; Finder'a bırakınca kopyalanır).
+nonisolated struct ClipboardDragFile: Transferable, Identifiable {
+    let id: UUID
+    let url: URL
+
+    static var transferRepresentation: some TransferRepresentation {
+        ProxyRepresentation(exporting: \.url)
     }
 }

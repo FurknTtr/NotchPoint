@@ -209,6 +209,16 @@
         }
       }
     },
+    "%lld seçili" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld selected"
+          }
+        }
+      }
+    },
     "%lld sonuç" : {
       "localizations" : {
         "en" : {
@@ -333,22 +343,12 @@
         }
       }
     },
-    "AI'a sorulacakları seç" : {
+    "AI'a tek seferde en fazla %lld dosya gidebilir" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pick what to ask AI"
-          }
-        }
-      }
-    },
-    "AI'a toplu sor" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ask AI in bulk"
+            "value" : "AI can take at most %lld files at once"
           }
         }
       }
@@ -1673,6 +1673,16 @@
         }
       }
     },
+    "Seçip birlikte sürükle ya da AI'a sor (⌘-tık da seçer)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select to drag together or ask AI (⌘-click also selects)"
+          }
+        }
+      }
+    },
     "Seçmezsen sistemin dili kullanılır. Dosya seçme penceresi gibi macOS'a ait yerler NotchPoint yeniden açılınca değişir." : {
       "localizations" : {
         "en" : {
@@ -1909,6 +1919,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Explain with lyrics"
+          }
+        }
+      }
+    },
+    "Sürükle ya da AI'a sor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag or ask AI"
           }
         }
       }
