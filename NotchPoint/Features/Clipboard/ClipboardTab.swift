@@ -58,11 +58,7 @@ struct ClipboardTab: View {
                                 }
                             }
                             // Sürüklenen kart seçiliyse bütün seçilenler birlikte gider, değilse sadece kendisi.
-                            .dragContainer(for: ClipboardDragFile.self) { ids in
-                                ids.compactMap(dragFile)
-                            }
-                            .dragContainerSelection(isBatchSelecting ? batchIDs : [])
-                            .dragPreviewsFormation(.stack)
+                            .clipboardDragContainer(selection: isBatchSelecting ? batchIDs : [], file: dragFile)
                         }
                         .scrollIndicators(.never)
                         // Uyarlanabilir ızgara: sığan sütun = (genişlik + aralık) / (en az kart + aralık).
@@ -306,8 +302,8 @@ struct ClipboardTab: View {
                 Divider()
                 Button(loc("Sil"), role: .destructive) { store.delete(item) }
             }
-            // Sürüklenecek dosyayı ızgaradaki `dragContainer` verir (seçiliyse diğer seçilenlerle birlikte).
-            .draggable(containerItemID: item.id)
+            // Sürüklenecek dosyayı ızgaradaki kap verir (seçiliyse diğer seçilenlerle birlikte).
+            .clipboardDraggable(id: item.id, file: dragFile)
     }
 
     /// Seçim modunda kartın köşesi: boş daire ya da seçim sırası.
@@ -348,15 +344,5 @@ struct ClipboardTab: View {
                 withAnimation(.easeOut(duration: 0.2)) { justCopiedID = nil }
             }
         }
-    }
-}
-
-/// Pano kartından sürüklenen dosya (gerçek dosya adresi; Finder'a bırakınca kopyalanır).
-nonisolated struct ClipboardDragFile: Transferable, Identifiable {
-    let id: UUID
-    let url: URL
-
-    static var transferRepresentation: some TransferRepresentation {
-        ProxyRepresentation(exporting: \.url)
     }
 }
