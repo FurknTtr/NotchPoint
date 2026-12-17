@@ -62,6 +62,15 @@ final class NotchViewModel {
     /// hareket edince boyutu farklı sekmeler arasında geçerken çubuk sallanıyordu.
     static let tabAnimation = Animation.spring(response: 0.38, dampingFraction: 0.8)
 
+    /// Ajan bildiriminde çentiğin etrafında yanıp sönen ışığın rengi; `glowTrigger` her artışta bir kez oynatır.
+    private(set) var glowColor: Color = .clear
+    private(set) var glowTrigger = 0
+
+    func flashGlow(_ color: Color) {
+        glowColor = color
+        glowTrigger += 1
+    }
+
     var isOpen = false
     var selectedTab: NotchTab = .files
 

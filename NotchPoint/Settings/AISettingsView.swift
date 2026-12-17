@@ -5,10 +5,11 @@
 
 import SwiftUI
 
-/// AI sekmesinin ayarları. Eski CLI sohbeti kaldırıldı; yeni panel geldikçe ayarları buraya eklenecek.
+/// AI sekmesinin ayarları: kurulu kodlama ajanları ve bağlantıları, panel boyutu.
 struct AISettingsView: View {
     var body: some View {
         Form {
+            AgentSettingsSection()
             PanelSizeSection(tab: .ai)
         }
         .formStyle(.grouped)

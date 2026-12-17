@@ -67,6 +67,9 @@ final class NotchWindowController {
         observeScreenChanges()
         observeMenuTracking()
         installKeyboardAccess()
+
+        AgentInbox.shared.onAttention = { [weak self] in self?.handleAgentAttention($0) }
+        AgentInbox.shared.start()
     }
 
     // MARK: - Klavye ile açma (sekme kısayolları)
@@ -348,6 +351,37 @@ final class NotchWindowController {
             viewModel.isOpen = false
         } completion: { [weak self] in
             self?.resignKeyIfNeeded()
+        }
+    }
+
+    // MARK: - Ajanlar
+
+    private static let agentApprovalHoldReason = "agent-approval"
+
+    /// Onay isteğinde (gerçek onay kartı; Claude Code aşaması için) panel AI sekmesinde açılır ve cevap verilene
+    /// kadar açık kalır. Diğer bildirimlerde panel açılmaz, çentik yanıp söner. Panel klavyeyi almaz.
+    private func handleAgentAttention(_ attention: AgentAttention) {
+        switch attention {
+        case .approval:
+            PanelHold.hold(Self.agentApprovalHoldReason)
+            showAITab()
+        case .settled:
+            PanelHold.release(Self.agentApprovalHoldReason)
+            handleMouseMovement()
+        case .notice(let agent):
+            // Panel açılmaz (kullanıcı istedi); sadece çentik ajanın renginde yanıp söner.
+            viewModel.flashGlow(agent.glowColor)
+        }
+    }
+
+    private func showAITab() {
+        if viewModel.isOpen {
+            withAnimation(NotchViewModel.tabAnimation) { viewModel.selectedTab = .ai }
+        } else {
+            viewModel.selectedTab = .ai
+            cancelOpen()
+            cancelClose()
+            open()
         }
     }
 

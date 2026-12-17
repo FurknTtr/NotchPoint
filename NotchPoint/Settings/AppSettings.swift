@@ -100,6 +100,11 @@ final class AppSettings {
         }
     }
 
+    /// Ajan başına çentik ışığı rengi ("#RRGGBB"), anahtar `CodingAgent.rawValue`. Boşsa marka rengi kullanılır.
+    var agentGlowColors: [String: String] = [:] {
+        didSet { save() }
+    }
+
     // MARK: - Kalıcılık
 
     /// Diske yazılan biçim. Yeni ayarlar eklendikçe buraya opsiyonel alan olarak eklenir.
@@ -112,6 +117,7 @@ final class AppSettings {
         var musicShowsLyrics: Bool?
         var spotifyClientID: String?
         var showsCaffeinateToggle: Bool?
+        var agentGlowColors: [String: String]?
         var language: AppLanguage?
     }
 
@@ -129,6 +135,7 @@ final class AppSettings {
             musicShowsLyrics = stored.musicShowsLyrics ?? false
             spotifyClientID = stored.spotifyClientID ?? ""
             showsCaffeinateToggle = stored.showsCaffeinateToggle ?? true
+            agentGlowColors = stored.agentGlowColors ?? [:]
             chosenLanguage = stored.language
         }
         AppLanguage.current = language
@@ -144,6 +151,7 @@ final class AppSettings {
             musicShowsLyrics: musicShowsLyrics,
             spotifyClientID: spotifyClientID,
             showsCaffeinateToggle: showsCaffeinateToggle,
+            agentGlowColors: agentGlowColors,
             language: chosenLanguage
         )
         let encoder = JSONEncoder()
