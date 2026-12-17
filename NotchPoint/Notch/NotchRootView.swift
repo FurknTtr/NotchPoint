@@ -119,7 +119,7 @@ struct NotchContentView: View {
                 switch viewModel.selectedTab {
                 case .files: FilesTab()
                 case .clipboard: ClipboardTab()
-                case .ai: AITab()
+                case .ai: PlaceholderTabView(title: NotchTab.ai.title, symbol: NotchTab.ai.symbol)
                 case .music: MusicTab()
                 }
             }

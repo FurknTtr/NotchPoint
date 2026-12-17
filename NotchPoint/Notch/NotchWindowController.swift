@@ -102,13 +102,6 @@ final class NotchWindowController {
             eventMonitors.append(monitor)
         }
 
-        // Özelliklerden sekme değiştirme (ör. sağ tık › "AI'a sor").
-        NotchCommands.showTab = { [weak self] tab in
-            withAnimation(NotchViewModel.tabAnimation) {
-                self?.viewModel.selectedTab = tab
-            }
-        }
-
         // Klavyeyle açıkken başka bir yere tıklanırsa (panel klavyeyi kaybederse) kapan.
         resignKeyTask = Task { [weak self] in
             for await notification in NotificationCenter.default.notifications(named: NSWindow.didResignKeyNotification) {
@@ -119,7 +112,7 @@ final class NotchWindowController {
     }
 
     /// Kısayola basılınca: panel o sekmede açıksa kapat; başka sekmede açıksa o sekmeye geç;
-    /// kapalıysa o sekmeyle aç. AI'da soru kutusuna odaklanılır.
+    /// kapalıysa o sekmeyle aç. Sekme çubuğunda başlar: ← → gez, ↓ içeri in.
     private func toggleFromKeyboard(tab: NotchTab) {
         if viewModel.isOpen, viewModel.selectedTab == tab {
             close()
@@ -139,14 +132,7 @@ final class NotchWindowController {
         open()
         // Uygulamayı öne almadan panel klavyeyi alır (Spotlight gibi).
         panel?.makeKey()
-        if tab == .ai {
-            // ⌥ Space: doğrudan soru kutusu.
-            NotchKeyboard.shared.focusContent()
-            AIChat.shared.requestInputFocus()
-        } else {
-            // Diğer kısayollar sekme çubuğunda başlar: ← → gez, ↓ içeri in.
-            NotchKeyboard.shared.focusTabBar()
-        }
+        NotchKeyboard.shared.focusTabBar()
     }
 
     /// Sekme çubuğu odaktayken: ← → sekme, ↓ / ⏎ içeri, Esc kapat. `true`: tuş burada işlendi.
@@ -162,7 +148,6 @@ final class NotchWindowController {
             withAnimation(NotchViewModel.tabAnimation) { viewModel.selectedTab = tabs[next] }
         case kVK_DownArrow, kVK_Return:
             NotchKeyboard.shared.focusContent()
-            if viewModel.selectedTab == .ai { AIChat.shared.requestInputFocus() }
         case kVK_UpArrow:
             break
         case kVK_Escape:

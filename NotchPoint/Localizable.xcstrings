@@ -1,36 +1,6 @@
 {
   "sourceLanguage" : "tr",
   "strings" : {
-    "\n\n+ şarkı sözleri eklenir" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "\n\n+ the lyrics are attached"
-          }
-        }
-      }
-    },
-    "%@ bulunamadı. Terminal'de komutun çalıştığından emin ol." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ not found. Make sure the command works in Terminal."
-          }
-        }
-      }
-    },
-    "%@ hızlı bir soru sor · ⌥ Space" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ask %@ a quick question · ⌥ Space"
-          }
-        }
-      }
-    },
     "%@ içinde" : {
       "localizations" : {
         "en" : {
@@ -47,26 +17,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The notch opens at this size when the %@ tab is open."
-          }
-        }
-      }
-    },
-    "%@ sor" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ask %@"
-          }
-        }
-      }
-    },
-    "%@ sor…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ask %@…"
           }
         }
       }
@@ -103,64 +53,12 @@
         }
       }
     },
-    "%@ şarkısının anlatısı ne? Sana sözlerini veriyorum, ayrıca internete de bakabilirsin." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What is the song %@ about? I'm giving you the lyrics, and you can also look it up online."
-          }
-        }
-      }
-    },
-    "%@ şarkısının anlatısı ne? İnternete bakabilirsin." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What is the song %@ about? You can look it up online."
-          }
-        }
-      }
-    },
     "%@'e ekle" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add to %@"
-          }
-        }
-      }
-    },
-    "%@: CLI bulunamadı" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: CLI not found"
-          }
-        }
-      }
-    },
-    "%lld dosya eklenmedi (klasör, 30 MB'tan büyük ya da en fazla 5 dosya)" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld file wasn't added (folder, over 30 MB, or more than 5 files)"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld files weren't added (folder, over 30 MB, or more than 5 files)"
-                }
-              }
-            }
           }
         }
       }
@@ -303,56 +201,6 @@
         }
       }
     },
-    "AI meşgul…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI is busy…"
-          }
-        }
-      }
-    },
-    "AI sekmesine her yerden ⌥ Space ile ulaşabilirsin." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open the AI tab from anywhere with ⌥ Space."
-          }
-        }
-      }
-    },
-    "AI şu an başka bir soruyu cevaplıyor. Cevap bitince tekrar dene." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI is answering another question right now. Try again when it's done."
-          }
-        }
-      }
-    },
-    "AI'a sor" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ask AI"
-          }
-        }
-      }
-    },
-    "AI'a tek seferde en fazla %lld dosya gidebilir" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI can take at most %lld files at once"
-          }
-        }
-      }
-    },
     "Albümü baştan çal" : {
       "localizations" : {
         "en" : {
@@ -399,16 +247,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clear search"
-          }
-        }
-      }
-    },
-    "Araç kullanıyor: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Using a tool: %@"
           }
         }
       }
@@ -483,16 +321,6 @@
         }
       }
     },
-    "Açılışta" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "At launch"
-          }
-        }
-      }
-    },
     "Aşağı taşı" : {
       "localizations" : {
         "en" : {
@@ -553,16 +381,6 @@
         }
       }
     },
-    "Bekleniyor…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Waiting…"
-          }
-        }
-      }
-    },
     "Beğenilen Şarkılar" : {
       "localizations" : {
         "en" : {
@@ -603,16 +421,6 @@
         }
       }
     },
-    "Bir hata oluştu." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Something went wrong."
-          }
-        }
-      }
-    },
     "Bir kerelik kurulum" : {
       "localizations" : {
         "en" : {
@@ -623,22 +431,22 @@
         }
       }
     },
-    "Bu dosyalara bakar mısın?" : {
+    "Birlikte sürükle" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Can you take a look at these files?"
+            "value" : "Drag together"
           }
         }
       }
     },
-    "Bu dosyaya bakar mısın?" : {
+    "Bitti" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Can you take a look at this file?"
+            "value" : "Done"
           }
         }
       }
@@ -673,16 +481,6 @@
         }
       }
     },
-    "Bu şarkı ne anlatıyor?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What's this song about?"
-          }
-        }
-      }
-    },
     "Bu şarkıdan çal" : {
       "localizations" : {
         "en" : {
@@ -703,52 +501,12 @@
         }
       }
     },
-    "Bulunamadı" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not found"
-          }
-        }
-      }
-    },
     "Büyük" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Large"
-          }
-        }
-      }
-    },
-    "CLI hata verdi (çıkış kodu %d), açıklama vermedi." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The CLI failed (exit code %d) without an explanation."
-          }
-        }
-      }
-    },
-    "Cevabı kopyala" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copy answer"
-          }
-        }
-      }
-    },
-    "Claude'a" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude"
           }
         }
       }
@@ -883,32 +641,12 @@
         }
       }
     },
-    "Dosyayı okuyor…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reading the file…"
-          }
-        }
-      }
-    },
     "Duraklat" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pause"
-          }
-        }
-      }
-    },
-    "Durdur" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stop"
           }
         }
       }
@@ -953,32 +691,12 @@
         }
       }
     },
-    "Düşünüyor…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thinking…"
-          }
-        }
-      }
-    },
     "Ekle" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add"
-          }
-        }
-      }
-    },
-    "Ekli dosyalar (çalışma klasörüne göre):\n" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attached files (relative to the working folder):\n"
           }
         }
       }
@@ -1073,16 +791,6 @@
         }
       }
     },
-    "Gemini'ye" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gemini"
-          }
-        }
-      }
-    },
     "Genel" : {
       "localizations" : {
         "en" : {
@@ -1129,26 +837,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clear history"
-          }
-        }
-      }
-    },
-    "Google Antigravity CLI'sı (agy) ile çalışır. Düşünme seviyesi model adının içindedir. Bu CLI'nın araçları tamamen kapatılamıyor; kısıtlı ortamda ve boş bir klasörde çalıştırılır. Claude'a göre daha yavaş başlar ve soru başına daha çok token harcar." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Runs Google's Antigravity CLI (agy). The thinking level is part of the model name. This CLI's tools can't be turned off completely, so it runs in a sandbox and an empty folder. It starts slower than Claude and uses more tokens per question."
-          }
-        }
-      }
-    },
-    "Gönder" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Send"
           }
         }
       }
@@ -1213,16 +901,6 @@
         }
       }
     },
-    "Henüz sohbet yok" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No chats yet"
-          }
-        }
-      }
-    },
     "Her yer" : {
       "localizations" : {
         "en" : {
@@ -1239,16 +917,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Everywhere"
-          }
-        }
-      }
-    },
-    "Kaldır" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remove"
           }
         }
       }
@@ -1613,16 +1281,6 @@
         }
       }
     },
-    "Resmi Claude Code komutuyla (claude -p) çalışır ve aboneliğini kullanır. Dosya ve komut araçları kapalıdır, sadece soru-cevap yapar." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Runs the official Claude Code command (claude -p) and uses your subscription. File and command tools are off; it only answers questions."
-          }
-        }
-      }
-    },
     "Sadece bu şarkıyı tekrarla" : {
       "localizations" : {
         "en" : {
@@ -1643,26 +1301,6 @@
         }
       }
     },
-    "Sayfa okuyor…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reading a page…"
-          }
-        }
-      }
-    },
-    "Sağlayıcı" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Provider"
-          }
-        }
-      }
-    },
     "Seç" : {
       "localizations" : {
         "en" : {
@@ -1673,12 +1311,12 @@
         }
       }
     },
-    "Seçip birlikte sürükle ya da AI'a sor (⌘-tık da seçer)" : {
+    "Seçip birlikte sürükle (⌘-tık da seçer)" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Select to drag together or ask AI (⌘-click also selects)"
+            "value" : "Select cards to drag them together (⌘-click also selects)"
           }
         }
       }
@@ -1739,16 +1377,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No results"
-          }
-        }
-      }
-    },
-    "Soruya eklemek için bırak" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Drop to attach to your question"
           }
         }
       }
@@ -1913,26 +1541,6 @@
         }
       }
     },
-    "Sözleriyle yorumla" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Explain with lyrics"
-          }
-        }
-      }
-    },
-    "Sürükle ya da AI'a sor" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Drag or ask AI"
-          }
-        }
-      }
-    },
     "Sıraya ekle (veya satırı iki parmakla kaydır)" : {
       "localizations" : {
         "en" : {
@@ -1993,32 +1601,12 @@
         }
       }
     },
-    "Varsayılan düşünme" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Default thinking"
-          }
-        }
-      }
-    },
     "Varsayılan klasör İndirilenler. Alt klasörlere çentikteki panelden çift tıklayarak girebilirsin." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The default folder is Downloads. Double-click subfolders in the notch panel to open them."
-          }
-        }
-      }
-    },
-    "Varsayılan model" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Default model"
           }
         }
       }
@@ -2069,16 +1657,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Create a new desk"
-          }
-        }
-      }
-    },
-    "Yeni sohbet" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New chat"
           }
         }
       }
@@ -2183,32 +1761,12 @@
         }
       }
     },
-    "ilk kelime %@ sn" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "first word %@ s"
-          }
-        }
-      }
-    },
     "kod gelmedi" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "no code received"
-          }
-        }
-      }
-    },
-    "toplam %@ sn" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "total %@ s"
           }
         }
       }
@@ -2349,46 +1907,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Two desks side by side: move between them"
-          }
-        }
-      }
-    },
-    "İnternette arıyor…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Searching the web…"
-          }
-        }
-      }
-    },
-    "Şarkı sözleri" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Song lyrics"
-          }
-        }
-      }
-    },
-    "Şarkı sözleri:\n" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Song lyrics:\n"
-          }
-        }
-      }
-    },
-    "Şarkılar" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Songs"
           }
         }
       }

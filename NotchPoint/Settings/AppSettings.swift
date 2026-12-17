@@ -81,25 +81,6 @@ final class AppSettings {
         didSet { save() }
     }
 
-    /// AI sekmesi: açılışta seçili sağlayıcı (AIProvider.rawValue).
-    var aiProvider: String = "claude" {
-        didSet { save() }
-    }
-
-    /// Claude: her yeni sohbetin varsayılan modeli ve düşünme seviyesi.
-    var aiModel: String = "sonnet" {
-        didSet { save() }
-    }
-
-    var aiEffort: String = "medium" {
-        didSet { save() }
-    }
-
-    /// Gemini (Antigravity CLI): varsayılan model (düşünme seviyesi adın içinde).
-    var aiGeminiModel: String = AntigravityCLI.defaultModel {
-        didSet { save() }
-    }
-
     /// Müzik sekmesinde sözler açık mı (sekmedeki "Sözler" baloncuğu; son seçim hatırlanır).
     var musicShowsLyrics: Bool = false {
         didSet { save() }
@@ -128,10 +109,6 @@ final class AppSettings {
         var panelSizes: [String: PanelSize]?
         var clipboardWordLimit: Int?
         var translationTargetLanguage: String?
-        var aiProvider: String?
-        var aiModel: String?
-        var aiEffort: String?
-        var aiGeminiModel: String?
         var musicShowsLyrics: Bool?
         var spotifyClientID: String?
         var showsCaffeinateToggle: Bool?
@@ -149,10 +126,6 @@ final class AppSettings {
             panelSizes = stored.panelSizes ?? [:]
             clipboardWordLimit = stored.clipboardWordLimit ?? Self.defaultClipboardWordLimit
             translationTargetLanguage = stored.translationTargetLanguage ?? AppLanguage.system.rawValue
-            aiProvider = stored.aiProvider ?? "claude"
-            aiModel = stored.aiModel ?? "sonnet"
-            aiEffort = stored.aiEffort ?? "medium"
-            aiGeminiModel = stored.aiGeminiModel ?? AntigravityCLI.defaultModel
             musicShowsLyrics = stored.musicShowsLyrics ?? false
             spotifyClientID = stored.spotifyClientID ?? ""
             showsCaffeinateToggle = stored.showsCaffeinateToggle ?? true
@@ -168,10 +141,6 @@ final class AppSettings {
             panelSizes: panelSizes,
             clipboardWordLimit: clipboardWordLimit,
             translationTargetLanguage: translationTargetLanguage,
-            aiProvider: aiProvider,
-            aiModel: aiModel,
-            aiEffort: aiEffort,
-            aiGeminiModel: aiGeminiModel,
             musicShowsLyrics: musicShowsLyrics,
             spotifyClientID: spotifyClientID,
             showsCaffeinateToggle: showsCaffeinateToggle,
