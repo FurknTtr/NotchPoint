@@ -26,8 +26,7 @@ final class AgentInbox {
     private init() {}
 
     func start() {
-        // Kartlardaki uygulama simgeleri için (LaunchServices, birkaç ms).
-        AgentDetector.shared.refresh()
+        AgentDetector.shared.start()
         AntigravityBridge.refreshIfInstalled()
         ClaudeBridge.refreshScriptIfInstalled()
         refreshConnection()

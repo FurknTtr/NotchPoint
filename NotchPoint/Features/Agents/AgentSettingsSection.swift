@@ -29,11 +29,15 @@ struct AgentSettingsSection: View {
             Text(loc("Claude, Gemini (Antigravity) veya ChatGPT (Codex) uygulaması kurulunca burada görünür. Bağlı ajanların onay istekleri ve bildirimleri AI sekmesinde çıkar."))
                 .foregroundStyle(.secondary)
         }
-        // Ayarlar her açıldığında yeniden bakılır: uygulama kurulup silinmiş, bağlantı dışarıdan kaldırılmış olabilir.
-        .onAppear {
-            detector.refresh()
-            inbox.refreshConnection()
-        }
+        // Ayarlar'a her dönüşte yeniden bakılır (bağlantı dışarıdan kaldırılmış olabilir). Sadece `onAppear` yetmiyor:
+        // kapatılan Ayarlar penceresi saklanıyor, yeniden açılınca `onAppear` gelmiyor.
+        .onAppear(perform: refresh)
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in refresh() }
+    }
+
+    private func refresh() {
+        detector.refresh()
+        inbox.refreshConnection()
     }
 }
 
