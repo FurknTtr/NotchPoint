@@ -189,7 +189,7 @@ private struct RowMark: View {
         case .letter(let letter):
             Text(verbatim: letter)
                 .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.white.opacity(isPicked ? 1 : 0.6))
+                .foregroundStyle(isPicked ? tint.readableForeground : .white.opacity(0.6))
                 .frame(width: 22, height: 22)
                 .background(RoundedRectangle(cornerRadius: 6).fill(fill))
         case .checkbox:
@@ -201,7 +201,7 @@ private struct RowMark: View {
                     if isPicked {
                         Image(systemName: "checkmark")
                             .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(tint.readableForeground)
                     }
                 }
                 .frame(width: 22, height: 22)

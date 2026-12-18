@@ -148,13 +148,6 @@ extension AgentInbox {
         }
     }
 
-    /// Çentikteki İzin ver / Reddet: hook'a kararı yazar, Claude beklemeden devam eder.
-    func answerClaude(thread threadID: AgentThread.ID, step stepID: AgentStep.ID, allow: Bool) {
-        decideClaude(threadID, stepID, allow
-            ? ["behavior": "allow"]
-            : ["behavior": "deny", "message": "The user denied this in NotchPoint."])
-    }
-
     /// Sorunun cevabı, aracın girdisine `answers` (soru yazısı → seçenek ya da kendi yazdığın) eklenerek verilir;
     /// Claude uygulamasının kendi penceresi de kayda aynı biçimde yazıyor (ölçüldü).
     func sendClaudeAnswers(thread threadID: AgentThread.ID, step: AgentStep) {
@@ -162,16 +155,7 @@ extension AgentInbox {
         for (index, question) in step.questions.enumerated() { answers[question.text] = step.answer(to: index) }
         var input = step.input
         input["answers"] = answers
-        decideClaude(threadID, step.id, ["behavior": "allow", "updatedInput": input])
-    }
-
-    private func decideClaude(_ threadID: AgentThread.ID, _ stepID: AgentStep.ID, _ decision: [String: Any]) {
-        update(threadID) { thread in
-            guard let index = thread.steps.firstIndex(where: { $0.id == stepID }) else { return }
-            let answer = ["hookSpecificOutput": ["hookEventName": "PermissionRequest", "decision": decision]]
-            let data = (try? JSONSerialization.data(withJSONObject: answer)) ?? Data()
-            thread.steps.remove(at: index).request?.reply(data)
-        }
+        decideHook(threadID, step.id, ["behavior": "allow", "updatedInput": input])
     }
 
     // MARK: - Olaydan yazıya

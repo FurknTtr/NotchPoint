@@ -61,7 +61,7 @@ struct AgentThread: Identifiable {
         switch agent {
         case .antigravity: true
         case .claudeCode: hostSessionID != nil && hostBundleID == ClaudeMessenger.bundleID
-        case .codex: false
+        case .codex: hostSessionID != nil
         }
     }
 }
@@ -108,6 +108,9 @@ struct AgentStep: Identifiable {
     let date = Date.now
     /// Claude: kararı bekleyen hook (İzin ver / Reddet buna yazılır). Gemini'de yok, orada pencereye basılır.
     var request: AgentSocketRequest?
+    /// Codex: izni ChatGPT penceresindeki soruya basarak verilen iş; değer, sorunun altında yazan gerekçe (doğru soruyu
+    /// tanımak için). `nil`: öyle bir iş değil.
+    var windowPromptReason: String?
     /// Claude'un planı: çentikte okunmaz ve onaylanmaz (uzun iş, en geniş yetki), kart sadece oturumu açar.
     var isPlan = false
     /// Claude'un seçenekli sorusu: sorular, aracın girdisi (cevapla birlikte geri verilir), işaretlenenler

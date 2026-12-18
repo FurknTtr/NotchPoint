@@ -43,7 +43,7 @@ struct ReplyBar: View {
                 Button(action: onSend) {
                     Image(systemName: "arrow.up")
                         .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(.white.opacity(canSend ? 1 : 0.5))
+                        .foregroundStyle(canSend ? tint.readableForeground : .white.opacity(0.5))
                         .frame(width: 24, height: 24)
                         .background(Circle().fill(canSend ? tint : .white.opacity(0.12)))
                 }

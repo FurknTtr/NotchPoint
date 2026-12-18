@@ -85,11 +85,14 @@ private struct AccessibilityRow: View {
         }
     }
 
+    @ViewBuilder
     private func group(_ title: String, _ items: [String], symbol: String, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title)
-                .font(.caption)
-            ForEach(items, id: \.self) { line($0, symbol: symbol, tint: tint) }
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.caption)
+                ForEach(items, id: \.self) { line($0, symbol: symbol, tint: tint) }
+            }
         }
     }
 
@@ -117,7 +120,10 @@ private extension CodingAgent {
             loc("Oturumu ve planı açma"),
         ]
         case .antigravity: [loc("Bildirimler ve son cevap")]
-        case .codex: []
+        case .codex: [
+            loc("Bildirimler ve son cevap"),
+            loc("Doğru sohbeti açma"),
+        ]
         }
     }
 
@@ -132,7 +138,11 @@ private extension CodingAgent {
             loc("Seçenekli soruları cevaplama"),
             loc("Doğru sohbeti açma"),
         ]
-        case .codex: []
+        case .codex: [
+            loc("Mesaj yazma"),
+            loc("Çalışan işi durdurma"),
+            loc("İzin isteklerine İzin ver / Reddet"),
+        ]
         }
     }
 }
@@ -186,6 +196,24 @@ private struct GlowColorControls: View {
     }
 }
 
+/// Codex yeni hook'ları kullanıcı kendisinde onaylayana kadar çalıştırmıyor; ilk olay gelene kadar hatırlatılır.
+private struct CodexTrustHint: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(loc("Son bir adım: Codex yeni hook'ları senden onay almadan çalıştırmaz. ChatGPT ayarlarında soldaki Kodlama › Hook'lar sayfasını açıp NotchPoint'in hook'larını onayla."))
+                .font(.caption)
+                .foregroundStyle(.orange)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(loc("ChatGPT ayarlarını aç")) {
+                // Uygulama doğrudan Hook'lar sayfasını açan bir adres tanımıyor (izinli bölümler listesinde yok).
+                if let url = URL(string: "codex://settings") { NSWorkspace.shared.open(url) }
+            }
+            .font(.caption)
+            .controlSize(.small)
+        }
+    }
+}
+
 private struct AgentSettingsRow: View {
     let found: FoundAgent
     private let inbox = AgentInbox.shared
@@ -205,14 +233,7 @@ private struct AgentSettingsRow: View {
                 // Bağlantı durumu adın hemen yanında.
                 HStack(spacing: 10) {
                     Text(verbatim: found.agent.name)
-                    switch found.agent {
-                    case .antigravity, .claudeCode:
-                        connectButton
-                    case .codex:
-                        Text(loc("Yakında"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
+                    connectButton
                 }
                 Text(loc("\(appNames) uygulamasında"))
                     .font(.caption)
@@ -222,6 +243,10 @@ private struct AgentSettingsRow: View {
                         .font(.caption)
                         .foregroundStyle(.orange)
                 }
+                if found.agent == .codex, inbox.connected.contains(.codex), !AppSettings.shared.codexHooksConfirmed {
+                    CodexTrustHint()
+                        .padding(.top, 3)
+                }
                 GlowColorControls(agent: found.agent)
                     .padding(.top, 3)
             }
@@ -229,12 +254,14 @@ private struct AgentSettingsRow: View {
     }
 
     private var connectHelp: String {
-        found.agent == .claudeCode
-            ? loc("Claude Code'un ayar dosyasına (~/.claude/settings.json) NotchPoint'in hook'larını ekler")
-            : loc("Antigravity'nin hook ayarına (~/.gemini/config/hooks.json) NotchPoint'i ekler")
+        switch found.agent {
+        case .claudeCode: loc("Claude Code'un ayar dosyasına (~/.claude/settings.json) NotchPoint'in hook'larını ekler")
+        case .antigravity: loc("Antigravity'nin hook ayarına (~/.gemini/config/hooks.json) NotchPoint'i ekler")
+        case .codex: loc("Codex'in hook ayarına (~/.codex/hooks.json) NotchPoint'i ekler")
+        }
     }
 
-    /// Bağla: ajanın ayar dosyasına NotchPoint köprüsünü yazar (AntigravityBridge / ClaudeBridge). Kes: geri siler.
+    /// Bağla: ajanın ayar dosyasına NotchPoint köprüsünü yazar (AntigravityBridge / ClaudeBridge / CodexBridge). Kes: geri siler.
     @ViewBuilder
     private var connectButton: some View {
         if inbox.connected.contains(found.agent) {

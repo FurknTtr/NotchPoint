@@ -105,6 +105,11 @@ final class AppSettings {
         didSet { save() }
     }
 
+    /// Codex'ten en az bir olay geldi: kullanıcı hook'ları Codex'te onaylamış. Gelene kadar Ayarlar'da hatırlatılır.
+    var codexHooksConfirmed: Bool = false {
+        didSet { save() }
+    }
+
     /// AI sekmesinde seçili kart filtreleri (`CardFilter`); son seçim hatırlanır.
     var aiFilterProgress: String? = nil {
         didSet { save() }
@@ -126,6 +131,7 @@ final class AppSettings {
         var spotifyClientID: String?
         var showsCaffeinateToggle: Bool?
         var agentGlowColors: [String: String]?
+        var codexHooksConfirmed: Bool?
         var aiFilterProgress: String?
         var aiFilterAgent: String?
         var language: AppLanguage?
@@ -146,6 +152,7 @@ final class AppSettings {
             spotifyClientID = stored.spotifyClientID ?? ""
             showsCaffeinateToggle = stored.showsCaffeinateToggle ?? true
             agentGlowColors = stored.agentGlowColors ?? [:]
+            codexHooksConfirmed = stored.codexHooksConfirmed ?? false
             aiFilterProgress = stored.aiFilterProgress
             aiFilterAgent = stored.aiFilterAgent
             chosenLanguage = stored.language
@@ -164,6 +171,7 @@ final class AppSettings {
             spotifyClientID: spotifyClientID,
             showsCaffeinateToggle: showsCaffeinateToggle,
             agentGlowColors: agentGlowColors,
+            codexHooksConfirmed: codexHooksConfirmed,
             aiFilterProgress: aiFilterProgress,
             aiFilterAgent: aiFilterAgent,
             language: chosenLanguage

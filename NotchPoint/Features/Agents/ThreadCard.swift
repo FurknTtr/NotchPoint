@@ -73,6 +73,7 @@ struct ThreadCard: View {
                 }
                 if thread.phase != .working, let question = thread.closingQuestion {
                     ClosingQuestionView(question: question, isSending: thread.isSending,
+                                        answerHint: thread.agent == .codex ? loc("Cevabını Codex'te ver.") : loc("Cevabını Claude'da ver."),
                                         onChoose: canReply ? { inbox.send($0, to: thread) } : nil) { inbox.open(thread) }
                 }
                 if canReply {
@@ -93,6 +94,7 @@ struct ThreadCard: View {
 
     private var openHelp: String {
         if thread.agent == .antigravity { return loc("Gemini'de aç") }
+        if thread.agent == .codex, thread.hostSessionID != nil { return loc("ChatGPT'de aç") }
         return thread.hostSessionID != nil ? loc("Claude'da aç") : loc("Uygulamayı öne getir")
     }
 
@@ -209,99 +211,6 @@ private struct UserMessageView: View {
     }
 }
 
-/// Onay bekleyen tek iş: başlık, komut/yol (tıklayınca tamamı), İzin ver / Reddet. Claude'da karar doğrudan
-/// hook'a yazılır (izin gerekmez); Gemini'de kendi sorusuna basılır (Erişilebilirlik izni gerekir).
-private struct StepRow: View {
-    let thread: AgentThread
-    let step: AgentStep
-    let trusted: Bool
-    @State private var isExpanded = false
-
-    private func answer(_ answer: GeminiApprovalPresser.Answer) {
-        AgentInbox.shared.answerGemini(thread: thread.id, step: step.id, answer: answer)
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(step.title)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.orange.opacity(0.9))
-            if !step.isPlan {
-                Text(verbatim: step.target)
-                    .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.8))
-                    .lineLimit(isExpanded ? nil : 2)
-                    .truncationMode(.middle)
-                    .fixedSize(horizontal: false, vertical: isExpanded)
-                    .contentShape(Rectangle())
-                    .onTapGesture { isExpanded.toggle() }
-                    .help(isExpanded ? loc("Kısalt") : loc("Tamamını göster"))
-            }
-            if thread.agent == .claudeCode {
-                if step.isPlan {
-                    Button(loc("Planı aç"), systemImage: "arrow.up.forward.app") { AgentInbox.shared.open(thread) }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                } else if step.request != nil {
-                    claudeButtons
-                } else {
-                    Text(loc("Cevabını Claude'da ver."))
-                }
-            } else if trusted {
-                buttons
-            } else {
-                Text(loc("Onayı Gemini uygulamasında ver."))
-                Text(loc("Buradan onay/ret vermek için Ayarlar › AI'dan NotchPoint'e izin verebilirsin."))
-            }
-        }
-        .font(.system(size: 10))
-        .foregroundStyle(.white.opacity(0.5))
-        .padding(8)
-        .background(RoundedRectangle(cornerRadius: 8).fill(.orange.opacity(0.08)))
-    }
-
-    private var claudeButtons: some View {
-        HStack {
-            Spacer(minLength: 8)
-            Button(loc("Reddet")) { AgentInbox.shared.answerClaude(thread: thread.id, step: step.id, allow: false) }
-                .buttonStyle(.bordered)
-            Button(loc("İzin ver")) { AgentInbox.shared.answerClaude(thread: thread.id, step: step.id, allow: true) }
-                .buttonStyle(.borderedProminent)
-        }
-        .controlSize(.small)
-    }
-
-    private var buttons: some View {
-        HStack {
-            if let problem = step.problem {
-                Text(problem)
-                    .foregroundStyle(.orange)
-                    .lineLimit(2)
-            }
-            Spacer(minLength: 8)
-            if step.isAnswering {
-                ProgressView().controlSize(.small)
-            }
-            Button(loc("Reddet")) { answer(.deny) }
-                .buttonStyle(.bordered)
-            // Gemini'nin üç izin seçeneği: düğme "bu sefer", menü kalan ikisi.
-            Menu {
-                Button(loc("Bu sohbette hep izin ver")) { answer(.conversation) }
-                Button(loc("Her zaman izin ver")) { answer(.always) }
-            } label: {
-                Text(loc("İzin ver"))
-            } primaryAction: {
-                answer(.once)
-            }
-            .menuStyle(.button)
-            .buttonStyle(.borderedProminent)
-            .fixedSize()
-        }
-        .controlSize(.small)
-        .disabled(step.isAnswering)
-    }
-}
-
 /// Son cevap. Uzunsa kısa hali ~3 satır (alttan solar); cevabın üzerine gelince hafifçe parlar ve altta soluk
 /// bir ⌄ belirir, herhangi bir yerine tıklayınca açılır. Açıkken tam boy; altta ⌃ ile kapanır.
 private struct ResponseView: View {
@@ -367,13 +276,21 @@ private struct ReplyComposer: View {
 
     private var inbox: AgentInbox { .shared }
 
+    private var placeholder: String {
+        switch thread.agent {
+        case .claudeCode: loc("Claude'a yaz…")
+        case .antigravity: loc("Gemini'ye yaz…")
+        case .codex: loc("Codex'e yaz…")
+        }
+    }
+
     private var draft: Binding<String> {
         Binding(get: { thread.replyDraft }, set: { inbox.setReplyDraft(thread.id, $0) })
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            ReplyBar(text: draft, placeholder: thread.agent == .claudeCode ? loc("Claude'a yaz…") : loc("Gemini'ye yaz…"), tint: thread.agent.glowColor,
+            ReplyBar(text: draft, placeholder: placeholder, tint: thread.agent.glowColor,
                      isSending: thread.isSending) {
                 inbox.sendReply(thread.id)
             }

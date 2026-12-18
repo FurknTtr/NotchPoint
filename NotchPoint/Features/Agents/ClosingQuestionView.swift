@@ -10,6 +10,8 @@ import SwiftUI
 struct ClosingQuestionView: View {
     let question: ClosingQuestion
     let isSending: Bool
+    /// Düğme yokken: cevabın nerede verileceği.
+    let answerHint: String
     let onChoose: ((String) -> Void)?
     let onOpen: () -> Void
 
@@ -20,10 +22,10 @@ struct ClosingQuestionView: View {
                 .foregroundStyle(.white.opacity(0.95))
                 .fixedSize(horizontal: false, vertical: true)
             if let onChoose {
-                HStack(spacing: 8) {
-                    ForEach(question.choices.indices, id: \.self) { index in
-                        ChoiceButton(title: question.choices[index], isPrimary: index == 0) { onChoose(question.choices[index]) }
-                    }
+                // Yan yana sığmayan uzun seçenekler alt alta dizilir.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { choices(onChoose) }
+                    VStack(alignment: .leading, spacing: 6) { choices(onChoose) }
                 }
                 .disabled(isSending)
                 .opacity(isSending ? 0.5 : 1)
@@ -33,7 +35,7 @@ struct ClosingQuestionView: View {
                         .font(.system(size: 11))
                         .foregroundStyle(.white.opacity(0.65))
                 }
-                Label(loc("Cevabını Claude'da ver."), systemImage: "arrow.up.forward.app")
+                Label(answerHint, systemImage: "arrow.up.forward.app")
                     .font(.system(size: 10))
                     .foregroundStyle(.white.opacity(0.45))
             }
@@ -45,6 +47,12 @@ struct ClosingQuestionView: View {
         .contentShape(Rectangle())
         .onTapGesture { if onChoose == nil { onOpen() } }
         .padding(.top, 2)
+    }
+
+    private func choices(_ onChoose: @escaping (String) -> Void) -> some View {
+        ForEach(question.choices.indices, id: \.self) { index in
+            ChoiceButton(title: question.choices[index], isPrimary: index == 0) { onChoose(question.choices[index]) }
+        }
     }
 }
 

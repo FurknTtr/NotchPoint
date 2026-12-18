@@ -40,6 +40,13 @@ extension Color {
                   blue: Double(value & 0xFF) / 255)
     }
 
+    /// Bu rengin üstünde okunan yazı/simge rengi: açık renkte (Codex'in beyazı gibi) siyah, değilse beyaz.
+    var readableForeground: Color {
+        guard let rgb = NSColor(self).usingColorSpace(.sRGB) else { return .white }
+        let brightness = 0.299 * rgb.redComponent + 0.587 * rgb.greenComponent + 0.114 * rgb.blueComponent
+        return brightness > 0.7 ? .black : .white
+    }
+
     /// sRGB "#RRGGBB" (saydamlık atılır).
     var hexString: String? {
         guard let rgb = NSColor(self).usingColorSpace(.sRGB) else { return nil }

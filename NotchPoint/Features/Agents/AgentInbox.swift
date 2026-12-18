@@ -29,6 +29,7 @@ final class AgentInbox {
         AgentDetector.shared.start()
         AntigravityBridge.refreshIfInstalled()
         ClaudeBridge.refreshScriptIfInstalled()
+        CodexBridge.refreshIfInstalled()
         refreshConnection()
         let server = AgentSocketServer { [weak self] request in self?.handle(request) }
         server.start()
@@ -41,6 +42,7 @@ final class AgentInbox {
         connected = []
         if AntigravityBridge.isInstalled { connected.insert(.antigravity) }
         if ClaudeBridge.isInstalled { connected.insert(.claudeCode) }
+        if CodexBridge.isInstalled { connected.insert(.codex) }
     }
 
     func setConnected(_ connected: Bool, agent: CodingAgent) {
@@ -48,7 +50,9 @@ final class AgentInbox {
             switch agent {
             case .antigravity: try connected ? AntigravityBridge.install() : AntigravityBridge.uninstall()
             case .claudeCode: try connected ? ClaudeBridge.install() : ClaudeBridge.uninstall()
-            case .codex: break
+            case .codex:
+                try connected ? CodexBridge.install() : CodexBridge.uninstall()
+                AppSettings.shared.codexHooksConfirmed = false
             }
             connectionErrors[agent] = nil
         } catch {
@@ -76,8 +80,9 @@ final class AgentInbox {
         case .antigravity:
             openInGemini(thread.id)
         case .claudeCode, .codex:
-            // Claude uygulaması oturumu kendi adresiyle açıyor, izin gerekmez (adres uygulamanın içinden okundu).
-            if let session = thread.hostSessionID, let url = ClaudeMessenger.link(session: session),
+            // İki uygulama da oturumu kendi adresiyle açıyor, izin gerekmez (Claude'unki uygulamanın içinden okundu).
+            if let session = thread.hostSessionID,
+               let url = thread.agent == .codex ? Self.codexLink(session: session) : ClaudeMessenger.link(session: session),
                NSWorkspace.shared.open(url) { return }
             guard let id = thread.hostBundleID ?? thread.agent.hostBundleIDs.first,
                   let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { return }
@@ -113,6 +118,25 @@ final class AgentInbox {
         thread.phase = phase
     }
 
+    // MARK: - İzinler
+
+    /// Çentikteki İzin ver / Reddet (Claude, Codex): bekleyen hook'a kararı yazar, ajan devam eder.
+    func answerHook(thread threadID: AgentThread.ID, step stepID: AgentStep.ID, allow: Bool) {
+        decideHook(threadID, stepID, allow
+            ? ["behavior": "allow"]
+            : ["behavior": "deny", "message": "The user denied this in NotchPoint."])
+    }
+
+    /// `PermissionRequest` kararı; Claude Code ve Codex aynı biçimi kullanıyor.
+    func decideHook(_ threadID: AgentThread.ID, _ stepID: AgentStep.ID, _ decision: [String: Any]) {
+        update(threadID) { thread in
+            guard let index = thread.steps.firstIndex(where: { $0.id == stepID }) else { return }
+            let answer = ["hookSpecificOutput": ["hookEventName": "PermissionRequest", "decision": decision]]
+            let data = (try? JSONSerialization.data(withJSONObject: answer)) ?? Data()
+            thread.steps.remove(at: index).request?.reply(data)
+        }
+    }
+
     // MARK: - Yanıtla
 
     func setReplyDraft(_ id: AgentThread.ID, _ text: String) {
@@ -131,7 +155,7 @@ final class AgentInbox {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         let id = thread.id
-        guard let pid = AppAX.pid(thread.agent == .claudeCode ? ClaudeMessenger.bundleID : GeminiAX.bundleID) else {
+        guard let pid = AppAX.pid(Self.appBundleID(thread.agent)) else {
             update(id) { $0.replyProblem = loc("Uygulama açık değil.") }
             return
         }
@@ -140,10 +164,12 @@ final class AgentInbox {
             $0.replyProblem = nil
         }
         enqueue { [self] in
-            let outcome = thread.agent == .claudeCode
-                ? await ClaudeMessenger.send(text, toSession: thread.hostSessionID ?? "",
-                                             transcript: thread.transcriptPath, pid: pid)
-                : await GeminiMessenger.send(text, to: id, pid: pid)
+            let outcome = switch thread.agent {
+            case .claudeCode: await ClaudeMessenger.send(text, toSession: thread.hostSessionID ?? "",
+                                                         transcript: thread.transcriptPath, pid: pid)
+            case .antigravity: await GeminiMessenger.send(text, to: id, pid: pid)
+            case .codex: await CodexMessenger.send(text, toSession: thread.hostSessionID ?? "", pid: pid)
+            }
             update(id) { thread in
                 thread.isSending = false
                 switch outcome {
@@ -222,12 +248,21 @@ final class AgentInbox {
         }
     }
 
+    /// Mesajın yazılacağı uygulama.
+    private static func appBundleID(_ agent: CodingAgent) -> String {
+        switch agent {
+        case .claudeCode: ClaudeMessenger.bundleID
+        case .antigravity: GeminiAX.bundleID
+        case .codex: CodexMessenger.bundleID
+        }
+    }
+
     // MARK: - Durdur
 
     /// Ajanın kendi penceresindeki durdurma düğmesine basar; kart "Durdu" olur, yeniden yazılabilir.
     func stop(_ thread: AgentThread) {
         let id = thread.id
-        guard let pid = AppAX.pid(thread.agent == .claudeCode ? ClaudeMessenger.bundleID : GeminiAX.bundleID) else {
+        guard let pid = AppAX.pid(Self.appBundleID(thread.agent)) else {
             update(id) { $0.stopProblem = loc("Uygulama açık değil.") }
             return
         }
@@ -236,9 +271,11 @@ final class AgentInbox {
             $0.stopProblem = nil
         }
         enqueue { [self] in
-            let outcome = thread.agent == .claudeCode
-                ? await ClaudeMessenger.stop(session: thread.hostSessionID ?? "", transcript: thread.transcriptPath, pid: pid)
-                : await GeminiMessenger.stop(id, pid: pid)
+            let outcome = switch thread.agent {
+            case .claudeCode: await ClaudeMessenger.stop(session: thread.hostSessionID ?? "", transcript: thread.transcriptPath, pid: pid)
+            case .antigravity: await GeminiMessenger.stop(id, pid: pid)
+            case .codex: await CodexMessenger.stop(session: thread.hostSessionID ?? "", pid: pid)
+            }
             update(id) { thread in
                 thread.isStopping = false
                 // Bu arada kendiliğinden bitmiş olabilir.
@@ -258,6 +295,8 @@ final class AgentInbox {
     private func handle(_ request: AgentSocketRequest) {
         if request.path.hasPrefix("/claude/") {
             handleClaude(request)
+        } else if request.path.hasPrefix("/codex/") {
+            handleCodex(request)
         } else {
             handleGemini(request)
         }
