@@ -24,7 +24,7 @@ struct SpotifySearchPane: View {
     private let keys = SpotifyPaneKeyboard.shared
     @Environment(\.openSettings) private var openSettings
     @FocusState private var isFieldFocused: Bool
-    @State private var swipe = RowSwipeTracker()
+    @State private var swipe = RowSwipeTracker<UUID>()
 
     var body: some View {
         Group {
@@ -133,7 +133,7 @@ struct SpotifySearchPane: View {
 /// Bir sonuç satırı: küçük kapak, ad, sanatçı.
 private struct TrackRow: View {
     let track: SpotifyTrack
-    let swipe: RowSwipeTracker
+    let swipe: RowSwipeTracker<UUID>
     /// Klavyeyle seçili (çerçeve).
     var isKeySelected = false
 

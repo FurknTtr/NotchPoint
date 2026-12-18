@@ -8,21 +8,31 @@ import SwiftUI
 
 /// Satırı trackpad'de iki parmakla yatay kaydırmayı izler (SwiftUI'nin sürükleme hareketi sadece
 /// tıklayıp sürüklemeyi yakalar). Eşiği geçip bırakınca `onSwipe` çağrılır, satır yerine döner.
-/// Dikey kaydırma olaylarına dokunulmaz; liste normal kayar.
+/// Dikey kaydırma olaylarına dokunulmaz; liste normal kayar. Müzik'te sıraya ekleme, AI'da kartı kaldırma.
 @Observable
-final class RowSwipeTracker {
-    static let threshold: CGFloat = 50
-    private static let maxOffset: CGFloat = 70
+final class RowSwipeTracker<ID: Hashable> {
+    let threshold: CGFloat
+    @ObservationIgnored private let maxOffset: CGFloat
+    /// Sadece sola kayar.
+    @ObservationIgnored private let leftOnly: Bool
 
-    private(set) var trackedID: UUID?
+    private(set) var trackedID: ID?
     private(set) var offset: CGFloat = 0
 
-    @ObservationIgnored private var hoveredID: UUID?
+    @ObservationIgnored private var hoveredID: ID?
+    /// İmleç kendisi yana kayan bir şeyin (kod satırı) üstünde: satır kaymaz, o kayar.
+    @ObservationIgnored var isPaused = false
     @ObservationIgnored private var isTracking = false
     @ObservationIgnored private var monitor: Any?
-    @ObservationIgnored private var onSwipe: ((UUID) -> Void)?
+    @ObservationIgnored private var onSwipe: ((ID) -> Void)?
 
-    func start(onSwipe: @escaping (UUID) -> Void) {
+    init(threshold: CGFloat = 50, maxOffset: CGFloat = 70, leftOnly: Bool = false) {
+        self.threshold = threshold
+        self.maxOffset = maxOffset
+        self.leftOnly = leftOnly
+    }
+
+    func start(onSwipe: @escaping (ID) -> Void) {
         self.onSwipe = onSwipe
         guard monitor == nil else { return }
         monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
@@ -36,10 +46,12 @@ final class RowSwipeTracker {
     func stop() {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
+        hoveredID = nil
+        isPaused = false
         reset()
     }
 
-    func hover(_ id: UUID, isInside: Bool) {
+    func hover(_ id: ID, isInside: Bool) {
         if isInside {
             hoveredID = id
         } else if hoveredID == id {
@@ -55,18 +67,18 @@ final class RowSwipeTracker {
 
         switch event.phase {
         case .began:
-            guard let hoveredID, abs(event.deltaX) > abs(event.deltaY) else { return false }
+            guard let hoveredID, !isPaused, abs(event.deltaX) > abs(event.deltaY) else { return false }
             isTracking = true
             trackedID = hoveredID
-            offset = event.deltaX
+            offset = clamped(event.deltaX)
             return true
         case .changed:
             guard isTracking else { return false }
-            offset = min(max(offset + event.deltaX, -Self.maxOffset), Self.maxOffset)
+            offset = clamped(offset + event.deltaX)
             return true
         case .ended, .cancelled:
             guard isTracking else { return false }
-            if abs(offset) >= Self.threshold, let trackedID { onSwipe?(trackedID) }
+            if abs(offset) >= threshold, let trackedID { onSwipe?(trackedID) }
             withAnimation(.snappy) { reset() }
             return true
         default:
@@ -74,29 +86,14 @@ final class RowSwipeTracker {
         }
     }
 
+    private func clamped(_ value: CGFloat) -> CGFloat {
+        min(max(value, -maxOffset), leftOnly ? 0 : maxOffset)
+    }
+
     private func reset() {
         isTracking = false
         offset = 0
         trackedID = nil
-    }
-}
-
-extension View {
-    /// Satırı kaydırılabilir yapar: kayar, arkada "sıraya ekle" işareti belirir (eşiği geçince yeşil).
-    /// Arama sonuçları ve çalma listesi şarkıları aynı görünümü kullanır.
-    func queueSwipe(_ id: UUID, tracker: RowSwipeTracker) -> some View {
-        let offset = tracker.trackedID == id ? tracker.offset : 0
-        return self
-            .offset(x: offset)
-            .background(alignment: offset > 0 ? .leading : .trailing) {
-                if offset != 0 {
-                    Image(systemName: "text.line.last.and.arrowtriangle.forward")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(abs(offset) >= RowSwipeTracker.threshold ? .green : .secondary)
-                        .padding(.horizontal, 8)
-                }
-            }
-            .onHover { tracker.hover(id, isInside: $0) }
     }
 }
 

@@ -23,7 +23,7 @@ struct SpotifyPlaylistsView: View {
     /// Klavyeyle seçili satır (arama alanı yönetir; `nil`: klavye bu listede değil).
     var keySelection: Int?
     /// Şarkıyı iki parmakla kaydırınca sıraya ekler (arama alanıyla ortak izleyici).
-    let swipe: RowSwipeTracker
+    let swipe: RowSwipeTracker<UUID>
 
     private let browser = SpotifyPlaylistBrowser.shared
     @Environment(\.openSettings) private var openSettings

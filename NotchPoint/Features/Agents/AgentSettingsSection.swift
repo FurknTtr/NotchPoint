@@ -120,9 +120,10 @@ private extension CodingAgent {
     /// Ajanın penceresine yazmayı ya da basmayı gerektirenler.
     var needsAccess: [String] {
         switch self {
-        case .claudeCode: [loc("Mesaj yazma"), loc("Tur sonundaki seçeneklere basma")]
+        case .claudeCode: [loc("Mesaj yazma"), loc("Çalışan işi durdurma"), loc("Tur sonundaki seçeneklere basma")]
         case .antigravity: [
             loc("Mesaj yazma"),
+            loc("Çalışan işi durdurma"),
             loc("İzin isteklerine İzin ver / Reddet"),
             loc("Seçenekli soruları cevaplama"),
             loc("Doğru sohbeti açma"),

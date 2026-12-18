@@ -9,15 +9,43 @@ import SwiftUI
 struct AgentsTab: View {
     private let inbox = AgentInbox.shared
     @State private var scroller = CardScroller()
+    /// Panel kapanınca sıfırlanır; gizlenmiş bir onay isteği unutulmasın.
+    @State private var filter = CardFilter()
+    /// Kartı sola kaydırınca kaldırır.
+    @State private var swipe = RowSwipeTracker<AgentThread.ID>(threshold: 60, maxOffset: 90, leftOnly: true)
 
     var body: some View {
-        if inbox.threads.isEmpty {
-            emptyState
+        Group {
+            if inbox.threads.isEmpty {
+                emptyState
+            } else {
+                HStack(alignment: .top, spacing: 8) {
+                    cards
+                    CardFilterBar(filter: $filter)
+                }
+            }
+        }
+        .onAppear { swipe.start { dismiss($0) } }
+        .onDisappear { swipe.stop() }
+    }
+
+    @ViewBuilder
+    private var cards: some View {
+        let shown = inbox.threads.filter(filter.matches)
+        if shown.isEmpty {
+            Text(loc("Bu filtrede kart yok"))
+                .font(.callout)
+                .foregroundStyle(.white.opacity(0.5))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 8) {
-                        ForEach(inbox.threads) { ThreadCard(thread: $0).id($0.id) }
+                        ForEach(shown) { thread in
+                            ThreadCard(thread: thread)
+                                .id(thread.id)
+                                .cardSwipe(thread.id, tracker: swipe) { dismiss(thread.id) }
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -26,12 +54,17 @@ struct AgentsTab: View {
                 .coordinateSpace(.named(ThreadCard.scrollSpace))
                 // Uzun cevabı kapatınca görünüm o kartın başına döner (ortada boşlukta kalmasın).
                 .environment(scroller)
+                .environment(swipe)
                 .onChange(of: scroller.request?.serial) {
                     guard let id = scroller.request?.id else { return }
                     withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(id, anchor: .top) }
                 }
             }
         }
+    }
+
+    private func dismiss(_ id: AgentThread.ID) {
+        withAnimation(.snappy) { inbox.dismissThread(id) }
     }
 
     private var emptyState: some View {
@@ -47,5 +80,26 @@ struct AgentsTab: View {
         }
         .foregroundStyle(.white.opacity(0.8))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+private extension View {
+    /// Kart sola kayar, arkasında çöp kutusu belirir (eşiği geçince kırmızı), bırakınca kalkar. Trackpad'i
+    /// olmayanlar için aynı iş sağ tıkta da var.
+    func cardSwipe(_ id: AgentThread.ID, tracker: RowSwipeTracker<AgentThread.ID>, remove: @escaping () -> Void) -> some View {
+        let offset = tracker.trackedID == id ? tracker.offset : 0
+        return self
+            .offset(x: offset)
+            .background(alignment: .trailing) {
+                if offset != 0 {
+                    Image(systemName: "trash")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(abs(offset) >= tracker.threshold ? .red : .white.opacity(0.5))
+                        .padding(.horizontal, 16)
+                }
+            }
+            .onHover { tracker.hover(id, isInside: $0) }
+            .contextMenu { Button(loc("Kartı kaldır"), systemImage: "trash", action: remove) }
+            .transition(.move(edge: .leading).combined(with: .opacity))
     }
 }

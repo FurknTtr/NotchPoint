@@ -21,6 +21,52 @@ enum ClaudeMessenger {
 
     static func send(_ text: String, toSession session: String, transcript: String?, pid: pid_t) async -> SendOutcome {
         guard AXIsProcessTrusted() else { return .notTrusted }
+        guard let input = await reach(session: session, transcript: transcript, pid: pid) else { return .conversationNotFound }
+        return await write(text, into: input, pid: pid)
+    }
+
+    /// Oturumdaki çalışmayı durdurur: mesaj kutusunun yanındaki durdurma düğmesine basar. Düğmenin adı uygulamanın
+    /// diline göre değişiyor, kısayolu (`Escape`) değişmiyor (ölçüldü).
+    static func stop(session: String, transcript: String?, pid: pid_t) async -> SendOutcome {
+        guard AXIsProcessTrusted() else { return .notTrusted }
+        guard await reach(session: session, transcript: transcript, pid: pid) != nil else { return .conversationNotFound }
+        // Oturum yeni açıldıysa düğme mesaj kutusundan biraz sonra gelebilir.
+        for _ in 0..<4 {
+            if await pressStop(session: session, pid: pid) { return .sent }
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+        return .failed
+    }
+
+    @concurrent
+    nonisolated private static func pressStop(session: String, pid: pid_t) async -> Bool {
+        let app = AppAX.application(pid)
+        for window in AppAX.windows(app) {
+            var isOpen = false
+            var isPastInput = false
+            var button: AXUIElement?
+            var budget = 12_000
+            AppAX.visit(window, budget: &budget) { element in
+                switch AppAX.role(element) {
+                case "AXWebArea" where AppAX.url(element)?.pathComponents.contains(session) == true: isOpen = true
+                case "AXTextArea" where isOpen: isPastInput = true
+                case "AXButton" where isPastInput && AppAX.string(element, "AXKeyShortcutsValue") == "Escape":
+                    button = element
+                    return true
+                default: break
+                }
+                return false
+            }
+            if let button {
+                AppAX.press(button)
+                return true
+            }
+        }
+        return false
+    }
+
+    /// Oturumu (gerekirse arka planda açarak) ekrana getirir, mesaj kutusunu döner.
+    private static func reach(session: String, transcript: String?, pid: pid_t) async -> AXUIElement? {
         var input = await findInput(session: session, pid: pid, attempts: 4)
         if input == nil, let transcript, let title = await ClaudeTranscript.title(path: transcript),
            await openFromSidebar(session: session, title: title, pid: pid) {
@@ -35,8 +81,7 @@ enum ClaudeMessenger {
             if let previous, previous.processIdentifier != pid { await giveFocusBack(to: previous, from: pid) }
             input = await findInput(session: session, pid: pid, attempts: 20)
         }
-        guard let input else { return .conversationNotFound }
-        return await write(text, into: input, pid: pid)
+        return input
     }
 
     /// Claude öne geçince (en çok 1 sn beklenir) önceki uygulamayı geri getirir.

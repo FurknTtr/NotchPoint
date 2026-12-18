@@ -107,7 +107,10 @@ final class AgentInbox {
     }
 
     static func setPhase(_ phase: AgentThread.Phase, of thread: inout AgentThread) {
-        if thread.phase != phase { thread.phaseSince = .now }
+        if thread.phase != phase {
+            thread.phaseSince = .now
+            thread.stopProblem = nil
+        }
         thread.phase = phase
     }
 
@@ -217,6 +220,37 @@ final class AgentInbox {
         appQueue = Task {
             await previous?.value
             await operation()
+        }
+    }
+
+    // MARK: - Durdur
+
+    /// Ajanın kendi penceresindeki durdurma düğmesine basar; kart "Durdu" olur, yeniden yazılabilir.
+    func stop(_ thread: AgentThread) {
+        let id = thread.id
+        guard let pid = AppAX.pid(thread.agent == .claudeCode ? ClaudeMessenger.bundleID : GeminiAX.bundleID) else {
+            update(id) { $0.stopProblem = loc("Uygulama açık değil.") }
+            return
+        }
+        update(id) {
+            $0.isStopping = true
+            $0.stopProblem = nil
+        }
+        enqueue { [self] in
+            let outcome = thread.agent == .claudeCode
+                ? await ClaudeMessenger.stop(session: thread.hostSessionID ?? "", transcript: thread.transcriptPath, pid: pid)
+                : await GeminiMessenger.stop(id, pid: pid)
+            update(id) { thread in
+                thread.isStopping = false
+                // Bu arada kendiliğinden bitmiş olabilir.
+                guard thread.phase == .working else { return }
+                switch outcome {
+                case .sent: Self.setPhase(.stopped, of: &thread)
+                case .conversationNotFound: thread.stopProblem = loc("Bu sohbet uygulamada açılamadı.")
+                case .failed, .draftInBox: thread.stopProblem = loc("Durdurulamadı, uygulamanın kendisinden durdur.")
+                case .notTrusted: AccessibilityAccess.shared.refresh()
+                }
+            }
         }
     }
 

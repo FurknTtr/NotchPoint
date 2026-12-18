@@ -56,6 +56,27 @@ enum GeminiMessenger {
         return .failed
     }
 
+    /// Sohbetteki çalışmayı durdurur: sadece çalışırken görünen durdurma düğmesine basar ("Cancel"; sınıf adıyla
+    /// bulunur, ölçüldü).
+    @concurrent
+    nonisolated static func stop(_ conversationID: String, pid: pid_t) async -> SendOutcome {
+        guard AXIsProcessTrusted() else { return .notTrusted }
+        let app = AppAX.application(pid)
+        guard await GeminiAX.openConversation(conversationID, in: app) else { return .conversationNotFound }
+        // Sohbet yeni açıldıysa düğme biraz sonra gelebilir.
+        for _ in 0..<4 {
+            if let button = AppAX.first(in: app, where: {
+                AppAX.role($0) == "AXButton"
+                    && (AppAX.attribute($0, "AXDOMClassList") as? [String])?.contains("agy-stop-button") == true
+            }) {
+                AppAX.press(button)
+                return .sent
+            }
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+        return .failed
+    }
+
     /// Sohbet yeni açıldıysa mesaj kutusu birkaç yüz ms sonra gelir.
     nonisolated private static func messageInput(in app: AXUIElement) async -> AXUIElement? {
         for _ in 0..<8 {

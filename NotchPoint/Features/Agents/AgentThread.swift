@@ -49,6 +49,9 @@ struct AgentThread: Identifiable {
     var replyDraft = ""
     var isSending = false
     var replyProblem: String?
+    /// Çentikten durdurma sürüyor / neden olmadı.
+    var isStopping = false
+    var stopProblem: String?
 
     var isWaiting: Bool { !steps.isEmpty }
 

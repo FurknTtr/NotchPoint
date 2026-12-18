@@ -29,11 +29,13 @@ struct ThreadCard: View {
 
     private var inbox: AgentInbox { .shared }
 
-    /// Uzun kart kaydırılırken ajan simgesi görünen alanın üstünde kalır (hangi ajanla konuştuğun belli olsun),
+    private static let iconColumnHeight: CGFloat = 54
+
+    /// Uzun kart kaydırılırken ajan simgesi (ve altındaki "uygulamada aç" düğmesi) görünen alanın üstünde kalır (hangi ajanla konuştuğun belli olsun),
     /// kartın altına gelince onunla birlikte gider.
     private var iconOffset: CGFloat {
         let scrolledPast = -frameInScroll.minY + 4
-        let room = frameInScroll.height - 26 - 14
+        let room = frameInScroll.height - Self.iconColumnHeight - 14
         return min(max(0, scrolledPast), max(0, room))
     }
     private var trusted: Bool { AccessibilityAccess.shared.isTrusted }
@@ -44,8 +46,12 @@ struct ThreadCard: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            AgentBadgeIcon(agent: thread.agent, symbol: badge.symbol, tint: badge.tint)
-                .offset(y: iconOffset)
+            VStack(spacing: 8) {
+                AgentBadgeIcon(agent: thread.agent, symbol: badge.symbol, tint: badge.tint)
+                openButton
+            }
+            .frame(height: Self.iconColumnHeight, alignment: .top)
+            .offset(y: iconOffset)
             VStack(alignment: .leading, spacing: 4) {
                 header
                 if let message = thread.userMessage {
@@ -60,12 +66,7 @@ struct ThreadCard: View {
                     }
                 }
                 if thread.phase == .working, thread.steps.isEmpty {
-                    HStack(spacing: 6) {
-                        ProgressView().controlSize(.mini)
-                        Text(loc("Çalışıyor…"))
-                    }
-                    .font(.system(size: 11))
-                    .foregroundStyle(.white.opacity(0.55))
+                    WorkingRow(thread: thread, canStop: thread.acceptsReplies && trusted)
                 }
                 if let response = thread.response {
                     ResponseView(text: response, isExpanded: $isExpanded)
@@ -79,10 +80,6 @@ struct ThreadCard: View {
                 }
             }
             Spacer(minLength: 0)
-            HStack(spacing: 4) {
-                cornerButton("arrow.up.forward.app", help: openHelp) { inbox.open(thread) }
-                cornerButton("xmark", help: loc("Kapat")) { inbox.dismissThread(thread.id) }
-            }
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
@@ -99,16 +96,17 @@ struct ThreadCard: View {
         return thread.hostSessionID != nil ? loc("Claude'da aç") : loc("Uygulamayı öne getir")
     }
 
-    private func cornerButton(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
+    private var openButton: some View {
+        Button { inbox.open(thread) } label: {
+            Image(systemName: "bubble.left.fill")
                 .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(.white.opacity(0.5))
-                .frame(width: 18, height: 18)
-                .contentShape(Rectangle())
+                .foregroundStyle(thread.agent.glowColor)
+                .frame(width: 20, height: 20)
+                .background(Circle().fill(thread.agent.glowColor.opacity(0.22)))
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .help(help)
+        .help(openHelp)
     }
 
     private var header: some View {
@@ -147,6 +145,39 @@ struct ThreadCard: View {
         case .failed: return ("exclamationmark", .red)
         case .stopped: return ("stop.fill", .gray)
         }
+    }
+}
+
+/// "Çalışıyor…" ve durdurma düğmesi (ajanın kendi düğmesine basar, Erişilebilirlik izni gerekir).
+private struct WorkingRow: View {
+    let thread: AgentThread
+    let canStop: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.mini)
+                Text(thread.isStopping ? loc("Durduruluyor…") : loc("Çalışıyor…"))
+                if canStop {
+                    Button { AgentInbox.shared.stop(thread) } label: {
+                        Image(systemName: "stop.fill")
+                            .font(.system(size: 8, weight: .bold))
+                            .foregroundStyle(.white.opacity(0.85))
+                            .frame(width: 20, height: 20)
+                            .background(Circle().fill(.white.opacity(0.15)))
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(thread.isStopping)
+                    .help(loc("Durdur"))
+                }
+            }
+            if let problem = thread.stopProblem {
+                Text(problem).foregroundStyle(.orange)
+            }
+        }
+        .font(.system(size: 11))
+        .foregroundStyle(.white.opacity(0.55))
     }
 }
 

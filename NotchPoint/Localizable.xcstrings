@@ -546,12 +546,32 @@
         }
       }
     },
+    "Bitenler" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finished"
+          }
+        }
+      }
+    },
     "Bitti" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Done"
+          }
+        }
+      }
+    },
+    "Bu filtrede kart yok" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No cards match this filter"
           }
         }
       }
@@ -915,12 +935,52 @@
         }
       }
     },
+    "Duranlar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped"
+          }
+        }
+      }
+    },
     "Durdu" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stopped"
+          }
+        }
+      }
+    },
+    "Durdur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        }
+      }
+    },
+    "Durdurulamadı, uygulamanın kendisinden durdur." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't stop it. Stop it from the app itself."
+          }
+        }
+      }
+    },
+    "Durduruluyor…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopping…"
           }
         }
       }
@@ -1285,22 +1345,22 @@
         }
       }
     },
-    "Kapat" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close"
-          }
-        }
-      }
-    },
     "Kartlara sağ tıklayıp \"Çevir\" deyince bu dile çevrilir; metin zaten bu dildeyse İngilizceye çevrilir. Çeviri ekranında dili anlık değiştirebilirsin. Çeviri tamamen cihazda yapılır; bir dil ilk kez kullanılırken macOS dil paketini indirmek için onay ister." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Right-click a card and choose \"Translate\" to translate it into this language; if the text is already in this language, it's translated into English (or Turkish if this is English). You can switch languages on the translation screen. Everything is translated on your device; the first time a language is used, macOS asks to download its language pack."
+          }
+        }
+      }
+    },
+    "Kartı kaldır" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove card"
           }
         }
       }
@@ -1813,6 +1873,16 @@
         }
       }
     },
+    "Sadece %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only %@"
+          }
+        }
+      }
+    },
     "Sadece bu şarkıyı tekrarla" : {
       "localizations" : {
         "en" : {
@@ -2133,6 +2203,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hide lyrics"
+          }
+        }
+      }
+    },
+    "Sürenler" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In progress"
           }
         }
       }
@@ -2477,6 +2557,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No playlists."
+          }
+        }
+      }
+    },
+    "Çalışan işi durdurma" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopping running work"
           }
         }
       }
