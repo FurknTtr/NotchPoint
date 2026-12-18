@@ -19,8 +19,9 @@ struct AgentSettingsSection: View {
             ForEach(detector.found) { found in
                 AgentSettingsRow(found: found)
             }
-            if detector.found.contains(where: { inbox.connected.contains($0.agent) }) {
-                AccessibilityRow()
+            let connected = detector.found.map(\.agent).filter { inbox.connected.contains($0) }
+            if !connected.isEmpty {
+                AccessibilityRow(agents: connected)
             }
         } header: {
             Text(loc("Kodlama ajanları"))
@@ -36,25 +37,39 @@ struct AgentSettingsSection: View {
     }
 }
 
-/// Çentikten mesaj yazmak ve Gemini'nin onay sorusuna cevap vermek için Erişilebilirlik izni. Claude'un izin
-/// istekleri ve soruları bunsuz da cevaplanır (hook ile).
+/// Erişilebilirlik izni ve ne için istendiği: ajan ajan izinsiz çalışanlar ve izin isteyenler.
 private struct AccessibilityRow: View {
+    let agents: [CodingAgent]
     private let access = AccessibilityAccess.shared
 
     var body: some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(loc("Çentikten yanıt yaz"))
-                Text(loc("İzin verilince ajanlara çentikten mesaj yazabilir, Gemini'nin onay sorularını cevaplayabilirsin. Claude'un izin istekleri bu izin olmadan da çalışır. Sistem Ayarları'nda açılan listede NotchPoint'i aç."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(loc("Ajan uygulamalarına yazma izni"))
+                    Text(loc("NotchPoint, çentikte bir düğmeye bastığında ajanın penceresine senin yerine yazar ya da basar. Kendiliğinden hiçbir şey yapmaz."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                if access.isTrusted {
+                    Label(loc("İzin verildi"), systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(.green)
+                } else {
+                    Button(loc("İzin ver")) { access.request() }
+                        .help(loc("Sistem Ayarları'nda açılan listede NotchPoint'i aç."))
+                }
             }
-            Spacer(minLength: 0)
-            if access.isTrusted {
-                Label(loc("İzin verildi"), systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
-            } else {
-                Button(loc("İzin ver")) { access.request() }
+            ForEach(agents) { agent in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(verbatim: agent.name)
+                        .font(.caption.weight(.semibold))
+                    // İzin açıkken de ayrı dursunlar: hepsi aynı tikle görününce her şey izin istiyor sanılıyordu.
+                    group(loc("İzinsiz de çalışır"), agent.worksWithoutAccess, symbol: "checkmark", tint: .green)
+                    group(loc("Bu izni ister"), agent.needsAccess,
+                          symbol: access.isTrusted ? "lock.open.fill" : "lock.fill",
+                          tint: access.isTrusted ? .green : .orange)
+                }
             }
         }
         // İzin Sistem Ayarları'nda verilir; bu satır görünürken saniyede bir bakılır.
@@ -63,6 +78,56 @@ private struct AccessibilityRow: View {
                 access.refresh()
                 try? await Task.sleep(for: .seconds(1))
             }
+        }
+    }
+
+    private func group(_ title: String, _ items: [String], symbol: String, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title)
+                .font(.caption)
+            ForEach(items, id: \.self) { line($0, symbol: symbol, tint: tint) }
+        }
+    }
+
+    private func line(_ text: String, symbol: String, tint: Color) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: symbol)
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(tint)
+                .frame(width: 12)
+            Text(text)
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+    }
+}
+
+private extension CodingAgent {
+    /// Hook ile çalışanlar; hiçbir macOS izni gerekmez.
+    var worksWithoutAccess: [String] {
+        switch self {
+        case .claudeCode: [
+            loc("Bildirimler ve son cevap"),
+            loc("İzin isteklerine İzin ver / Reddet"),
+            loc("Seçenekli soruları cevaplama"),
+            loc("Oturumu ve planı açma"),
+        ]
+        case .antigravity: [loc("Bildirimler ve son cevap")]
+        case .codex: []
+        }
+    }
+
+    /// Ajanın penceresine yazmayı ya da basmayı gerektirenler.
+    var needsAccess: [String] {
+        switch self {
+        case .claudeCode: [loc("Mesaj yazma"), loc("Tur sonundaki seçeneklere basma")]
+        case .antigravity: [
+            loc("Mesaj yazma"),
+            loc("İzin isteklerine İzin ver / Reddet"),
+            loc("Seçenekli soruları cevaplama"),
+            loc("Doğru sohbeti açma"),
+        ]
+        case .codex: []
         }
     }
 }

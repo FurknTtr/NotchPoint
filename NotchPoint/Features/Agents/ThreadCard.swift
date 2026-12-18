@@ -55,7 +55,8 @@ struct ThreadCard: View {
                     if step.questions.isEmpty {
                         StepRow(thread: thread, step: step, trusted: trusted)
                     } else {
-                        AgentQuestionView(threadID: thread.id, step: step)
+                        AgentQuestionView(threadID: thread.id, step: step, agent: thread.agent,
+                                          canAnswer: thread.agent == .claudeCode || trusted)
                     }
                 }
                 if thread.phase == .working, thread.steps.isEmpty {

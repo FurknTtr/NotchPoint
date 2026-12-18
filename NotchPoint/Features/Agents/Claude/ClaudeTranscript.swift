@@ -53,6 +53,23 @@ nonisolated enum ClaudeTranscript {
         }
     }
 
+    /// Oturumun başlığı (`custom-title` satırı). Kayda sık sık yeniden yazılıyor; sondaki geçerli.
+    @concurrent
+    static func title(path: String) async -> String? {
+        guard let handle = FileHandle(forReadingAtPath: path) else { return nil }
+        defer { try? handle.close() }
+        let size = (try? handle.seekToEnd()) ?? 0
+        try? handle.seek(toOffset: size > lookBack ? size - lookBack : 0)
+        guard let data = try? handle.readToEnd() else { return nil }
+        for line in data.split(separator: UInt8(ascii: "\n")).reversed()
+        where line.range(of: Data("\"custom-title\"".utf8)) != nil {
+            if let entry = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any],
+               entry["type"] as? String == "custom-title",
+               let title = entry["customTitle"] as? String, !title.isEmpty { return title }
+        }
+        return nil
+    }
+
     private static func event(in line: Data, calls: inout [String: String], since start: Date) -> Event? {
         guard line.range(of: Data("\"tool_".utf8)) != nil || line.range(of: Data("[Request interrupted".utf8)) != nil,
               let entry = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any],

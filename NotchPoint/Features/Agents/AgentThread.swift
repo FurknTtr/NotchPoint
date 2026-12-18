@@ -36,6 +36,8 @@ struct AgentThread: Identifiable {
     var hostBundleID: String?
     /// Claude uygulamasının bu oturuma verdiği kimlik (`local_…`); ↗ ile tam o oturum açılır. Terminalde yok.
     var hostSessionID: String?
+    /// Claude: oturum kaydının dosyası; mesaj gönderirken oturumun başlığı buradan okunur.
+    var transcriptPath: String?
     /// Claude uygulamasının tur sonunda çizdiği soru kutusu ("Commit'leyeyim mi?" + düğmeler).
     var closingQuestion: ClosingQuestion?
     /// Claude: tur sürerken oturum kaydının takibi (ClaudeTranscript); tur bitince bırakılır.

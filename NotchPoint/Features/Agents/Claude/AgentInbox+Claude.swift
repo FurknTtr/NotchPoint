@@ -12,10 +12,12 @@ extension AgentInbox {
     private struct Host {
         let bundleID: String?
         let sessionID: String?
+        let transcriptPath: String?
 
         func apply(to thread: inout AgentThread) {
             thread.hostBundleID = bundleID ?? thread.hostBundleID
             thread.hostSessionID = sessionID ?? thread.hostSessionID
+            thread.transcriptPath = transcriptPath ?? thread.transcriptPath
         }
     }
 
@@ -25,7 +27,8 @@ extension AgentInbox {
         func parameter(_ name: String) -> String? {
             address?.queryItems?.first { $0.name == name }?.value.flatMap { $0.isEmpty ? nil : $0 }
         }
-        let host = Host(bundleID: parameter("app"), sessionID: parameter("session"))
+        let host = Host(bundleID: parameter("app"), sessionID: parameter("session"),
+                        transcriptPath: event["transcript_path"] as? String)
         guard let session = event["session_id"] as? String, !session.isEmpty else {
             request.reply(Data())
             return
@@ -87,7 +90,7 @@ extension AgentInbox {
         let tool = event["tool_name"] as? String ?? ""
         let input = event["tool_input"] as? [String: Any] ?? [:]
         let questions = tool == "AskUserQuestion"
-            ? (input["questions"] as? [[String: Any]] ?? []).compactMap { AgentQuestion($0) } : []
+            ? (input["questions"] as? [[String: Any]] ?? []).compactMap { AgentQuestion(claude: $0) } : []
         let isPlan = tool == "ExitPlanMode"
         // Çentikten cevaplanmayanlar: hook hemen bırakılır, kart sadece haber verir.
         let needsClaude = isPlan
@@ -152,45 +155,14 @@ extension AgentInbox {
             : ["behavior": "deny", "message": "The user denied this in NotchPoint."])
     }
 
-    func pickClaudeOption(thread threadID: AgentThread.ID, step stepID: AgentStep.ID, question: Int, option: Int) {
-        updateStep(threadID, stepID) { step in
-            var picked = step.picks[question] ?? []
-            if !step.questions[question].allowsMultiple {
-                picked = [option]
-                step.typed[question] = nil
-            } else if picked.remove(option) == nil {
-                picked.insert(option)
-            }
-            step.picks[question] = picked
-        }
-    }
-
-    func showClaudeQuestion(thread threadID: AgentThread.ID, step stepID: AgentStep.ID, page: Int) {
-        updateStep(threadID, stepID) { step in
-            if step.questions.indices.contains(page) { step.page = page }
-        }
-    }
-
-    func typeClaudeAnswer(thread threadID: AgentThread.ID, step stepID: AgentStep.ID, question: Int, text: String) {
-        updateStep(threadID, stepID) { step in
-            step.typed[question] = text
-            // Tek seçimlik soruda kendi cevabın seçeneğin yerine geçer.
-            if !text.isEmpty, !step.questions[question].allowsMultiple { step.picks[question] = nil }
-        }
-    }
-
     /// Sorunun cevabı, aracın girdisine `answers` (soru yazısı → seçenek ya da kendi yazdığın) eklenerek verilir;
     /// Claude uygulamasının kendi penceresi de kayda aynı biçimde yazıyor (ölçüldü).
-    func sendClaudeAnswers(thread threadID: AgentThread.ID, step stepID: AgentStep.ID) {
-        guard let step = threads.first(where: { $0.id == threadID })?.steps.first(where: { $0.id == stepID }) else { return }
+    func sendClaudeAnswers(thread threadID: AgentThread.ID, step: AgentStep) {
         var answers: [String: String] = [:]
-        for (index, question) in step.questions.enumerated() {
-            answers[question.text] = step.answer(to: index)
-        }
-        guard !answers.values.contains("") else { return }
+        for (index, question) in step.questions.enumerated() { answers[question.text] = step.answer(to: index) }
         var input = step.input
         input["answers"] = answers
-        decideClaude(threadID, stepID, ["behavior": "allow", "updatedInput": input])
+        decideClaude(threadID, step.id, ["behavior": "allow", "updatedInput": input])
     }
 
     private func decideClaude(_ threadID: AgentThread.ID, _ stepID: AgentStep.ID, _ decision: [String: Any]) {

@@ -226,6 +226,16 @@
         }
       }
     },
+    "Ajan uygulamalarına yazma izni" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permission to write in agent apps"
+          }
+        }
+      }
+    },
     "Albümü baştan çal" : {
       "localizations" : {
         "en" : {
@@ -496,6 +506,16 @@
         }
       }
     },
+    "Bildirimler ve son cevap" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications and the latest reply"
+          }
+        }
+      }
+    },
     "Bir kerelik kurulum" : {
       "localizations" : {
         "en" : {
@@ -542,6 +562,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No text found in this image."
+          }
+        }
+      }
+    },
+    "Bu izni ister" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs this permission"
           }
         }
       }
@@ -636,6 +666,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Answer it in Claude."
+          }
+        }
+      }
+    },
+    "Cevabını Gemini'de ver. Buradan cevaplamak için Ayarlar › AI'dan NotchPoint'e izin verebilirsin." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer it in Gemini. To answer from here, allow NotchPoint in Settings › AI."
           }
         }
       }
@@ -855,6 +895,16 @@
         }
       }
     },
+    "Doğru sohbeti açma" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opening the right conversation"
+          }
+        }
+      }
+    },
     "Duraklat" : {
       "localizations" : {
         "en" : {
@@ -1031,6 +1081,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open in Gemini"
+          }
+        }
+      }
+    },
+    "Gemini'de cevaplanamadı, cevabı oradan ver." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't answer it in Gemini; answer it there."
           }
         }
       }
@@ -1575,6 +1635,16 @@
         }
       }
     },
+    "Mesaj yazma" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sending messages"
+          }
+        }
+      }
+    },
     "Müzik" : {
       "localizations" : {
         "en" : {
@@ -1595,6 +1665,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quit NotchPoint"
+          }
+        }
+      }
+    },
+    "NotchPoint, çentikte bir düğmeye bastığında ajanın penceresine senin yerine yazar ya da basar. Kendiliğinden hiçbir şey yapmaz." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you press a button in the notch, NotchPoint types or clicks in the agent's window for you. It never does anything on its own."
           }
         }
       }
@@ -1635,6 +1715,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Medium"
+          }
+        }
+      }
+    },
+    "Oturumu ve planı açma" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opening the session and its plan"
           }
         }
       }
@@ -1773,6 +1863,16 @@
         }
       }
     },
+    "Seçenekli soruları cevaplama" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answering multiple-choice questions"
+          }
+        }
+      }
+    },
     "Seçip birlikte sürükle (⌘-tık da seçer)" : {
       "localizations" : {
         "en" : {
@@ -1809,6 +1909,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "wants to delete"
+          }
+        }
+      }
+    },
+    "Sistem Ayarları'nda açılan listede NotchPoint'i aç." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on NotchPoint in the list System Settings opens."
           }
         }
       }
@@ -2073,6 +2183,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Turn off repeat"
+          }
+        }
+      }
+    },
+    "Tur sonundaki seçeneklere basma" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Picking end-of-turn choices"
           }
         }
       }
@@ -2391,16 +2511,6 @@
         }
       }
     },
-    "Çentikten yanıt yaz" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reply from the notch"
-          }
-        }
-      }
-    },
     "Çevir" : {
       "localizations" : {
         "en" : {
@@ -2531,6 +2641,16 @@
         }
       }
     },
+    "İzin isteklerine İzin ver / Reddet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow / Deny permission requests"
+          }
+        }
+      }
+    },
     "İzin ver" : {
       "localizations" : {
         "en" : {
@@ -2551,12 +2671,12 @@
         }
       }
     },
-    "İzin verilince ajanlara çentikten mesaj yazabilir, Gemini'nin onay sorularını cevaplayabilirsin. Claude'un izin istekleri bu izin olmadan da çalışır. Sistem Ayarları'nda açılan listede NotchPoint'i aç." : {
+    "İzinsiz de çalışır" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Once allowed, you can message agents from the notch and answer Gemini's approval prompts. Claude's permission requests work without it. Turn on NotchPoint in the list System Settings opens."
+            "value" : "Works without it"
           }
         }
       }

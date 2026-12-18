@@ -31,6 +31,7 @@ enum AntigravityBridge {
         "run_command", "send_command_input",
         "write_file", "write_to_file", "edit_file", "replace_file_content", "multi_replace_file_content",
         "delete_file", "delete_directory",
+        "ask_question",
     ]
 
     /// Onay için en uzun bekleme (sn). Bu sürede cevap gelmezse betik kararı Antigravity'ye bırakır ("ask").
@@ -65,9 +66,14 @@ enum AntigravityBridge {
         try? FileManager.default.removeItem(at: scriptURL)
     }
 
-    /// Kuruluysa betiği yeniden yazar (NotchPoint'in yeri ya da betik değişmiş olabilir).
-    static func refreshScriptIfInstalled() {
-        if isInstalled { try? writeScript() }
+    /// Kuruluysa betiği ve kendi kaydımızı tazeler (NotchPoint'in yeri ya da dinlediği araçlar değişmiş olabilir).
+    static func refreshIfInstalled() {
+        guard var hooks = try? readHooks(), let current = hooks[hookKey] as? [String: Any] else { return }
+        try? writeScript()
+        if !NSDictionary(dictionary: current).isEqual(to: entry) {
+            hooks[hookKey] = entry
+            try? write(hooks)
+        }
     }
 
     // MARK: - hooks.json
@@ -77,6 +83,11 @@ enum AntigravityBridge {
             "PreToolUse": [[
                 "matcher": "^(" + gatedTools.joined(separator: "|") + ")$",
                 "hooks": [["type": "command", "command": command(event: "PreToolUse"), "timeout": approvalTimeout + 10]],
+            ]],
+            // İş bitince haber: sorusu Gemini'de cevaplandıysa karttan kalksın.
+            "PostToolUse": [[
+                "matcher": "^(" + gatedTools.joined(separator: "|") + ")$",
+                "hooks": [["type": "command", "command": command(event: "PostToolUse"), "timeout": 10]],
             ]],
             "Stop": [["type": "command", "command": command(event: "Stop"), "timeout": 10]],
         ]

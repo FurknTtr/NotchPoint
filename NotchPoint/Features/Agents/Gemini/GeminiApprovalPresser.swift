@@ -6,32 +6,6 @@
 import AppKit
 import ApplicationServices
 
-/// macOS Erişilebilirlik izni (yeni macOS'ta adı "Aygıt Denetimi ve Veri Erişimi"). Gemini'nin kendi onay
-/// sorusuna çentikten cevap vermek için gerekiyor: Antigravity hook'ları korumalı alan / workspace dışı onayı
-/// devralamıyor (ölçüldü).
-@Observable
-final class AccessibilityAccess {
-    static let shared = AccessibilityAccess()
-
-    private(set) var isTrusted = AXIsProcessTrusted()
-
-    private init() {}
-
-    func refresh() {
-        isTrusted = AXIsProcessTrusted()
-    }
-
-    /// NotchPoint'i sistem listesine ekletir (sistemin kendi sorusu) ve ilgili ayar sayfasını açar.
-    func request() {
-        let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
-        isTrusted = AXIsProcessTrustedWithOptions(options)
-        guard !isTrusted,
-              let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
-        else { return }
-        NSWorkspace.shared.open(url)
-    }
-}
-
 /// Gemini penceresindeki onay sorusunu bulup cevaplar. Ölçülen yapı (Gemini 1.156): soru bir `AXRadioGroup`;
 /// seçenekler `AXRadioButton` ("1 Yes, allow this time" … "4 No"), aynı grupta "Submit ↵" düğmesi; sorunun
 /// hedefi (dosya yolu / komut) grubun üstündeki kapta yazı olarak duruyor. Soru sadece o sohbet ekrandayken
@@ -122,7 +96,7 @@ enum GeminiApprovalPresser {
     }
 
     /// "4 No" → "No".
-    nonisolated private static func optionText(_ title: String) -> String {
+    nonisolated static func optionText(_ title: String) -> String {
         String(title.drop { $0.isNumber || $0 == " " })
     }
 

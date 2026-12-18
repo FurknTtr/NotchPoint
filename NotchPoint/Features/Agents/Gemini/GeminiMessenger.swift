@@ -4,7 +4,7 @@
 //
 
 import ApplicationServices
-import os
+import Foundation
 
 /// Çentikten bir Gemini (Antigravity) sohbetine mesaj gönderir: sohbeti kimliğiyle açar, mesaj kutusuna
 /// klavye olaylarıyla yazar, "Send message" düğmesine basar. Gemini öne gelmez (ölçüldü: arka plandayken de
@@ -23,9 +23,8 @@ enum GeminiMessenger {
         try? await Task.sleep(for: .milliseconds(150))
         AppAX.type(text, pid: pid)
 
-        // Yazı eksiksiz girmediyse göndermeyiz (yarım mesaj gitmesin). Uzun bir mesaj kutuda kalıp "taslak"
-        // oldu; tahmin: Gemini uzun yazıyı sabit 300 ms beklemeden geç işliyor (günlükle doğrulanacak).
-        // Yazı tutana ya da 600 ms boyunca değişmeyene kadar beklenir.
+        // Yazı eksiksiz girmediyse göndermeyiz (yarım mesaj gitmesin). Sabit 300 ms beklerken uzun bir mesaj
+        // kutuda kalıp "taslak" olmuştu. Yazı tutana ya da 600 ms boyunca değişmeyene kadar beklenir.
         let wanted = AppAX.normalized(text)
         var current = ""
         var unchangedFor = 0
@@ -43,10 +42,6 @@ enum GeminiMessenger {
                   AppAX.role($0) == "AXButton" && AppAX.string($0, "AXTitle") == "Send message"
               })
         else {
-            // GEÇİCİ GÜNLÜK: neden tutmadığını ölçmek için (sebep bulununca silinecek).
-            Logger(subsystem: "com.furkn.NotchPoint", category: "GeminiMessenger").notice(
-                "send failed: wanted=\(wanted.count, privacy: .public) got=\(current.count, privacy: .public) diff=\(String(current.suffix(60)), privacy: .public) | \(String(wanted.suffix(60)), privacy: .public)"
-            )
             // Kutu baştan boştu; içindeki yazı bizim yarım bıraktığımız: taslak olarak kalmasın.
             AppAX.focus(input)
             AppAX.clearFocusedText(pid: pid)

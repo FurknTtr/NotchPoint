@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// Claude'un seçenekli sorusu (`AskUserQuestion`).
+/// Ajanın seçenekli sorusu: Claude `AskUserQuestion`, Gemini `ask_question`.
 struct AgentQuestion {
     struct Option {
         let label: String
@@ -16,13 +16,20 @@ struct AgentQuestion {
     let options: [Option]
     let allowsMultiple: Bool
 
-    init?(_ raw: [String: Any]) {
+    init?(claude raw: [String: Any]) {
         guard let text = raw["question"] as? String else { return nil }
         self.text = text
         options = (raw["options"] as? [[String: Any]] ?? []).compactMap { option in
             (option["label"] as? String).map { Option(label: $0, detail: option["description"] as? String) }
         }
         allowsMultiple = raw["multiSelect"] as? Bool ?? false
+    }
+
+    init?(gemini raw: [String: Any]) {
+        guard let text = raw["question"] as? String else { return nil }
+        self.text = text
+        options = (raw["options"] as? [String] ?? []).map { Option(label: $0, detail: nil) }
+        allowsMultiple = raw["is_multi_select"] as? Bool ?? false
     }
 }
 
@@ -32,6 +39,9 @@ struct AgentQuestion {
 struct AgentQuestionView: View {
     let threadID: AgentThread.ID
     let step: AgentStep
+    let agent: CodingAgent
+    /// Kapalıysa (Gemini'de Erişilebilirlik izni yok) soru sadece gösterilir.
+    let canAnswer: Bool
 
     private var inbox: AgentInbox { .shared }
     private var page: Int { step.page }
@@ -42,12 +52,12 @@ struct AgentQuestionView: View {
 
     private var typed: Binding<String> {
         Binding(get: { step.typed[page] ?? "" }, set: {
-            inbox.typeClaudeAnswer(thread: threadID, step: step.id, question: page, text: $0)
+            inbox.typeAnswer(thread: threadID, step: step.id, question: page, text: $0)
         })
     }
 
     private func show(_ page: Int) {
-        inbox.showClaudeQuestion(thread: threadID, step: step.id, page: page)
+        inbox.showQuestion(thread: threadID, step: step.id, page: page)
     }
 
     /// Sıradaki soru; son sayfada hepsi cevaplıysa gönderir, değilse cevapsız kalan ilk soruya döner.
@@ -55,16 +65,16 @@ struct AgentQuestionView: View {
         if !isLastPage {
             show(page + 1)
         } else if isComplete {
-            inbox.sendClaudeAnswers(thread: threadID, step: step.id)
+            inbox.sendAnswers(thread: threadID, step: step.id)
         } else if let missing = step.questions.indices.first(where: { step.answer(to: $0).isEmpty }) {
             show(missing)
         }
     }
 
     private func pick(_ option: Int) {
-        inbox.pickClaudeOption(thread: threadID, step: step.id, question: page, option: option)
+        inbox.pickOption(thread: threadID, step: step.id, question: page, option: option)
         if sendsOnTap {
-            inbox.sendClaudeAnswers(thread: threadID, step: step.id)
+            inbox.sendAnswers(thread: threadID, step: step.id)
         } else if !question.allowsMultiple, !isLastPage {
             show(page + 1)
         }
@@ -79,14 +89,31 @@ struct AgentQuestionView: View {
                 .padding(.horizontal, 6)
                 .padding(.bottom, 4)
             ForEach(question.options.indices, id: \.self) { option in
-                OptionRow(mark: mark(option), option: question.options[option],
+                OptionRow(mark: mark(option), tint: agent.glowColor, option: question.options[option],
                           isPicked: step.picks[page]?.contains(option) ?? false) { pick(option) }
+                    .disabled(!canAnswer)
             }
-            OwnAnswerRow(mark: mark(question.options.count), text: typed, showsSend: sendsOnTap, onSend: advance)
-                // Sayfa değişince yazı alanı yenilensin (geri alma geçmişi ve yükseklik öbür soruya taşınmasın).
-                .id(page)
+            if canAnswer {
+                OwnAnswerRow(mark: mark(question.options.count), tint: agent.glowColor, text: typed,
+                             showsSend: sendsOnTap, onSend: advance)
+                    // Sayfa değişince yazı alanı yenilensin (geri alma geçmişi ve yükseklik öbür soruya taşınmasın).
+                    .id(page)
+            }
             if !sendsOnTap { footer }
+            if let problem = step.problem {
+                Text(problem)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.orange)
+                    .padding(.horizontal, 6)
+            } else if !canAnswer {
+                Text(loc("Cevabını Gemini'de ver. Buradan cevaplamak için Ayarlar › AI'dan NotchPoint'e izin verebilirsin."))
+                    .font(.system(size: 10))
+                    .foregroundStyle(.white.opacity(0.5))
+                    .padding(.horizontal, 6)
+            }
         }
+        .disabled(step.isAnswering)
+        .opacity(step.isAnswering ? 0.6 : 1)
         .padding(8)
         .background(RoundedRectangle(cornerRadius: 12).fill(.white.opacity(0.08)))
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(0.12)))
@@ -106,10 +133,12 @@ struct AgentQuestionView: View {
                     .padding(.leading, 6)
             }
             Spacer(minLength: 8)
-            Button(isLastPage ? loc("Gönder") : loc("İleri"), action: advance)
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-                .disabled(step.answer(to: page).isEmpty)
+            if canAnswer {
+                Button(isLastPage ? loc("Gönder") : loc("İleri"), action: advance)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                    .disabled(step.answer(to: page).isEmpty)
+            }
         }
         .font(.system(size: 11))
         .foregroundStyle(.white.opacity(0.65))
@@ -150,9 +179,10 @@ private struct RowMark: View {
     }
 
     let kind: Kind
+    let tint: Color
     let isPicked: Bool
 
-    private var fill: Color { isPicked ? CodingAgent.claudeCode.glowColor : .white.opacity(0.1) }
+    private var fill: Color { isPicked ? tint : .white.opacity(0.1) }
 
     var body: some View {
         switch kind {
@@ -181,6 +211,7 @@ private struct RowMark: View {
 
 private struct OptionRow: View {
     let mark: RowMark.Kind
+    let tint: Color
     let option: AgentQuestion.Option
     let isPicked: Bool
     let action: () -> Void
@@ -189,7 +220,7 @@ private struct OptionRow: View {
     var body: some View {
         Button(action: action) {
             HStack(alignment: .top, spacing: 9) {
-                RowMark(kind: mark, isPicked: isPicked)
+                RowMark(kind: mark, tint: tint, isPicked: isPicked)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(verbatim: option.label)
                         .font(.system(size: 12))
@@ -217,6 +248,7 @@ private struct OptionRow: View {
 /// Son satır: kendi cevabın. Diğer satırlarla aynı düzen, ⏎ gönderir.
 private struct OwnAnswerRow: View {
     let mark: RowMark.Kind
+    let tint: Color
     @Binding var text: String
     let showsSend: Bool
     let onSend: () -> Void
@@ -227,7 +259,7 @@ private struct OwnAnswerRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 9) {
-            RowMark(kind: mark, isPicked: hasText)
+            RowMark(kind: mark, tint: tint, isPicked: hasText)
             ReplyTextView(text: $text, height: $textHeight, focusOnAppear: false) {
                 if hasText { onSend() }
             }

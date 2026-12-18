@@ -6,8 +6,8 @@
 import AppKit
 import ApplicationServices
 
-/// Çentikten Claude uygulamasındaki bir oturuma mesaj gönderir (Erişilebilirlik izni gerekir): oturumu kendi
-/// adresiyle açar, mesaj kutusuna klavye olaylarıyla yazar, ⏎ ile gönderir. Ölçülenler: açık oturumun kimliği web
+/// Çentikten Claude uygulamasındaki bir oturuma mesaj gönderir (Erişilebilirlik izni gerekir): oturum ekranda
+/// değilse kenar çubuğundan (olmazsa kendi adresiyle) açar, mesaj kutusuna klavye olaylarıyla yazar, ⏎ ile gönderir. Ölçülenler: açık oturumun kimliği web
 /// görünümünün adresinde (`…/local_…`), oturumda tek `AXTextArea` mesaj kutusu, yazı Claude arka plandayken de giriyor.
 enum ClaudeMessenger {
     static let bundleID = "com.anthropic.claudefordesktop"
@@ -19,18 +19,71 @@ enum ClaudeMessenger {
         return link?.url
     }
 
-    static func send(_ text: String, toSession session: String, pid: pid_t) async -> SendOutcome {
+    static func send(_ text: String, toSession session: String, transcript: String?, pid: pid_t) async -> SendOutcome {
         guard AXIsProcessTrusted() else { return .notTrusted }
         var input = await findInput(session: session, pid: pid, attempts: 4)
+        if input == nil, let transcript, let title = await ClaudeTranscript.title(path: transcript),
+           await openFromSidebar(session: session, title: title, pid: pid) {
+            input = await findInput(session: session, pid: pid, attempts: 8)
+        }
         if input == nil, let url = link(session: session) {
-            // Oturum ekranda değil: Claude'u öne getirmeden aç.
+            // Claude adresi alınca kendini öne alıyor (`activates` fark etmiyor, ölçüldü); önceki uygulamaya dönülür.
+            let previous = NSWorkspace.shared.frontmostApplication
             let configuration = NSWorkspace.OpenConfiguration()
             configuration.activates = false
             _ = try? await NSWorkspace.shared.open(url, configuration: configuration)
+            if let previous, previous.processIdentifier != pid { await giveFocusBack(to: previous, from: pid) }
             input = await findInput(session: session, pid: pid, attempts: 20)
         }
         guard let input else { return .conversationNotFound }
         return await write(text, into: input, pid: pid)
+    }
+
+    /// Claude öne geçince (en çok 1 sn beklenir) önceki uygulamayı geri getirir.
+    private static func giveFocusBack(to previous: NSRunningApplication, from pid: pid_t) async {
+        for _ in 0..<20 {
+            try? await Task.sleep(for: .milliseconds(50))
+            guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { continue }
+            // Claude kendini art arda birkaç kez öne alıyor (ölçüldü: ~40 ms içinde üç kez).
+            try? await Task.sleep(for: .milliseconds(100))
+            AXUIElementSetAttributeValue(AppAX.application(previous.processIdentifier), "AXFrontmost" as CFString, kCFBooleanTrue)
+            previous.activate()
+            return
+        }
+    }
+
+    /// Oturumu kenar çubuğundaki satırına basarak açar; Claude öne gelmez. Satırda oturumun kimliği yok, sadece
+    /// başlığı (ardından "Çalışıyor" gibi durumu) var: başlığı tutanlar denenir, doğrusu açılan adresten anlaşılır.
+    @concurrent
+    nonisolated private static func openFromSidebar(session: String, title: String, pid: pid_t) async -> Bool {
+        let app = AppAX.application(pid)
+        let title = AppAX.normalized(title)
+        var rows: [(name: String, element: AXUIElement)] = []
+        var budget = 12_000
+        for window in AppAX.windows(app) {
+            AppAX.visit(window, budget: &budget) { element in
+                guard AppAX.role(element) == "AXLink",
+                      (AppAX.attribute(element, "AXDOMClassList") as? [String])?.contains("sb-row-main") == true else { return false }
+                let name = AppAX.normalized(AppAX.string(element, "AXTitle") ?? "")
+                if name == title || name.hasPrefix(title + " ") { rows.append((name, element)) }
+                return false
+            }
+        }
+        // En kısası başlığın kendisine en yakın olan (çatallanan oturum aynı başlıkla başlıyor).
+        for row in rows.sorted(by: { $0.name.count < $1.name.count }).prefix(3) {
+            AppAX.press(row.element)
+            for _ in 0..<10 {
+                try? await Task.sleep(for: .milliseconds(150))
+                if isOpen(session, in: app) { return true }
+            }
+        }
+        return false
+    }
+
+    nonisolated private static func isOpen(_ session: String, in app: AXUIElement) -> Bool {
+        AppAX.first(in: app, budget: 200) {
+            AppAX.role($0) == "AXWebArea" && AppAX.url($0)?.pathComponents.contains(session) == true
+        } != nil
     }
 
     /// Oturumun açık olduğu pencerenin mesaj kutusu. Claude pencere içeriğini ancak istenince dışarı açıyor
