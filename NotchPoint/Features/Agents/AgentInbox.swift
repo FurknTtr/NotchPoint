@@ -31,7 +31,7 @@ struct AgentNotice: Identifiable {
     let id = UUID()
     let agent: CodingAgent
     let title: String
-    /// Ajanın son cevabının başı.
+    /// Ajanın son cevabı (bitiş bildiriminde; kartta kısaltılır, tıklayınca tamamı).
     var excerpt: String? = nil
     /// Gemini'de onay bekleyen komut. Doluysa kart "bekliyor" görünümündedir.
     var command: String? = nil
@@ -39,8 +39,11 @@ struct AgentNotice: Identifiable {
     let date: Date = .now
     /// Çentikten Gemini'ye cevap verilirken.
     var isAnswering = false
-    /// Gemini'deki soruya basılamadıysa sebebi.
+    /// Gemini'deki soruya basılamadıysa / mesaj gönderilemediyse sebebi.
     var problem: String?
+    /// "Yanıtla" açık mı ve yazılan mesaj (panel kapanıp açılınca kaybolmasın diye burada).
+    var isReplying = false
+    var replyDraft = ""
 }
 
 /// Ajanlardan gelen onay istekleri ve bildirimler. Köprü betikleri yerel soketten bağlanır.
@@ -55,12 +58,25 @@ final class AgentInbox {
 
     @ObservationIgnored var onAttention: ((AgentAttention) -> Void)?
     @ObservationIgnored private var server: AgentSocketServer?
+    /// Gemini penceresinde aynı anda tek iş: iki oturuma art arda yanıt/onay verilirse biri öbürünün sohbet
+    /// değiştirmesine ya da yazısına karışmasın diye sırayla çalışır.
+    @ObservationIgnored private var geminiQueue: Task<Void, Never>?
+
+    private func enqueueGemini(_ operation: @escaping @MainActor () async -> Void) {
+        let previous = geminiQueue
+        geminiQueue = Task {
+            await previous?.value
+            await operation()
+        }
+    }
 
     private static let maxNotices = 5
 
     private init() {}
 
     func start() {
+        // Kartlardaki uygulama simgeleri için (LaunchServices, birkaç ms).
+        AgentDetector.shared.refresh()
         AntigravityBridge.refreshScriptIfInstalled()
         refreshConnection()
         let server = AgentSocketServer { [weak self] request in self?.handle(request) }
@@ -104,6 +120,50 @@ final class AgentInbox {
         onAttention?(.notice(agent))
     }
 
+    // MARK: - Yanıtla
+
+    func setReplying(_ id: AgentNotice.ID, _ replying: Bool) {
+        guard let index = notices.firstIndex(where: { $0.id == id }) else { return }
+        notices[index].isReplying = replying
+        notices[index].problem = nil
+    }
+
+    func setReplyDraft(_ id: AgentNotice.ID, _ text: String) {
+        guard let index = notices.firstIndex(where: { $0.id == id }) else { return }
+        notices[index].replyDraft = text
+    }
+
+    /// Yazılan mesajı o bildirimin Gemini sohbetine gönderir; giderse bildirim kalkar (ajan yeniden çalışır).
+    func sendReply(_ id: AgentNotice.ID) {
+        guard let index = notices.firstIndex(where: { $0.id == id }),
+              let conversation = notices[index].conversationID else { return }
+        let text = notices[index].replyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        guard let pid = GeminiAX.pid() else {
+            notices[index].problem = loc("Gemini açık değil.")
+            return
+        }
+        notices[index].isAnswering = true
+        notices[index].problem = nil
+        enqueueGemini { [self] in
+            let outcome = await GeminiMessenger.send(text, to: conversation, pid: pid)
+            guard let index = notices.firstIndex(where: { $0.id == id }) else { return }
+            notices[index].isAnswering = false
+            switch outcome {
+            case .sent:
+                notices.remove(at: index)
+            case .conversationNotFound:
+                notices[index].problem = loc("Bu sohbet Gemini'de bulunamadı.")
+            case .draftInBox:
+                notices[index].problem = loc("Gemini'nin mesaj kutusunda yazılmış bir taslak var; üzerine yazmadım.")
+            case .failed:
+                notices[index].problem = loc("Mesaj gönderilemedi, Gemini'den gönder.")
+            case .notTrusted:
+                AccessibilityAccess.shared.refresh()
+            }
+        }
+    }
+
     func dismissNotice(_ id: AgentNotice.ID) {
         notices.removeAll { $0.id == id }
     }
@@ -111,14 +171,17 @@ final class AgentInbox {
     /// Gemini'nin kendi onay sorusundaki seçeneğe basar (Erişilebilirlik izniyle). Bulunursa bildirim kalkar.
     func answerGemini(_ id: AgentNotice.ID, answer: GeminiApprovalPresser.Answer) {
         guard let index = notices.firstIndex(where: { $0.id == id }), let target = notices[index].command else { return }
-        guard let pid = GeminiApprovalPresser.geminiPID() else {
+        guard let pid = GeminiAX.pid() else {
             notices[index].problem = loc("Gemini açık değil.")
             return
         }
         notices[index].isAnswering = true
         notices[index].problem = nil
-        Task {
-            let outcome = await GeminiApprovalPresser.answer(pid: pid, target: target, answer: answer)
+        let conversation = notices[index].conversationID
+        enqueueGemini { [self] in
+            let outcome = await GeminiApprovalPresser.answer(
+                pid: pid, conversationID: conversation, target: target, answer: answer
+            )
             guard let index = notices.firstIndex(where: { $0.id == id }) else { return }
             notices[index].isAnswering = false
             switch outcome {
@@ -245,7 +308,12 @@ final class AgentInbox {
         let transcript = event["transcriptPath"] as? String
         Task {
             let excerpt = await Self.lastResponse(transcriptPath: transcript)
-            addNotice(AgentNotice(agent: .antigravity, title: title, excerpt: excerpt))
+            addNotice(AgentNotice(
+                agent: .antigravity,
+                title: title,
+                excerpt: excerpt,
+                conversationID: event["conversationId"] as? String
+            ))
         }
     }
 
@@ -275,7 +343,7 @@ final class AgentInbox {
                   step["type"] as? String == "PLANNER_RESPONSE",
                   let content = step["content"] as? String else { continue }
             let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmed.isEmpty { return String(trimmed.prefix(300)) }
+            if !trimmed.isEmpty { return String(trimmed.prefix(20_000)) }
         }
         return nil
     }

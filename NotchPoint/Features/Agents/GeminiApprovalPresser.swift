@@ -35,7 +35,7 @@ final class AccessibilityAccess {
 /// Gemini penceresindeki onay sorusunu bulup cevaplar. Ölçülen yapı (Gemini 1.156): soru bir `AXRadioGroup`;
 /// seçenekler `AXRadioButton` ("1 Yes, allow this time" … "4 No"), aynı grupta "Submit ↵" düğmesi; sorunun
 /// hedefi (dosya yolu / komut) grubun üstündeki kapta yazı olarak duruyor. Soru sadece o sohbet ekrandayken
-/// görünür; değilse kenar çubuğundaki "Needs Input" sohbetleri sırayla açılıp aranır.
+/// görünür; değilse önce o sohbet (kimliğiyle), olmazsa "Needs Input" sohbetleri sırayla açılıp aranır.
 enum GeminiApprovalPresser {
     enum Outcome: Sendable {
         case pressed
@@ -53,24 +53,25 @@ enum GeminiApprovalPresser {
         case once, conversation, always, deny
     }
 
-    static let bundleID = "com.google.GeminiMacOS"
-
-    static func geminiPID() -> pid_t? {
-        NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first?.processIdentifier
-    }
-
     /// `target`: hook'tan gelen dosya yolu ya da komut; yalnız hedefi bununla tutan soru cevaplanır.
     @concurrent
-    nonisolated static func answer(pid: pid_t, target: String, answer: Answer) async -> Outcome {
+    nonisolated static func answer(pid: pid_t, conversationID: String?, target: String, answer: Answer) async -> Outcome {
         guard AXIsProcessTrusted() else { return .notTrusted }
-        let app = AXUIElementCreateApplication(pid)
-        AXUIElementSetMessagingTimeout(app, 1)
+        let app = GeminiAX.application(pid)
 
         if let prompt = findPrompt(in: app, target: target) {
             return await press(prompt, answer: answer, app: app, target: target)
         }
+        if let conversationID, await GeminiAX.openConversation(conversationID, in: app) {
+            for _ in 0..<8 {
+                if let prompt = findPrompt(in: app, target: target) {
+                    return await press(prompt, answer: answer, app: app, target: target)
+                }
+                try? await Task.sleep(for: .milliseconds(250))
+            }
+        }
         for link in needsInputLinks(in: app) {
-            AXUIElementPerformAction(link, kAXPressAction as CFString)
+            GeminiAX.press(link)
             for _ in 0..<8 {
                 try? await Task.sleep(for: .milliseconds(250))
                 if let prompt = findPrompt(in: app, target: target) {
@@ -92,12 +93,12 @@ enum GeminiApprovalPresser {
     nonisolated private static func press(_ prompt: Prompt, answer: Answer, app: AXUIElement, target: String) async -> Outcome {
         if answer == .deny {
             guard let skip = prompt.skip else { return .failed }
-            AXUIElementPerformAction(skip, kAXPressAction as CFString)
+            GeminiAX.press(skip)
             return await waitUntilGone(app: app, target: target)
         }
         // Sıraya değil yazıya göre: tam bir seçenek tutmazsa hiçbir şeye basılmaz.
         let matches = prompt.radios.filter { radio in
-            let text = optionText(string(radio, "AXTitle") ?? "").lowercased()
+            let text = optionText(GeminiAX.string(radio, "AXTitle") ?? "").lowercased()
             switch answer {
             case .once: return text.contains("allow this time")
             case .conversation: return text.contains("always allow") && text.contains("in this conversation")
@@ -106,9 +107,9 @@ enum GeminiApprovalPresser {
             }
         }
         guard matches.count == 1, let choice = matches.first else { return .failed }
-        AXUIElementPerformAction(choice, kAXPressAction as CFString)
+        GeminiAX.press(choice)
         try? await Task.sleep(for: .milliseconds(150))
-        AXUIElementPerformAction(prompt.submit, kAXPressAction as CFString)
+        GeminiAX.press(prompt.submit)
         return await waitUntilGone(app: app, target: target)
     }
 
@@ -128,29 +129,29 @@ enum GeminiApprovalPresser {
     // MARK: - Arama
 
     nonisolated private static func findPrompt(in app: AXUIElement, target: String) -> Prompt? {
-        let wanted = normalized(target)
+        let wanted = GeminiAX.normalized(target)
         guard !wanted.isEmpty else { return nil }
         var found: Prompt?
         var budget = 8000
-        for window in elements(app, "AXWindows") {
-            visit(window, depth: 0, budget: &budget) { element in
-                guard string(element, "AXRole") == "AXRadioGroup",
-                      let container = attribute(element, "AXParent").map({ $0 as! AXUIElement }),
-                      texts(in: container).contains(where: { normalized($0).contains(wanted) })
+        for window in GeminiAX.windows(app) {
+            GeminiAX.visit(window, budget: &budget) { element in
+                guard GeminiAX.role(element) == "AXRadioGroup",
+                      let container = GeminiAX.parent(element),
+                      texts(in: container).contains(where: { GeminiAX.normalized($0).contains(wanted) })
                 else { return false }
-                let children = elements(element, "AXChildren")
+                let children = GeminiAX.elements(element, "AXChildren")
                 guard let submit = children.first(where: {
-                    string($0, "AXRole") == "AXButton" && (string($0, "AXTitle") ?? "").hasPrefix("Submit")
+                    GeminiAX.role($0) == "AXButton" && (GeminiAX.string($0, "AXTitle") ?? "").hasPrefix("Submit")
                 }) else { return false }
                 var radios: [AXUIElement] = []
                 var inner = 200
-                visit(element, depth: 0, budget: &inner) { node in
-                    if string(node, "AXRole") == "AXRadioButton" { radios.append(node) }
+                GeminiAX.visit(element, budget: &inner) { node in
+                    if GeminiAX.role(node) == "AXRadioButton" { radios.append(node) }
                     return false
                 }
                 guard !radios.isEmpty else { return false }
                 let skip = children.first {
-                    string($0, "AXRole") == "AXButton" && string($0, "AXTitle") == "Skip"
+                    GeminiAX.role($0) == "AXButton" && GeminiAX.string($0, "AXTitle") == "Skip"
                 }
                 found = Prompt(radios: radios, submit: submit, skip: skip)
                 return true
@@ -165,12 +166,12 @@ enum GeminiApprovalPresser {
         var links: [AXUIElement] = []
         var collecting = false
         var budget = 3000
-        for window in elements(app, "AXWindows") {
-            visit(window, depth: 0, budget: &budget) { element in
-                switch string(element, "AXRole") {
+        for window in GeminiAX.windows(app) {
+            GeminiAX.visit(window, budget: &budget) { element in
+                switch GeminiAX.role(element) {
                 case "AXHeading":
                     if collecting { return true }
-                    collecting = string(element, "AXTitle") == "Needs Input"
+                    collecting = GeminiAX.string(element, "AXTitle") == "Needs Input"
                 case "AXLink" where collecting:
                     links.append(element)
                 default:
@@ -185,44 +186,12 @@ enum GeminiApprovalPresser {
     nonisolated private static func texts(in element: AXUIElement) -> [String] {
         var result: [String] = []
         var budget = 300
-        visit(element, depth: 0, budget: &budget) { node in
+        GeminiAX.visit(element, budget: &budget) { node in
             for key in ["AXValue", "AXTitle"] {
-                if let text = string(node, key), !text.isEmpty { result.append(text) }
+                if let text = GeminiAX.string(node, key), !text.isEmpty { result.append(text) }
             }
             return false
         }
         return result
-    }
-
-    nonisolated private static func normalized(_ text: String) -> String {
-        text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-    }
-
-    // MARK: - AX yardımcıları
-
-    /// Derinlemesine gezer; `body` `true` dönerse gezme biter.
-    @discardableResult
-    nonisolated private static func visit(_ element: AXUIElement, depth: Int, budget: inout Int,
-                                          _ body: (AXUIElement) -> Bool) -> Bool {
-        guard depth < 60, budget > 0 else { return false }
-        budget -= 1
-        if body(element) { return true }
-        for child in elements(element, "AXChildren") {
-            if visit(child, depth: depth + 1, budget: &budget, body) { return true }
-        }
-        return false
-    }
-
-    nonisolated private static func attribute(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
-        var value: CFTypeRef?
-        return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
-    }
-
-    nonisolated private static func string(_ element: AXUIElement, _ name: String) -> String? {
-        attribute(element, name) as? String
-    }
-
-    nonisolated private static func elements(_ element: AXUIElement, _ name: String) -> [AXUIElement] {
-        attribute(element, name) as? [AXUIElement] ?? []
     }
 }

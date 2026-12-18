@@ -526,6 +526,16 @@
         }
       }
     },
+    "Bu sohbet Gemini'de bulunamadı." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't find this conversation in Gemini."
+          }
+        }
+      }
+    },
     "Bu sohbette hep izin ver" : {
       "localizations" : {
         "en" : {
@@ -945,6 +955,26 @@
         }
       }
     },
+    "Gemini'nin mesaj kutusunda yazılmış bir taslak var; üzerine yazmadım." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemini's message box already has a draft; I didn't overwrite it."
+          }
+        }
+      }
+    },
+    "Gemini'ye yaz…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write to Gemini…"
+          }
+        }
+      }
+    },
     "Genel" : {
       "localizations" : {
         "en" : {
@@ -991,6 +1021,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clear history"
+          }
+        }
+      }
+    },
+    "Gönder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send"
           }
         }
       }
@@ -1431,6 +1471,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Play playlist"
+          }
+        }
+      }
+    },
+    "Mesaj gönderilemedi, Gemini'den gönder." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't send the message; send it from Gemini."
           }
         }
       }
@@ -1943,6 +1993,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Coming soon"
+          }
+        }
+      }
+    },
+    "Yanıtla" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reply"
           }
         }
       }
