@@ -57,7 +57,7 @@ enum GeminiApprovalPresser {
     @concurrent
     nonisolated static func answer(pid: pid_t, conversationID: String?, target: String, answer: Answer) async -> Outcome {
         guard AXIsProcessTrusted() else { return .notTrusted }
-        let app = GeminiAX.application(pid)
+        let app = AppAX.application(pid)
 
         if let prompt = findPrompt(in: app, target: target) {
             return await press(prompt, answer: answer, app: app, target: target)
@@ -71,7 +71,7 @@ enum GeminiApprovalPresser {
             }
         }
         for link in needsInputLinks(in: app) {
-            GeminiAX.press(link)
+            AppAX.press(link)
             for _ in 0..<8 {
                 try? await Task.sleep(for: .milliseconds(250))
                 if let prompt = findPrompt(in: app, target: target) {
@@ -93,12 +93,12 @@ enum GeminiApprovalPresser {
     nonisolated private static func press(_ prompt: Prompt, answer: Answer, app: AXUIElement, target: String) async -> Outcome {
         if answer == .deny {
             guard let skip = prompt.skip else { return .failed }
-            GeminiAX.press(skip)
+            AppAX.press(skip)
             return await waitUntilGone(app: app, target: target)
         }
         // Sıraya değil yazıya göre: tam bir seçenek tutmazsa hiçbir şeye basılmaz.
         let matches = prompt.radios.filter { radio in
-            let text = optionText(GeminiAX.string(radio, "AXTitle") ?? "").lowercased()
+            let text = optionText(AppAX.string(radio, "AXTitle") ?? "").lowercased()
             switch answer {
             case .once: return text.contains("allow this time")
             case .conversation: return text.contains("always allow") && text.contains("in this conversation")
@@ -107,9 +107,9 @@ enum GeminiApprovalPresser {
             }
         }
         guard matches.count == 1, let choice = matches.first else { return .failed }
-        GeminiAX.press(choice)
+        AppAX.press(choice)
         try? await Task.sleep(for: .milliseconds(150))
-        GeminiAX.press(prompt.submit)
+        AppAX.press(prompt.submit)
         return await waitUntilGone(app: app, target: target)
     }
 
@@ -129,29 +129,29 @@ enum GeminiApprovalPresser {
     // MARK: - Arama
 
     nonisolated private static func findPrompt(in app: AXUIElement, target: String) -> Prompt? {
-        let wanted = GeminiAX.normalized(target)
+        let wanted = AppAX.normalized(target)
         guard !wanted.isEmpty else { return nil }
         var found: Prompt?
         var budget = 8000
-        for window in GeminiAX.windows(app) {
-            GeminiAX.visit(window, budget: &budget) { element in
-                guard GeminiAX.role(element) == "AXRadioGroup",
-                      let container = GeminiAX.parent(element),
-                      texts(in: container).contains(where: { GeminiAX.normalized($0).contains(wanted) })
+        for window in AppAX.windows(app) {
+            AppAX.visit(window, budget: &budget) { element in
+                guard AppAX.role(element) == "AXRadioGroup",
+                      let container = AppAX.parent(element),
+                      texts(in: container).contains(where: { AppAX.normalized($0).contains(wanted) })
                 else { return false }
-                let children = GeminiAX.elements(element, "AXChildren")
+                let children = AppAX.elements(element, "AXChildren")
                 guard let submit = children.first(where: {
-                    GeminiAX.role($0) == "AXButton" && (GeminiAX.string($0, "AXTitle") ?? "").hasPrefix("Submit")
+                    AppAX.role($0) == "AXButton" && (AppAX.string($0, "AXTitle") ?? "").hasPrefix("Submit")
                 }) else { return false }
                 var radios: [AXUIElement] = []
                 var inner = 200
-                GeminiAX.visit(element, budget: &inner) { node in
-                    if GeminiAX.role(node) == "AXRadioButton" { radios.append(node) }
+                AppAX.visit(element, budget: &inner) { node in
+                    if AppAX.role(node) == "AXRadioButton" { radios.append(node) }
                     return false
                 }
                 guard !radios.isEmpty else { return false }
                 let skip = children.first {
-                    GeminiAX.role($0) == "AXButton" && GeminiAX.string($0, "AXTitle") == "Skip"
+                    AppAX.role($0) == "AXButton" && AppAX.string($0, "AXTitle") == "Skip"
                 }
                 found = Prompt(radios: radios, submit: submit, skip: skip)
                 return true
@@ -166,12 +166,12 @@ enum GeminiApprovalPresser {
         var links: [AXUIElement] = []
         var collecting = false
         var budget = 3000
-        for window in GeminiAX.windows(app) {
-            GeminiAX.visit(window, budget: &budget) { element in
-                switch GeminiAX.role(element) {
+        for window in AppAX.windows(app) {
+            AppAX.visit(window, budget: &budget) { element in
+                switch AppAX.role(element) {
                 case "AXHeading":
                     if collecting { return true }
-                    collecting = GeminiAX.string(element, "AXTitle") == "Needs Input"
+                    collecting = AppAX.string(element, "AXTitle") == "Needs Input"
                 case "AXLink" where collecting:
                     links.append(element)
                 default:
@@ -186,9 +186,9 @@ enum GeminiApprovalPresser {
     nonisolated private static func texts(in element: AXUIElement) -> [String] {
         var result: [String] = []
         var budget = 300
-        GeminiAX.visit(element, budget: &budget) { node in
+        AppAX.visit(element, budget: &budget) { node in
             for key in ["AXValue", "AXTitle"] {
-                if let text = GeminiAX.string(node, key), !text.isEmpty { result.append(text) }
+                if let text = AppAX.string(node, key), !text.isEmpty { result.append(text) }
             }
             return false
         }

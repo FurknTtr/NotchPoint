@@ -85,7 +85,7 @@ enum AntigravityBridge {
     /// NotchPoint silinmiş olsa bile Antigravity takılmasın: betik yoksa karar Antigravity'ye bırakılır.
     private static func command(event: String) -> String {
         let fallback = event == "PreToolUse" ? #"{"decision":"ask"}"# : "{}"
-        return "f=\(quoted(scriptURL.path)); if [ -f \"$f\" ]; then /bin/sh \"$f\" \(event); else printf '%s' '\(fallback)'; fi"
+        return "f=\(scriptURL.path.shellQuoted); if [ -f \"$f\" ]; then /bin/sh \"$f\" \(event); else printf '%s' '\(fallback)'; fi"
     }
 
     private static func readHooks() throws -> [String: Any]? {
@@ -112,17 +112,12 @@ enum AntigravityBridge {
         let script = """
         #!/bin/sh
         # NotchPoint ↔ Antigravity köprüsü. NotchPoint'te "Bağla" yazar, "Kes" siler.
-        out=$(curl -sf -H 'Expect:' --unix-socket \(quoted(AgentSocketServer.socketURL.path)) \\
+        out=$(curl -sf -H 'Expect:' --unix-socket \(AgentSocketServer.socketURL.path.shellQuoted) \\
             --max-time \(approvalTimeout) --data-binary @- "http://localhost/antigravity/$1" 2>/dev/null)
         if [ -n "$out" ]; then printf '%s' "$out"; exit 0; fi
         if [ "$1" = "PreToolUse" ]; then printf '%s' '{"decision":"ask"}'; else printf '%s' '{}'; fi
 
         """
         try script.write(to: scriptURL, atomically: true, encoding: .utf8)
-    }
-
-    /// Kabuk için tek tırnaklı metin (yolda boşluk var: "Application Support").
-    private static func quoted(_ text: String) -> String {
-        "'" + text.replacingOccurrences(of: "'", with: "'\\''") + "'"
     }
 }

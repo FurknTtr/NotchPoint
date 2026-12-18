@@ -15,7 +15,7 @@ final class CardScroller {
     }
 }
 
-/// Bir ajan sohbetinin kartı (sadece son tur): senin son mesajın, durum, Gemini'nin soracağı işler (İzin ver /
+/// Bir ajan sohbetinin kartı (sadece son tur): senin son mesajın, durum, onay bekleyen işler (İzin ver /
 /// Reddet), son cevap (kısa / tamamı) ve Yanıtla. Yeni cevap gelince eskisinin yerine geçer.
 struct ThreadCard: View {
     let thread: AgentThread
@@ -39,7 +39,7 @@ struct ThreadCard: View {
     private var trusted: Bool { AccessibilityAccess.shared.isTrusted }
 
     private var canReply: Bool {
-        thread.phase != .working && thread.agent == .antigravity && trusted
+        thread.phase != .working && thread.acceptsReplies && trusted
     }
 
     var body: some View {
@@ -52,7 +52,11 @@ struct ThreadCard: View {
                     UserMessageView(text: message, tint: thread.agent.glowColor, isExpanded: $isExpanded)
                 }
                 ForEach(thread.steps) { step in
-                    StepRow(threadID: thread.id, step: step, trusted: trusted)
+                    if step.questions.isEmpty {
+                        StepRow(thread: thread, step: step, trusted: trusted)
+                    } else {
+                        AgentQuestionView(threadID: thread.id, step: step)
+                    }
                 }
                 if thread.phase == .working, thread.steps.isEmpty {
                     HStack(spacing: 6) {
@@ -65,13 +69,17 @@ struct ThreadCard: View {
                 if let response = thread.response {
                     ResponseView(text: response, isExpanded: $isExpanded)
                 }
+                if thread.phase != .working, let question = thread.closingQuestion {
+                    ClosingQuestionView(question: question, isSending: thread.isSending,
+                                        onChoose: canReply ? { inbox.send($0, to: thread) } : nil) { inbox.open(thread) }
+                }
                 if canReply {
                     ReplyComposer(thread: thread)
                 }
             }
             Spacer(minLength: 0)
             HStack(spacing: 4) {
-                cornerButton("arrow.up.forward.app", help: loc("Gemini'de aç")) { inbox.openInGemini(thread.id) }
+                cornerButton("arrow.up.forward.app", help: openHelp) { inbox.open(thread) }
                 cornerButton("xmark", help: loc("Kapat")) { inbox.dismissThread(thread.id) }
             }
         }
@@ -85,8 +93,9 @@ struct ThreadCard: View {
         }
     }
 
-    private var canExpand: Bool {
-        ResponseView.isLong(thread.response) || UserMessageView.isLong(thread.userMessage)
+    private var openHelp: String {
+        if thread.agent == .antigravity { return loc("Gemini'de aç") }
+        return thread.hostSessionID != nil ? loc("Claude'da aç") : loc("Uygulamayı öne getir")
     }
 
     private func cornerButton(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {
@@ -119,6 +128,7 @@ struct ThreadCard: View {
     }
 
     private var title: String {
+        if thread.steps.contains(where: { !$0.questions.isEmpty }) { return loc("Cevap bekliyor") }
         if thread.isWaiting { return loc("Onay bekliyor") }
         switch thread.phase {
         case .working: return loc("Çalışıyor")
@@ -146,11 +156,6 @@ private struct UserMessageView: View {
     let tint: Color
     @Binding var isExpanded: Bool
 
-    static func isLong(_ text: String?) -> Bool {
-        guard let text else { return false }
-        return text.count > 90 || text.contains("\n")
-    }
-
     var body: some View {
         HStack {
             Spacer(minLength: 60)
@@ -172,15 +177,16 @@ private struct UserMessageView: View {
     }
 }
 
-/// Gemini'nin soracağı tek iş: başlık, komut/yol (tıklayınca tamamı), İzin ver / Reddet.
+/// Onay bekleyen tek iş: başlık, komut/yol (tıklayınca tamamı), İzin ver / Reddet. Claude'da karar doğrudan
+/// hook'a yazılır (izin gerekmez); Gemini'de kendi sorusuna basılır (Erişilebilirlik izni gerekir).
 private struct StepRow: View {
-    let threadID: AgentThread.ID
+    let thread: AgentThread
     let step: AgentStep
     let trusted: Bool
     @State private var isExpanded = false
 
     private func answer(_ answer: GeminiApprovalPresser.Answer) {
-        AgentInbox.shared.answerGemini(thread: threadID, step: step.id, answer: answer)
+        AgentInbox.shared.answerGemini(thread: thread.id, step: step.id, answer: answer)
     }
 
     var body: some View {
@@ -188,16 +194,28 @@ private struct StepRow: View {
             Text(step.title)
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(.orange.opacity(0.9))
-            Text(verbatim: step.target)
-                .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(.white.opacity(0.8))
-                .lineLimit(isExpanded ? nil : 2)
-                .truncationMode(.middle)
-                .fixedSize(horizontal: false, vertical: isExpanded)
-                .contentShape(Rectangle())
-                .onTapGesture { isExpanded.toggle() }
-                .help(isExpanded ? loc("Kısalt") : loc("Tamamını göster"))
-            if trusted {
+            if !step.isPlan {
+                Text(verbatim: step.target)
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(.white.opacity(0.8))
+                    .lineLimit(isExpanded ? nil : 2)
+                    .truncationMode(.middle)
+                    .fixedSize(horizontal: false, vertical: isExpanded)
+                    .contentShape(Rectangle())
+                    .onTapGesture { isExpanded.toggle() }
+                    .help(isExpanded ? loc("Kısalt") : loc("Tamamını göster"))
+            }
+            if thread.agent == .claudeCode {
+                if step.isPlan {
+                    Button(loc("Planı aç"), systemImage: "arrow.up.forward.app") { AgentInbox.shared.open(thread) }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                } else if step.request != nil {
+                    claudeButtons
+                } else {
+                    Text(loc("Cevabını Claude'da ver."))
+                }
+            } else if trusted {
                 buttons
             } else {
                 Text(loc("Onayı Gemini uygulamasında ver."))
@@ -208,6 +226,17 @@ private struct StepRow: View {
         .foregroundStyle(.white.opacity(0.5))
         .padding(8)
         .background(RoundedRectangle(cornerRadius: 8).fill(.orange.opacity(0.08)))
+    }
+
+    private var claudeButtons: some View {
+        HStack {
+            Spacer(minLength: 8)
+            Button(loc("Reddet")) { AgentInbox.shared.answerClaude(thread: thread.id, step: step.id, allow: false) }
+                .buttonStyle(.bordered)
+            Button(loc("İzin ver")) { AgentInbox.shared.answerClaude(thread: thread.id, step: step.id, allow: true) }
+                .buttonStyle(.borderedProminent)
+        }
+        .controlSize(.small)
     }
 
     private var buttons: some View {
@@ -300,18 +329,11 @@ private struct ResponseView: View {
     }
 }
 
-/// Yanıt kutusu: kartın altında hep duran tek çubuk (sohbet uygulamalarındaki mesaj satırı gibi): solda yazı,
-/// sağda ajanın renginde gönder düğmesi. Yazı uzadıkça çubuk büyür (en fazla 5 satır). ⏎ gönderir, ⇧⏎ alt satır
-/// (ReplyTextView). Taslak modelde tutulur (panel kapanıp açılınca kaybolmasın).
+/// Yanıt kutusu: kartın altında hep durur. Taslak modelde tutulur (panel kapanıp açılınca kaybolmasın).
 private struct ReplyComposer: View {
     let thread: AgentThread
-    @State private var textHeight: CGFloat = 15
 
     private var inbox: AgentInbox { .shared }
-
-    private var canSend: Bool {
-        !thread.isSending && !thread.replyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
 
     private var draft: Binding<String> {
         Binding(get: { thread.replyDraft }, set: { inbox.setReplyDraft(thread.id, $0) })
@@ -319,45 +341,10 @@ private struct ReplyComposer: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .bottom, spacing: 8) {
-                ReplyTextView(text: draft, height: $textHeight, focusOnAppear: false) {
-                    if canSend { inbox.sendReply(thread.id) }
-                }
-                .frame(height: textHeight)
-                .overlay(alignment: .topLeading) {
-                    if thread.replyDraft.isEmpty {
-                        Text(loc("Gemini'ye yaz…"))
-                            .font(.system(size: 12))
-                            .foregroundStyle(.white.opacity(0.35))
-                            .allowsHitTesting(false)
-                    }
-                }
-                .padding(.vertical, 6)
-                if thread.isSending {
-                    ProgressView()
-                        .controlSize(.small)
-                        .frame(width: 24, height: 24)
-                } else {
-                    Button {
-                        inbox.sendReply(thread.id)
-                    } label: {
-                        Image(systemName: "arrow.up")
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(.white.opacity(canSend ? 1 : 0.5))
-                            .frame(width: 24, height: 24)
-                            .background(Circle().fill(canSend ? thread.agent.glowColor : .white.opacity(0.12)))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!canSend)
-                    .help(loc("Gönder"))
-                }
+            ReplyBar(text: draft, placeholder: thread.agent == .claudeCode ? loc("Claude'a yaz…") : loc("Gemini'ye yaz…"), tint: thread.agent.glowColor,
+                     isSending: thread.isSending) {
+                inbox.sendReply(thread.id)
             }
-            .padding(.leading, 12)
-            .padding(.trailing, 6)
-            .padding(.vertical, 3)
-            .background(RoundedRectangle(cornerRadius: 14).fill(.white.opacity(0.08)))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.white.opacity(0.1)))
-            .disabled(thread.isSending)
             if let problem = thread.replyProblem {
                 Text(problem)
                     .font(.system(size: 10))

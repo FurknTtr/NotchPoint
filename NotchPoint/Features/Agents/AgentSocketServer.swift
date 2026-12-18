@@ -129,3 +129,10 @@ final class AgentSocketRequest {
         return true
     }
 }
+
+extension String {
+    /// Kabuk için tek tırnaklı metin (köprü betiklerinde; yolda boşluk var: "Application Support").
+    var shellQuoted: String {
+        "'" + replacingOccurrences(of: "'", with: "'\\''") + "'"
+    }
+}

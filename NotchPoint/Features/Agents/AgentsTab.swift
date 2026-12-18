@@ -11,13 +11,12 @@ struct AgentsTab: View {
     @State private var scroller = CardScroller()
 
     var body: some View {
-        if inbox.approvals.isEmpty, inbox.threads.isEmpty {
+        if inbox.threads.isEmpty {
             emptyState
         } else {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 8) {
-                        ForEach(inbox.approvals) { ApprovalCard(approval: $0) }
                         ForEach(inbox.threads) { ThreadCard(thread: $0).id($0.id) }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

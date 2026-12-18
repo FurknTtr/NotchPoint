@@ -7,29 +7,12 @@ import Foundation
 
 /// Panelin / çentiğin ajan yüzünden tepki vermesi gereken durumlar (`NotchWindowController` dinler).
 enum AgentAttention {
-    /// Gerçek onay kartı bekliyor (Claude Code aşaması için): panel AI sekmesinde açılır, cevaba kadar açık kalır.
-    case approval
-    /// Onay bekleyen kalmadı.
-    case settled
     /// Yeni bildirim (onay bekliyor, işini bitirdi…): çentik ajanın renginde kısa süre yanıp söner.
     case notice(CodingAgent)
 }
 
-/// Hook'un cevap beklediği gerçek onay (Gemini'de kullanılmıyor; Claude Code aşaması için).
-struct PendingApproval: Identifiable {
-    let id = UUID()
-    let agent: CodingAgent
-    /// "Komut çalıştırmak istiyor" gibi.
-    let action: String
-    /// Komutun kendisi ya da dosya yolu.
-    let detail: String
-    /// Ajanın kendi kısa açıklaması (İngilizce gelebilir).
-    let summary: String?
-    let request: AgentSocketRequest
-}
-
-/// Bir ajan sohbetinin çentikteki tek kartı: sadece son tur. Senin son mesajın, o anki durum, Gemini'nin
-/// soracağı işler ve son cevap. Yeni cevap gelince eskisinin yerine geçer; geçmiş birikmez (uzun sohbet Gemini'de).
+/// Bir ajan sohbetinin çentikteki tek kartı: sadece son tur. Senin son mesajın, o anki durum, onay bekleyen
+/// işler ve son cevap. Yeni cevap gelince eskisinin yerine geçer; geçmiş birikmez (uzun sohbet ajanın kendisinde).
 struct AgentThread: Identifiable {
     enum Phase: Equatable {
         /// Ajan çalışıyor (yanıt gönderildi ya da adım geldi).
@@ -43,12 +26,20 @@ struct AgentThread: Identifiable {
     let id: String
     let agent: CodingAgent
     var phase: Phase = .working
-    /// Senin son mesajın (hook'un `lastUserInput`'u ya da çentikten gönderdiğin yanıt).
+    /// Senin son mesajın (hook'tan ya da çentikten gönderdiğin yanıt).
     var userMessage: String?
-    /// Gemini'nin son cevabı (bitince).
+    /// Ajanın son cevabı (bitince).
     var response: String?
-    /// Gemini'nin kendi penceresinde soracağı işler (sırayla gelir).
+    /// Onay bekleyen işler.
     var steps: [AgentStep] = []
+    /// Claude: oturumun açık olduğu uygulama (Claude, Terminal, VS Code…).
+    var hostBundleID: String?
+    /// Claude uygulamasının bu oturuma verdiği kimlik (`local_…`); ↗ ile tam o oturum açılır. Terminalde yok.
+    var hostSessionID: String?
+    /// Claude uygulamasının tur sonunda çizdiği soru kutusu ("Commit'leyeyim mi?" + düğmeler).
+    var closingQuestion: ClosingQuestion?
+    /// Claude: tur sürerken oturum kaydının takibi (ClaudeTranscript); tur bitince bırakılır.
+    var watch: ThreadWatch?
     var updated = Date.now
     /// Son durum değişikliği; "Çalışıyor · 2 dk" için.
     var phaseSince = Date.now
@@ -58,9 +49,49 @@ struct AgentThread: Identifiable {
     var replyProblem: String?
 
     var isWaiting: Bool { !steps.isEmpty }
+
+    /// Çentikten mesaj gönderilebilir mi (izin ayrıca gerekir). Claude'da oturum Claude uygulamasında olmalı;
+    /// terminaldeki ya da VS Code'daki oturuma yazılamaz.
+    var acceptsReplies: Bool {
+        switch agent {
+        case .antigravity: true
+        case .claudeCode: hostSessionID != nil && hostBundleID == ClaudeMessenger.bundleID
+        case .codex: false
+        }
+    }
 }
 
-/// Gemini'nin onay soracağı tek iş: komut ya da dosya yolu.
+/// Çentikten ajanın uygulamasına mesaj göndermenin sonucu (GeminiMessenger, ClaudeMessenger).
+enum SendOutcome: Sendable {
+    case sent
+    /// Sohbet uygulamada bulunamadı ya da açılmadı.
+    case conversationNotFound
+    /// Uygulamanın mesaj kutusunda yarım yazılmış bir taslak var; üzerine yazılmaz.
+    case draftInBox
+    /// Yazı kutuya tam girmedi ya da gönderilemedi.
+    case failed
+    case notTrusted
+}
+
+/// Tur bittikten sonra sorulan soru. Bekleyen bir hook yok, cevap yeni bir mesaj demek: seçenek, Erişilebilirlik
+/// izni varsa sohbete mesaj olarak gider; yoksa soru sadece gösterilir.
+struct ClosingQuestion {
+    let text: String
+    let choices: [String]
+}
+
+/// Bırakılınca görevi iptal eder: kart nereden kaldırılırsa kaldırılsın takip sürmesin.
+final class ThreadWatch {
+    private let task: Task<Void, Never>
+
+    init(_ task: Task<Void, Never>) {
+        self.task = task
+    }
+
+    deinit { task.cancel() }
+}
+
+/// Onay bekleyen tek iş: komut, dosya yolu…
 struct AgentStep: Identifiable {
     let id = UUID()
     /// "Komut çalıştırmak istiyor" gibi.
@@ -69,6 +100,26 @@ struct AgentStep: Identifiable {
     let target: String
     /// Adımın geldiği konuşma (alt ajansa ana sohbetten farklı); soruyu Gemini'de bulmak için.
     let conversationID: String
+    let date = Date.now
+    /// Claude: kararı bekleyen hook (İzin ver / Reddet buna yazılır). Gemini'de yok, orada pencereye basılır.
+    var request: AgentSocketRequest?
+    /// Claude'un planı: çentikte okunmaz ve onaylanmaz (uzun iş, en geniş yetki), kart sadece oturumu açar.
+    var isPlan = false
+    /// Claude'un seçenekli sorusu: sorular, aracın girdisi (cevapla birlikte geri verilir), işaretlenenler
+    /// (soru sırası → seçenek sıraları) ve kendi yazdığın cevaplar. Modelde durur, panel kapanıp açılınca kaybolmaz.
+    var questions: [AgentQuestion] = []
+    var input: [String: Any] = [:]
+    var picks: [Int: Set<Int>] = [:]
+    var typed: [Int: String] = [:]
+    /// Birden çok soruda ekrandaki sorunun sırası.
+    var page = 0
+
+    /// Sorunun gidecek cevabı: işaretlenen seçenekler ve/veya yazdığın (çokluysa virgüllü). Boşsa cevap yok.
+    func answer(to question: Int) -> String {
+        let picked = (picks[question] ?? []).sorted().map { questions[question].options[$0].label }
+        let own = (typed[question] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return (picked + (own.isEmpty ? [] : [own])).joined(separator: ", ")
+    }
     var isAnswering = false
     var problem: String?
 }

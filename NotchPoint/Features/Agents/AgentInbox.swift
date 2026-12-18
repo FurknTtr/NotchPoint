@@ -10,17 +10,16 @@ import AppKit
 final class AgentInbox {
     static let shared = AgentInbox()
 
-    private(set) var approvals: [PendingApproval] = []
     /// Sohbet başına bir kart, en son değişen önce.
     private(set) var threads: [AgentThread] = []
-    private(set) var isAntigravityConnected = false
-    private(set) var connectionError: String?
+    private(set) var connected: Set<CodingAgent> = []
+    private(set) var connectionErrors: [CodingAgent: String] = [:]
 
     @ObservationIgnored var onAttention: ((AgentAttention) -> Void)?
     @ObservationIgnored private var server: AgentSocketServer?
-    /// Gemini penceresinde aynı anda tek iş: iki sohbete art arda yanıt/onay verilirse biri öbürünün sohbet
+    /// Ajan uygulamalarının penceresinde aynı anda tek iş: iki sohbete art arda yanıt/onay verilirse biri öbürünün sohbet
     /// değiştirmesine ya da yazısına karışmasın diye sırayla çalışır.
-    @ObservationIgnored private var geminiQueue: Task<Void, Never>?
+    @ObservationIgnored private var appQueue: Task<Void, Never>?
 
     private static let maxThreads = 5
 
@@ -30,6 +29,7 @@ final class AgentInbox {
         // Kartlardaki uygulama simgeleri için (LaunchServices, birkaç ms).
         AgentDetector.shared.refresh()
         AntigravityBridge.refreshScriptIfInstalled()
+        ClaudeBridge.refreshScriptIfInstalled()
         refreshConnection()
         let server = AgentSocketServer { [weak self] request in self?.handle(request) }
         server.start()
@@ -39,19 +39,21 @@ final class AgentInbox {
     // MARK: - Bağlantı
 
     func refreshConnection() {
-        isAntigravityConnected = AntigravityBridge.isInstalled
+        connected = []
+        if AntigravityBridge.isInstalled { connected.insert(.antigravity) }
+        if ClaudeBridge.isInstalled { connected.insert(.claudeCode) }
     }
 
-    func setAntigravityConnected(_ connected: Bool) {
+    func setConnected(_ connected: Bool, agent: CodingAgent) {
         do {
-            if connected {
-                try AntigravityBridge.install()
-            } else {
-                try AntigravityBridge.uninstall()
+            switch agent {
+            case .antigravity: try connected ? AntigravityBridge.install() : AntigravityBridge.uninstall()
+            case .claudeCode: try connected ? ClaudeBridge.install() : ClaudeBridge.uninstall()
+            case .codex: break
             }
-            connectionError = nil
+            connectionErrors[agent] = nil
         } catch {
-            connectionError = error.localizedDescription
+            connectionErrors[agent] = error.localizedDescription
         }
         refreshConnection()
     }
@@ -59,20 +61,42 @@ final class AgentInbox {
     // MARK: - Kartlar
 
     func dismissThread(_ id: AgentThread.ID) {
+        update(id) { Self.release(&$0.steps) }
         threads.removeAll { $0.id == id }
     }
 
+    /// Adımları kaldırır; cevap bekleyen hook varsa boş döner, karar ajanın kendi penceresinde kalır.
+    static func release(_ steps: inout [AgentStep]) {
+        steps.forEach { $0.request?.reply(Data()) }
+        steps = []
+    }
+
+    /// Kartın sohbetinin açık olduğu uygulamayı öne getirir.
+    func open(_ thread: AgentThread) {
+        switch thread.agent {
+        case .antigravity:
+            openInGemini(thread.id)
+        case .claudeCode, .codex:
+            // Claude uygulaması oturumu kendi adresiyle açıyor, izin gerekmez (adres uygulamanın içinden okundu).
+            if let session = thread.hostSessionID, let url = ClaudeMessenger.link(session: session),
+               NSWorkspace.shared.open(url) { return }
+            guard let id = thread.hostBundleID ?? thread.agent.hostBundleIDs.first,
+                  let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { return }
+            NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+        }
+    }
+
     /// Gemini'yi öne getirir ve (izin varsa) kartın sohbetini açar. Sohbet kenar çubuğunda yoksa sadece öne gelir.
-    func openInGemini(_ id: AgentThread.ID) {
+    private func openInGemini(_ id: AgentThread.ID) {
         guard let pid = GeminiAX.pid() else {
             if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: GeminiAX.bundleID) {
                 NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
             }
             return
         }
-        enqueueGemini {
+        enqueue {
             if AXIsProcessTrusted() {
-                _ = await GeminiAX.openConversation(id, in: GeminiAX.application(pid))
+                _ = await GeminiAX.openConversation(id, in: AppAX.application(pid))
             }
             NSRunningApplication(processIdentifier: pid)?.activate()
         }
@@ -83,22 +107,22 @@ final class AgentInbox {
         onAttention?(.notice(agent))
     }
 
-    private func update(_ id: AgentThread.ID, _ change: (inout AgentThread) -> Void) {
+    func update(_ id: AgentThread.ID, _ change: (inout AgentThread) -> Void) {
         guard let index = threads.firstIndex(where: { $0.id == id }) else { return }
         change(&threads[index])
     }
 
     /// Kartı bulur ya da açar, değiştirir ve en üste taşır.
-    private func upsert(_ id: AgentThread.ID, agent: CodingAgent, _ change: (inout AgentThread) -> Void) {
+    func upsert(_ id: AgentThread.ID, agent: CodingAgent, _ change: (inout AgentThread) -> Void) {
         var thread = threads.first { $0.id == id } ?? AgentThread(id: id, agent: agent)
         change(&thread)
         thread.updated = .now
         threads.removeAll { $0.id == id }
         threads.insert(thread, at: 0)
-        if threads.count > Self.maxThreads { threads.removeLast(threads.count - Self.maxThreads) }
+        while threads.count > Self.maxThreads { dismissThread(threads[threads.count - 1].id) }
     }
 
-    private static func setPhase(_ phase: AgentThread.Phase, of thread: inout AgentThread) {
+    static func setPhase(_ phase: AgentThread.Phase, of thread: inout AgentThread) {
         if thread.phase != phase { thread.phaseSince = .now }
         thread.phase = phase
     }
@@ -113,32 +137,41 @@ final class AgentInbox {
     /// aynı kartta eskisinin yerine geçer.
     func sendReply(_ id: AgentThread.ID) {
         guard let thread = threads.first(where: { $0.id == id }) else { return }
-        let text = thread.replyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        send(thread.replyDraft, to: thread)
+    }
+
+    /// `text`: yanıt çubuğundaki yazı ya da tur sonu sorusunun seçeneği.
+    func send(_ text: String, to thread: AgentThread) {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
-        guard let pid = GeminiAX.pid() else {
-            update(id) { $0.replyProblem = loc("Gemini açık değil.") }
+        let id = thread.id
+        guard let pid = AppAX.pid(thread.agent == .claudeCode ? ClaudeMessenger.bundleID : GeminiAX.bundleID) else {
+            update(id) { $0.replyProblem = loc("Uygulama açık değil.") }
             return
         }
         update(id) {
             $0.isSending = true
             $0.replyProblem = nil
         }
-        enqueueGemini { [self] in
-            let outcome = await GeminiMessenger.send(text, to: id, pid: pid)
+        enqueue { [self] in
+            let outcome = thread.agent == .claudeCode
+                ? await ClaudeMessenger.send(text, toSession: thread.hostSessionID ?? "", pid: pid)
+                : await GeminiMessenger.send(text, to: id, pid: pid)
             update(id) { thread in
                 thread.isSending = false
                 switch outcome {
                 case .sent:
                     thread.userMessage = text
                     thread.response = nil
-                    thread.replyDraft = ""
+                    thread.closingQuestion = nil
+                    if thread.replyDraft.trimmingCharacters(in: .whitespacesAndNewlines) == text { thread.replyDraft = "" }
                     Self.setPhase(.working, of: &thread)
                 case .conversationNotFound:
-                    thread.replyProblem = loc("Bu sohbet Gemini'de bulunamadı.")
+                    thread.replyProblem = loc("Bu sohbet uygulamada açılamadı.")
                 case .draftInBox:
-                    thread.replyProblem = loc("Gemini'nin mesaj kutusunda yazılmış bir taslak var; üzerine yazmadım.")
+                    thread.replyProblem = loc("Uygulamanın mesaj kutusunda yazılmış bir taslak var; üzerine yazmadım.")
                 case .failed:
-                    thread.replyProblem = loc("Mesaj gönderilemedi, Gemini'den gönder.")
+                    thread.replyProblem = loc("Mesaj gönderilemedi, uygulamanın kendisinden gönder.")
                 case .notTrusted:
                     AccessibilityAccess.shared.refresh()
                 }
@@ -159,7 +192,7 @@ final class AgentInbox {
             $0.isAnswering = true
             $0.problem = nil
         }
-        enqueueGemini { [self] in
+        enqueue { [self] in
             let outcome = await GeminiApprovalPresser.answer(
                 pid: pid, conversationID: step.conversationID, target: step.target, answer: answer
             )
@@ -179,26 +212,16 @@ final class AgentInbox {
         }
     }
 
-    private func updateStep(_ threadID: AgentThread.ID, _ stepID: AgentStep.ID, _ change: (inout AgentStep) -> Void) {
+    func updateStep(_ threadID: AgentThread.ID, _ stepID: AgentStep.ID, _ change: (inout AgentStep) -> Void) {
         update(threadID) { thread in
             guard let index = thread.steps.firstIndex(where: { $0.id == stepID }) else { return }
             change(&thread.steps[index])
         }
     }
 
-    /// Hook'un cevap beklediği gerçek onaya karar (Claude Code aşaması için).
-    func decide(_ id: PendingApproval.ID, allow: Bool) {
-        guard let index = approvals.firstIndex(where: { $0.id == id }) else { return }
-        let approval = approvals.remove(at: index)
-        approval.request.reply(Data(allow
-            ? #"{"decision":"allow"}"#.utf8
-            : #"{"decision":"deny","reason":"The user denied this in NotchPoint."}"#.utf8))
-        if approvals.isEmpty { onAttention?(.settled) }
-    }
-
-    private func enqueueGemini(_ operation: @escaping @MainActor () async -> Void) {
-        let previous = geminiQueue
-        geminiQueue = Task {
+    private func enqueue(_ operation: @escaping @MainActor () async -> Void) {
+        let previous = appQueue
+        appQueue = Task {
             await previous?.value
             await operation()
         }
@@ -207,6 +230,10 @@ final class AgentInbox {
     // MARK: - Gelen olaylar
 
     private func handle(_ request: AgentSocketRequest) {
+        if request.path.hasPrefix("/claude/") {
+            handleClaude(request)
+            return
+        }
         let event = (try? JSONSerialization.jsonObject(with: request.body)) as? [String: Any] ?? [:]
         let name = event["hookEventName"] as? String ?? request.path.components(separatedBy: "/").last ?? ""
         switch name {

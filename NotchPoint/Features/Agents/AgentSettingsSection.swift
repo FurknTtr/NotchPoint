@@ -19,8 +19,8 @@ struct AgentSettingsSection: View {
             ForEach(detector.found) { found in
                 AgentSettingsRow(found: found)
             }
-            if inbox.isAntigravityConnected, detector.found.contains(where: { $0.agent == .antigravity }) {
-                GeminiAccessRow()
+            if detector.found.contains(where: { inbox.connected.contains($0.agent) }) {
+                AccessibilityRow()
             }
         } header: {
             Text(loc("Kodlama ajanları"))
@@ -36,15 +36,16 @@ struct AgentSettingsSection: View {
     }
 }
 
-/// Gemini'nin onay penceresine çentikten cevap verebilmek için Erişilebilirlik izni.
-private struct GeminiAccessRow: View {
+/// Çentikten mesaj yazmak ve Gemini'nin onay sorusuna cevap vermek için Erişilebilirlik izni. Claude'un izin
+/// istekleri ve soruları bunsuz da cevaplanır (hook ile).
+private struct AccessibilityRow: View {
     private let access = AccessibilityAccess.shared
 
     var body: some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(loc("Gemini onaylarını çentikten ver"))
-                Text(loc("İzin verilince NotchPoint, Gemini'nin onay sorusuna çentikten cevap verir. Sistem Ayarları'nda açılan listede NotchPoint'i aç."))
+                Text(loc("Çentikten yanıt yaz"))
+                Text(loc("İzin verilince ajanlara çentikten mesaj yazabilir, Gemini'nin onay sorularını cevaplayabilirsin. Claude'un izin istekleri bu izin olmadan da çalışır. Sistem Ayarları'nda açılan listede NotchPoint'i aç."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -135,9 +136,9 @@ private struct AgentSettingsRow: View {
                 HStack(spacing: 10) {
                     Text(verbatim: found.agent.name)
                     switch found.agent {
-                    case .antigravity:
+                    case .antigravity, .claudeCode:
                         connectButton
-                    case .claudeCode, .codex:
+                    case .codex:
                         Text(loc("Yakında"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -146,7 +147,7 @@ private struct AgentSettingsRow: View {
                 Text(loc("\(appNames) uygulamasında"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                if found.agent == .antigravity, let error = inbox.connectionError {
+                if let error = inbox.connectionErrors[found.agent] {
                     Text(error)
                         .font(.caption)
                         .foregroundStyle(.orange)
@@ -157,21 +158,27 @@ private struct AgentSettingsRow: View {
         }
     }
 
-    /// Bağla: `~/.gemini/config/hooks.json`'a NotchPoint köprüsünü yazar. Kes: geri siler.
+    private var connectHelp: String {
+        found.agent == .claudeCode
+            ? loc("Claude Code'un ayar dosyasına (~/.claude/settings.json) NotchPoint'in hook'larını ekler")
+            : loc("Antigravity'nin hook ayarına (~/.gemini/config/hooks.json) NotchPoint'i ekler")
+    }
+
+    /// Bağla: ajanın ayar dosyasına NotchPoint köprüsünü yazar (AntigravityBridge / ClaudeBridge). Kes: geri siler.
     @ViewBuilder
     private var connectButton: some View {
-        if inbox.isAntigravityConnected {
+        if inbox.connected.contains(found.agent) {
             HStack(spacing: 8) {
                 Label(loc("Bağlı"), systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
-                Button(loc("Kes")) { inbox.setAntigravityConnected(false) }
+                Button(loc("Kes")) { inbox.setConnected(false, agent: found.agent) }
             }
             .font(.caption)
             .controlSize(.small)
         } else {
-            Button(loc("Bağla")) { inbox.setAntigravityConnected(true) }
+            Button(loc("Bağla")) { inbox.setConnected(true, agent: found.agent) }
                 .controlSize(.small)
-                .help(loc("Antigravity'nin hook ayarına (~/.gemini/config/hooks.json) NotchPoint'i ekler"))
+                .help(connectHelp)
         }
     }
 }
