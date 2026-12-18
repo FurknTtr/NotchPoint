@@ -2037,16 +2037,6 @@
         }
       }
     },
-    "Yanıtla" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reply"
-          }
-        }
-      }
-    },
     "Yeni desk oluştur" : {
       "localizations" : {
         "en" : {

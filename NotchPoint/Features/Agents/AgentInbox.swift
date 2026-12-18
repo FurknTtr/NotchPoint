@@ -105,13 +105,6 @@ final class AgentInbox {
 
     // MARK: - Yanıtla
 
-    func setReplying(_ id: AgentThread.ID, _ replying: Bool) {
-        update(id) {
-            $0.isReplying = replying
-            $0.replyProblem = nil
-        }
-    }
-
     func setReplyDraft(_ id: AgentThread.ID, _ text: String) {
         update(id) { $0.replyDraft = text }
     }
@@ -139,7 +132,6 @@ final class AgentInbox {
                     thread.userMessage = text
                     thread.response = nil
                     thread.replyDraft = ""
-                    thread.isReplying = false
                     Self.setPhase(.working, of: &thread)
                 case .conversationNotFound:
                     thread.replyProblem = loc("Bu sohbet Gemini'de bulunamadı.")

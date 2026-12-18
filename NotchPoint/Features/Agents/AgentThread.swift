@@ -53,7 +53,6 @@ struct AgentThread: Identifiable {
     /// Son durum değişikliği; "Çalışıyor · 2 dk" için.
     var phaseSince = Date.now
 
-    var isReplying = false
     var replyDraft = ""
     var isSending = false
     var replyProblem: String?

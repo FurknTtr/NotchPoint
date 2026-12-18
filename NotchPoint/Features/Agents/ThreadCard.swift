@@ -5,12 +5,37 @@
 
 import SwiftUI
 
+/// AI sekmesinde bir kartın başına kaydırma isteği (AgentsTab dinler, kartlar ister).
+@Observable
+final class CardScroller {
+    private(set) var request: (id: String, serial: Int)?
+
+    func scroll(to id: String) {
+        request = (id, (request?.serial ?? 0) + 1)
+    }
+}
+
 /// Bir ajan sohbetinin kartı (sadece son tur): senin son mesajın, durum, Gemini'nin soracağı işler (İzin ver /
 /// Reddet), son cevap (kısa / tamamı) ve Yanıtla. Yeni cevap gelince eskisinin yerine geçer.
 struct ThreadCard: View {
     let thread: AgentThread
+    /// Uzun cevap ve mesajın tamamı: sağ üstteki ok düğmesiyle (ya da kısa hale tıklayınca) açılır/kapanır.
+    @State private var isExpanded = false
+    /// Kartın AI sekmesinin kaydırma alanındaki yeri.
+    @State private var frameInScroll: CGRect = .zero
+
+    static let scrollSpace = "agentsScroll"
+    @Environment(CardScroller.self) private var scroller: CardScroller?
 
     private var inbox: AgentInbox { .shared }
+
+    /// Uzun kart kaydırılırken ajan simgesi görünen alanın üstünde kalır (hangi ajanla konuştuğun belli olsun),
+    /// kartın altına gelince onunla birlikte gider.
+    private var iconOffset: CGFloat {
+        let scrolledPast = -frameInScroll.minY + 4
+        let room = frameInScroll.height - 26 - 14
+        return min(max(0, scrolledPast), max(0, room))
+    }
     private var trusted: Bool { AccessibilityAccess.shared.isTrusted }
 
     private var canReply: Bool {
@@ -20,10 +45,11 @@ struct ThreadCard: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             AgentBadgeIcon(agent: thread.agent, symbol: badge.symbol, tint: badge.tint)
+                .offset(y: iconOffset)
             VStack(alignment: .leading, spacing: 4) {
                 header
                 if let message = thread.userMessage {
-                    UserMessageView(text: message, tint: thread.agent.glowColor)
+                    UserMessageView(text: message, tint: thread.agent.glowColor, isExpanded: $isExpanded)
                 }
                 ForEach(thread.steps) { step in
                     StepRow(threadID: thread.id, step: step, trusted: trusted)
@@ -37,7 +63,7 @@ struct ThreadCard: View {
                     .foregroundStyle(.white.opacity(0.55))
                 }
                 if let response = thread.response {
-                    ResponseView(text: response)
+                    ResponseView(text: response, isExpanded: $isExpanded)
                 }
                 if canReply {
                     ReplyComposer(thread: thread)
@@ -52,6 +78,15 @@ struct ThreadCard: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
         .background(RoundedRectangle(cornerRadius: 10).fill(.white.opacity(0.07)))
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.scrollSpace)) } action: { frameInScroll = $0 }
+        // Kapatınca kartın başı görünmüyorsa oraya dön.
+        .onChange(of: isExpanded) { _, expanded in
+            if !expanded, frameInScroll.minY < 0 { scroller?.scroll(to: thread.id) }
+        }
+    }
+
+    private var canExpand: Bool {
+        ResponseView.isLong(thread.response) || UserMessageView.isLong(thread.userMessage)
     }
 
     private func cornerButton(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {
@@ -109,7 +144,12 @@ struct ThreadCard: View {
 private struct UserMessageView: View {
     let text: String
     let tint: Color
-    @State private var isExpanded = false
+    @Binding var isExpanded: Bool
+
+    static func isLong(_ text: String?) -> Bool {
+        guard let text else { return false }
+        return text.count > 90 || text.contains("\n")
+    }
 
     var body: some View {
         HStack {
@@ -201,20 +241,26 @@ private struct StepRow: View {
     }
 }
 
-/// Son cevap: kısa hali ~3 satır (alttan solar), "Tamamını göster" ile hepsi (uzunsa içinde kaydırılır).
+/// Son cevap. Uzunsa kısa hali ~3 satır (alttan solar); cevabın üzerine gelince hafifçe parlar ve altta soluk
+/// bir ⌄ belirir, herhangi bir yerine tıklayınca açılır. Açıkken tam boy; altta ⌃ ile kapanır.
 private struct ResponseView: View {
     let text: String
-    @State private var isExpanded = false
+    @Binding var isExpanded: Bool
+    @State private var isHovered = false
+
+    static func isLong(_ text: String?) -> Bool {
+        guard let text else { return false }
+        return text.count > 160 || text.contains("\n")
+    }
 
     var body: some View {
-        let isLong = text.count > 160 || text.contains("\n")
+        let isLong = Self.isLong(text)
         VStack(alignment: .leading, spacing: 2) {
             if isExpanded {
-                ScrollView {
-                    MarkdownBlocks(text: text)
-                        .textSelection(.enabled)
-                }
-                .frame(maxHeight: 220)
+                // Kendi kaydırma alanı yok: iç içe kaydırmada cevabın sonunda kaydırma takılıp yanıt çubuğuna
+                // inmek için yeniden kaydırmak gerekiyordu. Açık cevap tam boy, sekmenin kaydırması taşır.
+                MarkdownBlocks(text: text)
+                    .textSelection(.enabled)
             } else {
                 MarkdownBlocks(text: text)
                     .frame(maxHeight: isLong ? 46 : nil, alignment: .top)
@@ -224,12 +270,22 @@ private struct ResponseView: View {
                                          startPoint: .top, endPoint: .bottom))
             }
             if isLong {
-                Button(isExpanded ? loc("Kısalt") : loc("Tamamını göster")) { isExpanded.toggle() }
-                    .buttonStyle(.plain)
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.5))
+                Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.white.opacity(isHovered ? 0.7 : 0.3))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 14)
             }
         }
+        .padding(isLong ? 6 : 0)
+        .background(RoundedRectangle(cornerRadius: 8).fill(.white.opacity(isLong && isHovered ? 0.06 : 0)))
+        .contentShape(Rectangle())
+        .onHover { isHovered = $0 }
+        .onTapGesture {
+            guard isLong else { return }
+            withAnimation(.easeInOut(duration: 0.2)) { isExpanded.toggle() }
+        }
+        .padding(.horizontal, isLong ? -6 : 0)
         .font(.system(size: 11))
         .foregroundStyle(.white.opacity(0.75))
         .tint(.blue)
@@ -244,8 +300,9 @@ private struct ResponseView: View {
     }
 }
 
-/// Yanıt kutusu: yuvarlak köşeli koyu alan, üstte çok satırlı yazı, altta solda ✕, sağda ajanın renginde
-/// gönder düğmesi. ⏎ gönderir, ⇧⏎ alt satır (ReplyTextView). Taslak modelde tutulur (panel kapanıp açılınca kaybolmasın).
+/// Yanıt kutusu: kartın altında hep duran tek çubuk (sohbet uygulamalarındaki mesaj satırı gibi): solda yazı,
+/// sağda ajanın renginde gönder düğmesi. Yazı uzadıkça çubuk büyür (en fazla 5 satır). ⏎ gönderir, ⇧⏎ alt satır
+/// (ReplyTextView). Taslak modelde tutulur (panel kapanıp açılınca kaybolmasın).
 private struct ReplyComposer: View {
     let thread: AgentThread
     @State private var textHeight: CGFloat = 15
@@ -261,70 +318,53 @@ private struct ReplyComposer: View {
     }
 
     var body: some View {
-        if thread.isReplying {
-            VStack(alignment: .leading, spacing: 4) {
-                VStack(alignment: .leading, spacing: 8) {
-                    ReplyTextView(text: draft, height: $textHeight) {
-                        if canSend { inbox.sendReply(thread.id) }
-                    }
-                    .frame(height: textHeight)
-                    .overlay(alignment: .topLeading) {
-                        if thread.replyDraft.isEmpty {
-                            Text(loc("Gemini'ye yaz…"))
-                                .font(.system(size: 12))
-                                .foregroundStyle(.white.opacity(0.35))
-                                .allowsHitTesting(false)
-                        }
-                    }
-                    HStack {
-                        Button {
-                            inbox.setReplying(thread.id, false)
-                        } label: {
-                            Image(systemName: "xmark")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(.white.opacity(0.6))
-                                .frame(width: 22, height: 22)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .help(loc("Vazgeç"))
-                        Spacer()
-                        if thread.isSending {
-                            ProgressView().controlSize(.small)
-                        }
-                        Button {
-                            inbox.sendReply(thread.id)
-                        } label: {
-                            Image(systemName: "arrow.up")
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(.white)
-                                .frame(width: 26, height: 26)
-                                .background(RoundedRectangle(cornerRadius: 7)
-                                    .fill(thread.agent.glowColor.opacity(canSend ? 1 : 0.35)))
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(!canSend)
-                        .help(loc("Gönder"))
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .bottom, spacing: 8) {
+                ReplyTextView(text: draft, height: $textHeight, focusOnAppear: false) {
+                    if canSend { inbox.sendReply(thread.id) }
+                }
+                .frame(height: textHeight)
+                .overlay(alignment: .topLeading) {
+                    if thread.replyDraft.isEmpty {
+                        Text(loc("Gemini'ye yaz…"))
+                            .font(.system(size: 12))
+                            .foregroundStyle(.white.opacity(0.35))
+                            .allowsHitTesting(false)
                     }
                 }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 8)
-                .background(RoundedRectangle(cornerRadius: 12).fill(.white.opacity(0.08)))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(0.12)))
-                .disabled(thread.isSending)
-                if let problem = thread.replyProblem {
-                    Text(problem)
-                        .font(.system(size: 10))
-                        .foregroundStyle(.orange)
-                        .lineLimit(2)
+                .padding(.vertical, 6)
+                if thread.isSending {
+                    ProgressView()
+                        .controlSize(.small)
+                        .frame(width: 24, height: 24)
+                } else {
+                    Button {
+                        inbox.sendReply(thread.id)
+                    } label: {
+                        Image(systemName: "arrow.up")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(.white.opacity(canSend ? 1 : 0.5))
+                            .frame(width: 24, height: 24)
+                            .background(Circle().fill(canSend ? thread.agent.glowColor : .white.opacity(0.12)))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!canSend)
+                    .help(loc("Gönder"))
                 }
             }
-            .padding(.top, 4)
-        } else {
-            Button(loc("Yanıtla")) { inbox.setReplying(thread.id, true) }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .padding(.top, 4)
+            .padding(.leading, 12)
+            .padding(.trailing, 6)
+            .padding(.vertical, 3)
+            .background(RoundedRectangle(cornerRadius: 14).fill(.white.opacity(0.08)))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.white.opacity(0.1)))
+            .disabled(thread.isSending)
+            if let problem = thread.replyProblem {
+                Text(problem)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.orange)
+                    .lineLimit(2)
+            }
         }
+        .padding(.top, 4)
     }
 }

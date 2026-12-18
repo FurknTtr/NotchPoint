@@ -8,19 +8,30 @@ import SwiftUI
 /// AI sekmesi: bağlı ajanların onay istekleri ve bildirimleri. Ajanları bulma ve bağlama Ayarlar › AI'da.
 struct AgentsTab: View {
     private let inbox = AgentInbox.shared
+    @State private var scroller = CardScroller()
 
     var body: some View {
         if inbox.approvals.isEmpty, inbox.threads.isEmpty {
             emptyState
         } else {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 8) {
-                    ForEach(inbox.approvals) { ApprovalCard(approval: $0) }
-                    ForEach(inbox.threads) { ThreadCard(thread: $0) }
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(inbox.approvals) { ApprovalCard(approval: $0) }
+                        ForEach(inbox.threads) { ThreadCard(thread: $0).id($0.id) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .scrollIndicators(.never)
+                // Kartlar kendi konumlarını buna göre ölçer (uzun kartta ajan simgesi üstte yapışık kalsın).
+                .coordinateSpace(.named(ThreadCard.scrollSpace))
+                // Uzun cevabı kapatınca görünüm o kartın başına döner (ortada boşlukta kalmasın).
+                .environment(scroller)
+                .onChange(of: scroller.request?.serial) {
+                    guard let id = scroller.request?.id else { return }
+                    withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(id, anchor: .top) }
+                }
             }
-            .scrollIndicators(.never)
         }
     }
 

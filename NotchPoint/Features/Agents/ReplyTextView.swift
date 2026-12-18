@@ -13,6 +13,8 @@ struct ReplyTextView: NSViewRepresentable {
     @Binding var text: String
     /// Yazının yüksekliği (SwiftUI çerçevesi için; 1–5 satır).
     @Binding var height: CGFloat
+    /// Açılır açılmaz imleci kutuya koy (kart açılınca odak çalmasın diye kapatılabilir).
+    var focusOnAppear = true
     var onSubmit: () -> Void
 
     static let font = NSFont.systemFont(ofSize: 12)
@@ -46,9 +48,9 @@ struct ReplyTextView: NSViewRepresentable {
         scrollView.hasVerticalScroller = false
         scrollView.documentView = textView
 
-        // Yanıtla'ya basınca imleç hemen kutuda olsun.
+        let focus = focusOnAppear
         DispatchQueue.main.async {
-            textView.window?.makeFirstResponder(textView)
+            if focus { textView.window?.makeFirstResponder(textView) }
             context.coordinator.updateHeight(textView)
         }
         return scrollView
