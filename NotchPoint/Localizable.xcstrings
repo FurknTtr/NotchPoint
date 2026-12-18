@@ -945,6 +945,16 @@
         }
       }
     },
+    "Gemini'de aç" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in Gemini"
+          }
+        }
+      }
+    },
     "Gemini'deki düğmeye basılamadı, onayı oradan ver." : {
       "localizations" : {
         "en" : {
@@ -1141,6 +1151,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Light color"
+          }
+        }
+      }
+    },
+    "Kapat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
           }
         }
       }
@@ -1509,6 +1529,16 @@
         }
       }
     },
+    "Onay bekliyor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for approval"
+          }
+        }
+      }
+    },
     "Onayı Gemini uygulamasında ver." : {
       "localizations" : {
         "en" : {
@@ -1609,6 +1639,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Desk only: search and add"
+          }
+        }
+      }
+    },
+    "Senin mesajın" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your message"
           }
         }
       }
@@ -2167,6 +2207,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No playlists."
+          }
+        }
+      }
+    },
+    "Çalışıyor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Working"
+          }
+        }
+      }
+    },
+    "Çalışıyor…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Working…"
           }
         }
       }

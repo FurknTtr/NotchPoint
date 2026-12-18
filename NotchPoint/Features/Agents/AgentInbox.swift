@@ -3,74 +3,26 @@
 //  NotchPoint
 //
 
-import Foundation
+import AppKit
 
-/// Panelin ajan yüzünden açılması gereken durumlar (`NotchWindowController` dinler).
-enum AgentAttention {
-    /// Onay bekleyen var: panel AI sekmesinde açılır, cevap verilene kadar açık kalır.
-    case approval
-    /// Onay bekleyen kalmadı.
-    case settled
-    /// Yeni bildirim (onay bekliyor, işini bitirdi…): çentik ajanın renginde kısa süre yanıp söner.
-    case notice(CodingAgent)
-}
-
-struct PendingApproval: Identifiable {
-    let id = UUID()
-    let agent: CodingAgent
-    /// "Komut çalıştırmak istiyor" gibi.
-    let action: String
-    /// Komutun kendisi ya da dosya yolu.
-    let detail: String
-    /// Ajanın kendi kısa açıklaması (İngilizce gelebilir).
-    let summary: String?
-    fileprivate let request: AgentSocketRequest
-}
-
-struct AgentNotice: Identifiable {
-    let id = UUID()
-    let agent: CodingAgent
-    let title: String
-    /// Ajanın son cevabı (bitiş bildiriminde; kartta kısaltılır, tıklayınca tamamı).
-    var excerpt: String? = nil
-    /// Gemini'de onay bekleyen komut. Doluysa kart "bekliyor" görünümündedir.
-    var command: String? = nil
-    var conversationID: String? = nil
-    let date: Date = .now
-    /// Çentikten Gemini'ye cevap verilirken.
-    var isAnswering = false
-    /// Gemini'deki soruya basılamadıysa / mesaj gönderilemediyse sebebi.
-    var problem: String?
-    /// "Yanıtla" açık mı ve yazılan mesaj (panel kapanıp açılınca kaybolmasın diye burada).
-    var isReplying = false
-    var replyDraft = ""
-}
-
-/// Ajanlardan gelen onay istekleri ve bildirimler. Köprü betikleri yerel soketten bağlanır.
+/// Ajanlardan gelen olaylar ve çentikteki sohbet kartları. Köprü betikleri yerel soketten bağlanır.
 @Observable
 final class AgentInbox {
     static let shared = AgentInbox()
 
     private(set) var approvals: [PendingApproval] = []
-    private(set) var notices: [AgentNotice] = []
+    /// Sohbet başına bir kart, en son değişen önce.
+    private(set) var threads: [AgentThread] = []
     private(set) var isAntigravityConnected = false
     private(set) var connectionError: String?
 
     @ObservationIgnored var onAttention: ((AgentAttention) -> Void)?
     @ObservationIgnored private var server: AgentSocketServer?
-    /// Gemini penceresinde aynı anda tek iş: iki oturuma art arda yanıt/onay verilirse biri öbürünün sohbet
+    /// Gemini penceresinde aynı anda tek iş: iki sohbete art arda yanıt/onay verilirse biri öbürünün sohbet
     /// değiştirmesine ya da yazısına karışmasın diye sırayla çalışır.
     @ObservationIgnored private var geminiQueue: Task<Void, Never>?
 
-    private func enqueueGemini(_ operation: @escaping @MainActor () async -> Void) {
-        let previous = geminiQueue
-        geminiQueue = Task {
-            await previous?.value
-            await operation()
-        }
-    }
-
-    private static let maxNotices = 5
+    private static let maxThreads = 5
 
     private init() {}
 
@@ -104,8 +56,145 @@ final class AgentInbox {
         refreshConnection()
     }
 
-    // MARK: - Kullanıcının cevabı
+    // MARK: - Kartlar
 
+    func dismissThread(_ id: AgentThread.ID) {
+        threads.removeAll { $0.id == id }
+    }
+
+    /// Gemini'yi öne getirir ve (izin varsa) kartın sohbetini açar. Sohbet kenar çubuğunda yoksa sadece öne gelir.
+    func openInGemini(_ id: AgentThread.ID) {
+        guard let pid = GeminiAX.pid() else {
+            if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: GeminiAX.bundleID) {
+                NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+            }
+            return
+        }
+        enqueueGemini {
+            if AXIsProcessTrusted() {
+                _ = await GeminiAX.openConversation(id, in: GeminiAX.application(pid))
+            }
+            NSRunningApplication(processIdentifier: pid)?.activate()
+        }
+    }
+
+    /// Ayarlarda renk seçerken çentik ışığının önizlemesi (kart eklenmez).
+    func previewGlow(for agent: CodingAgent) {
+        onAttention?(.notice(agent))
+    }
+
+    private func update(_ id: AgentThread.ID, _ change: (inout AgentThread) -> Void) {
+        guard let index = threads.firstIndex(where: { $0.id == id }) else { return }
+        change(&threads[index])
+    }
+
+    /// Kartı bulur ya da açar, değiştirir ve en üste taşır.
+    private func upsert(_ id: AgentThread.ID, agent: CodingAgent, _ change: (inout AgentThread) -> Void) {
+        var thread = threads.first { $0.id == id } ?? AgentThread(id: id, agent: agent)
+        change(&thread)
+        thread.updated = .now
+        threads.removeAll { $0.id == id }
+        threads.insert(thread, at: 0)
+        if threads.count > Self.maxThreads { threads.removeLast(threads.count - Self.maxThreads) }
+    }
+
+    private static func setPhase(_ phase: AgentThread.Phase, of thread: inout AgentThread) {
+        if thread.phase != phase { thread.phaseSince = .now }
+        thread.phase = phase
+    }
+
+    // MARK: - Yanıtla
+
+    func setReplying(_ id: AgentThread.ID, _ replying: Bool) {
+        update(id) {
+            $0.isReplying = replying
+            $0.replyProblem = nil
+        }
+    }
+
+    func setReplyDraft(_ id: AgentThread.ID, _ text: String) {
+        update(id) { $0.replyDraft = text }
+    }
+
+    /// Yazılan mesajı o sohbete gönderir. Kart kalır: mesajın görünür, ajan "Çalışıyor", cevap gelince
+    /// aynı kartta eskisinin yerine geçer.
+    func sendReply(_ id: AgentThread.ID) {
+        guard let thread = threads.first(where: { $0.id == id }) else { return }
+        let text = thread.replyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        guard let pid = GeminiAX.pid() else {
+            update(id) { $0.replyProblem = loc("Gemini açık değil.") }
+            return
+        }
+        update(id) {
+            $0.isSending = true
+            $0.replyProblem = nil
+        }
+        enqueueGemini { [self] in
+            let outcome = await GeminiMessenger.send(text, to: id, pid: pid)
+            update(id) { thread in
+                thread.isSending = false
+                switch outcome {
+                case .sent:
+                    thread.userMessage = text
+                    thread.response = nil
+                    thread.replyDraft = ""
+                    thread.isReplying = false
+                    Self.setPhase(.working, of: &thread)
+                case .conversationNotFound:
+                    thread.replyProblem = loc("Bu sohbet Gemini'de bulunamadı.")
+                case .draftInBox:
+                    thread.replyProblem = loc("Gemini'nin mesaj kutusunda yazılmış bir taslak var; üzerine yazmadım.")
+                case .failed:
+                    thread.replyProblem = loc("Mesaj gönderilemedi, Gemini'den gönder.")
+                case .notTrusted:
+                    AccessibilityAccess.shared.refresh()
+                }
+            }
+        }
+    }
+
+    // MARK: - Onay
+
+    /// Gemini'nin kendi onay sorusundaki seçeneğe basar (Erişilebilirlik izniyle). Bulunursa adım kalkar.
+    func answerGemini(thread threadID: AgentThread.ID, step stepID: AgentStep.ID, answer: GeminiApprovalPresser.Answer) {
+        guard let step = threads.first(where: { $0.id == threadID })?.steps.first(where: { $0.id == stepID }) else { return }
+        guard let pid = GeminiAX.pid() else {
+            updateStep(threadID, stepID) { $0.problem = loc("Gemini açık değil.") }
+            return
+        }
+        updateStep(threadID, stepID) {
+            $0.isAnswering = true
+            $0.problem = nil
+        }
+        enqueueGemini { [self] in
+            let outcome = await GeminiApprovalPresser.answer(
+                pid: pid, conversationID: step.conversationID, target: step.target, answer: answer
+            )
+            switch outcome {
+            case .pressed, .notFound:
+                // Bulunamadıysa ne ekranda ne "Needs Input" listesinde: Gemini'den cevaplanmış.
+                update(threadID) { $0.steps.removeAll { $0.id == stepID } }
+            case .failed:
+                updateStep(threadID, stepID) {
+                    $0.isAnswering = false
+                    $0.problem = loc("Gemini'deki düğmeye basılamadı, onayı oradan ver.")
+                }
+            case .notTrusted:
+                updateStep(threadID, stepID) { $0.isAnswering = false }
+                AccessibilityAccess.shared.refresh()
+            }
+        }
+    }
+
+    private func updateStep(_ threadID: AgentThread.ID, _ stepID: AgentStep.ID, _ change: (inout AgentStep) -> Void) {
+        update(threadID) { thread in
+            guard let index = thread.steps.firstIndex(where: { $0.id == stepID }) else { return }
+            change(&thread.steps[index])
+        }
+    }
+
+    /// Hook'un cevap beklediği gerçek onaya karar (Claude Code aşaması için).
     func decide(_ id: PendingApproval.ID, allow: Bool) {
         guard let index = approvals.firstIndex(where: { $0.id == id }) else { return }
         let approval = approvals.remove(at: index)
@@ -115,86 +204,11 @@ final class AgentInbox {
         if approvals.isEmpty { onAttention?(.settled) }
     }
 
-    /// Ayarlarda renk seçerken çentik ışığının önizlemesi (bildirim eklenmez).
-    func previewGlow(for agent: CodingAgent) {
-        onAttention?(.notice(agent))
-    }
-
-    // MARK: - Yanıtla
-
-    func setReplying(_ id: AgentNotice.ID, _ replying: Bool) {
-        guard let index = notices.firstIndex(where: { $0.id == id }) else { return }
-        notices[index].isReplying = replying
-        notices[index].problem = nil
-    }
-
-    func setReplyDraft(_ id: AgentNotice.ID, _ text: String) {
-        guard let index = notices.firstIndex(where: { $0.id == id }) else { return }
-        notices[index].replyDraft = text
-    }
-
-    /// Yazılan mesajı o bildirimin Gemini sohbetine gönderir; giderse bildirim kalkar (ajan yeniden çalışır).
-    func sendReply(_ id: AgentNotice.ID) {
-        guard let index = notices.firstIndex(where: { $0.id == id }),
-              let conversation = notices[index].conversationID else { return }
-        let text = notices[index].replyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
-        guard let pid = GeminiAX.pid() else {
-            notices[index].problem = loc("Gemini açık değil.")
-            return
-        }
-        notices[index].isAnswering = true
-        notices[index].problem = nil
-        enqueueGemini { [self] in
-            let outcome = await GeminiMessenger.send(text, to: conversation, pid: pid)
-            guard let index = notices.firstIndex(where: { $0.id == id }) else { return }
-            notices[index].isAnswering = false
-            switch outcome {
-            case .sent:
-                notices.remove(at: index)
-            case .conversationNotFound:
-                notices[index].problem = loc("Bu sohbet Gemini'de bulunamadı.")
-            case .draftInBox:
-                notices[index].problem = loc("Gemini'nin mesaj kutusunda yazılmış bir taslak var; üzerine yazmadım.")
-            case .failed:
-                notices[index].problem = loc("Mesaj gönderilemedi, Gemini'den gönder.")
-            case .notTrusted:
-                AccessibilityAccess.shared.refresh()
-            }
-        }
-    }
-
-    func dismissNotice(_ id: AgentNotice.ID) {
-        notices.removeAll { $0.id == id }
-    }
-
-    /// Gemini'nin kendi onay sorusundaki seçeneğe basar (Erişilebilirlik izniyle). Bulunursa bildirim kalkar.
-    func answerGemini(_ id: AgentNotice.ID, answer: GeminiApprovalPresser.Answer) {
-        guard let index = notices.firstIndex(where: { $0.id == id }), let target = notices[index].command else { return }
-        guard let pid = GeminiAX.pid() else {
-            notices[index].problem = loc("Gemini açık değil.")
-            return
-        }
-        notices[index].isAnswering = true
-        notices[index].problem = nil
-        let conversation = notices[index].conversationID
-        enqueueGemini { [self] in
-            let outcome = await GeminiApprovalPresser.answer(
-                pid: pid, conversationID: conversation, target: target, answer: answer
-            )
-            guard let index = notices.firstIndex(where: { $0.id == id }) else { return }
-            notices[index].isAnswering = false
-            switch outcome {
-            case .pressed:
-                notices.remove(at: index)
-            case .notFound:
-                // Ne ekranda ne "Needs Input" listesinde: Gemini'den cevaplanmış.
-                notices.remove(at: index)
-            case .failed:
-                notices[index].problem = loc("Gemini'deki düğmeye basılamadı, onayı oradan ver.")
-            case .notTrusted:
-                AccessibilityAccess.shared.refresh()
-            }
+    private func enqueueGemini(_ operation: @escaping @MainActor () async -> Void) {
+        let previous = geminiQueue
+        geminiQueue = Task {
+            await previous?.value
+            await operation()
         }
     }
 
@@ -205,45 +219,30 @@ final class AgentInbox {
         let name = event["hookEventName"] as? String ?? request.path.components(separatedBy: "/").last ?? ""
         switch name {
         case "PreToolUse":
-            handleAntigravityTool(event, request: request)
+            request.reply(Data(#"{"decision":"allow"}"#.utf8))
+            handleAntigravityTool(event)
         case "Stop":
             request.reply(Data("{}".utf8))
-            addStopNotice(event)
+            handleStop(event)
         default:
             request.reply(Data("{}".utf8))
         }
     }
 
-    /// Gerçek onay kartı (cevap verilene kadar hook bekler). Gemini'de kullanılmıyor; Claude Code aşaması için duruyor.
-    private func addApproval(_ event: [String: Any], request: AgentSocketRequest) {
-        let toolCall = event["toolCall"] as? [String: Any] ?? [:]
-        let tool = toolCall["name"] as? String ?? ""
-        let arguments = toolCall["args"] as? [String: Any] ?? [:]
-        let approval = PendingApproval(
-            agent: .antigravity,
-            action: Self.action(tool: tool),
-            detail: Self.detail(tool: tool, arguments: arguments),
-            summary: arguments["toolSummary"] as? String,
-            request: request
-        )
-        let id = approval.id
-        // Antigravity vazgeçerse (iptal, zaman aşımı) kart kalkar.
-        request.onDisconnect = { [weak self] in
-            guard let self else { return }
-            self.approvals.removeAll { $0.id == id }
-            if self.approvals.isEmpty { self.onAttention?(.settled) }
-        }
-        approvals.append(approval)
-        onAttention?(.approval)
+    /// Ana sohbetin kimliği; alt ajanın adımı da ana sohbetin kartına düşer.
+    private static func threadID(_ event: [String: Any]) -> String? {
+        if let root = event["rootConversationId"] as? String, !root.isEmpty { return root }
+        if let conversation = event["conversationId"] as? String, !conversation.isEmpty { return conversation }
+        return nil
     }
 
-    /// Gemini'de çentik hiçbir şey sormaz, sadece haber verir. Workspace dışındaki işleri (korumalı alandan çıkan
-    /// komut, dışarıya yazma/silme) Gemini her durumda kendisi soruyor; hook'un `allow`'u ve `permissionOverrides`
-    /// bunu atlatmıyor (ölçüldü: her şey iki kez soruluyordu). Bu yüzden hook hemen `allow` der; Gemini'nin
-    /// soracağı tahmin edilen işler için bildirim çıkar. Gemini daha önce "hep izin ver" dendiyse sormadan da
-    /// çalıştırabilir, o zaman bildirim boşuna çıkmış olur (bunu bildiren bir hook yok).
-    private func handleAntigravityTool(_ event: [String: Any], request: AgentSocketRequest) {
-        request.reply(Data(#"{"decision":"allow"}"#.utf8))
+    /// Gemini'de çentik hiçbir şey sormaz (hook hemen `allow` der). Workspace dışındaki işleri (korumalı alandan
+    /// çıkan komut, dışarıya yazma/silme) Gemini her durumda kendisi soruyor; hook'un `allow`'u ve
+    /// `permissionOverrides` bunu atlatmıyor (ölçüldü: her şey iki kez soruluyordu). Gemini'nin soracağı tahmin
+    /// edilen işler kartta adım olarak görünür. Gemini daha önce "hep izin ver" dendiyse sormadan da çalıştırabilir,
+    /// o zaman adım boşuna çıkmış olur (bunu bildiren bir hook yok).
+    private func handleAntigravityTool(_ event: [String: Any]) {
+        guard let threadID = Self.threadID(event) else { return }
         let toolCall = event["toolCall"] as? [String: Any] ?? [:]
         let tool = toolCall["name"] as? String ?? ""
         let arguments = toolCall["args"] as? [String: Any] ?? [:]
@@ -260,15 +259,62 @@ final class AgentInbox {
             let workspaces = event["workspacePaths"] as? [String] ?? []
             waits = path.map { !Self.isGeminiOwnPlace($0, workspaces: workspaces) } ?? false
         }
-        guard waits else { return }
-        let detail = Self.detail(tool: tool, arguments: arguments)
+        let message = Self.userRequest(event["lastUserInput"] as? String)
+
+        guard waits else {
+            // Sessiz adım: kart varsa "çalışıyor"a geçer (yeni kart açılmaz, çentik yanmaz).
+            update(threadID) { thread in
+                if thread.phase != .working { thread.response = nil }
+                if let message { thread.userMessage = message }
+                Self.setPhase(.working, of: &thread)
+            }
+            return
+        }
         AccessibilityAccess.shared.refresh()
-        addNotice(AgentNotice(
-            agent: .antigravity,
+        let step = AgentStep(
             title: Self.action(tool: tool),
-            command: detail,
-            conversationID: event["conversationId"] as? String
-        ))
+            target: Self.detail(tool: tool, arguments: arguments),
+            conversationID: event["conversationId"] as? String ?? threadID
+        )
+        upsert(threadID, agent: .antigravity) { thread in
+            // Yeni tur başladıysa önceki cevap bu turun değil.
+            if thread.phase != .working { thread.response = nil }
+            if let message { thread.userMessage = message }
+            thread.steps.append(step)
+            Self.setPhase(.working, of: &thread)
+        }
+        onAttention?(.notice(.antigravity))
+    }
+
+    private func handleStop(_ event: [String: Any]) {
+        guard let threadID = Self.threadID(event) else { return }
+        // Alt ajanın bitişi ana sohbetin bitişi değil.
+        if let conversation = event["conversationId"] as? String, conversation != threadID { return }
+        let phase: AgentThread.Phase
+        switch event["terminationReason"] as? String ?? "" {
+        case "NO_TOOL_CALL": phase = .finished
+        case "ERROR": phase = .failed
+        case "USER_CANCELED":
+            // İptalde yeni kart açılmaz; varsa durur.
+            update(threadID) {
+                $0.steps.removeAll()
+                Self.setPhase(.stopped, of: &$0)
+            }
+            return
+        default: phase = .stopped
+        }
+        let transcript = event["transcriptPath"] as? String
+        let message = Self.userRequest(event["lastUserInput"] as? String)
+        Task {
+            let last = await Self.lastTurn(transcriptPath: transcript)
+            upsert(threadID, agent: .antigravity) { thread in
+                thread.steps.removeAll()
+                thread.response = last.response
+                if let user = message ?? last.user { thread.userMessage = user }
+                Self.setPhase(phase, of: &thread)
+            }
+            onAttention?(.notice(.antigravity))
+        }
     }
 
     /// Gemini'nin sormadan yazabildiği yerler: workspace, kendi klasörü (~/.gemini/antigravity), geçici klasörler.
@@ -279,41 +325,6 @@ final class AgentInbox {
         return places.contains { place in
             let root = (place as NSString).standardizingPath
             return target == root || target.hasPrefix(root + "/")
-        }
-    }
-
-    private func addNotice(_ notice: AgentNotice) {
-        notices.insert(notice, at: 0)
-        if notices.count > Self.maxNotices { notices.removeLast(notices.count - Self.maxNotices) }
-        onAttention?(.notice(notice.agent))
-    }
-
-    private func addStopNotice(_ event: [String: Any]) {
-        // Konuşma durduysa Gemini'deki onay da artık beklemiyor.
-        if let conversation = event["conversationId"] as? String {
-            notices.removeAll { $0.command != nil && $0.conversationID == conversation }
-        }
-        // Alt ajanların bitişi bildirilmez, sadece ana konuşmanınki.
-        if let root = event["rootConversationId"] as? String, !root.isEmpty,
-           let conversation = event["conversationId"] as? String, conversation != root {
-            return
-        }
-        let title: String
-        switch event["terminationReason"] as? String ?? "" {
-        case "USER_CANCELED": return
-        case "NO_TOOL_CALL": title = loc("İşini bitirdi")
-        case "ERROR": title = loc("Hata verdi")
-        default: title = loc("Durdu")
-        }
-        let transcript = event["transcriptPath"] as? String
-        Task {
-            let excerpt = await Self.lastResponse(transcriptPath: transcript)
-            addNotice(AgentNotice(
-                agent: .antigravity,
-                title: title,
-                excerpt: excerpt,
-                conversationID: event["conversationId"] as? String
-            ))
         }
     }
 
@@ -334,17 +345,37 @@ final class AgentInbox {
         return tool
     }
 
-    /// Konuşma kaydındaki (JSONL) son model cevabı. Kayıt büyüyebilir, arka planda okunur.
-    @concurrent
-    nonisolated private static func lastResponse(transcriptPath: String?) async -> String? {
-        guard let transcriptPath, let text = try? String(contentsOfFile: transcriptPath, encoding: .utf8) else { return nil }
-        for line in text.split(separator: "\n").reversed() {
-            guard let step = (try? JSONSerialization.jsonObject(with: Data(line.utf8))) as? [String: Any],
-                  step["type"] as? String == "PLANNER_RESPONSE",
-                  let content = step["content"] as? String else { continue }
-            let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmed.isEmpty { return String(trimmed.prefix(20_000)) }
+    /// Kullanıcı mesajı Gemini'nin kaydında `<USER_REQUEST> … </USER_REQUEST>` ve ek bilgilerle sarılı geliyor
+    /// (ölçüldü); sadece istek kısmı alınır.
+    nonisolated private static func userRequest(_ raw: String?) -> String? {
+        guard var text = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+        if let start = text.range(of: "<USER_REQUEST>"), let end = text.range(of: "</USER_REQUEST>"),
+           start.upperBound <= end.lowerBound {
+            text = String(text[start.upperBound..<end.lowerBound])
         }
-        return nil
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : String(trimmed.prefix(2_000))
+    }
+
+    /// Konuşma kaydındaki (JSONL) son kullanıcı mesajı ve son model cevabı. Kayıt büyüyebilir, arka planda okunur.
+    @concurrent
+    nonisolated private static func lastTurn(transcriptPath: String?) async -> (user: String?, response: String?) {
+        guard let transcriptPath, let text = try? String(contentsOfFile: transcriptPath, encoding: .utf8) else {
+            return (nil, nil)
+        }
+        var response: String?
+        for line in text.split(separator: "\n").reversed() {
+            guard let step = (try? JSONSerialization.jsonObject(with: Data(line.utf8))) as? [String: Any] else { continue }
+            let content = (step["content"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            switch step["type"] as? String {
+            case "PLANNER_RESPONSE" where response == nil && !content.isEmpty:
+                response = String(content.prefix(20_000))
+            case "USER_INPUT":
+                return (userRequest(content), response)
+            default:
+                break
+            }
+        }
+        return (nil, response)
     }
 }

@@ -10,13 +10,13 @@ struct AgentsTab: View {
     private let inbox = AgentInbox.shared
 
     var body: some View {
-        if inbox.approvals.isEmpty, inbox.notices.isEmpty {
+        if inbox.approvals.isEmpty, inbox.threads.isEmpty {
             emptyState
         } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(inbox.approvals) { ApprovalCard(approval: $0) }
-                    ForEach(inbox.notices) { NoticeCard(notice: $0) }
+                    ForEach(inbox.threads) { ThreadCard(thread: $0) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
