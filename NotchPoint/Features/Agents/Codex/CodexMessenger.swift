@@ -7,7 +7,7 @@ import AppKit
 import ApplicationServices
 
 /// Çentikten ChatGPT uygulamasındaki bir Codex sohbetine mesaj gönderir ve çalışmayı durdurur (Erişilebilirlik izni
-/// gerekir). Ölçülenler: pencere içeriği `AXEnhancedUserInterface` açılınca ~2 sn içinde görünüyor; açık sohbetin
+/// gerekir). Ölçülenler: pencere içeriği `AXEnhancedUserInterface` açılınca ~2 sn içinde görünüyor (`CodexContent`); açık sohbetin
 /// kimliği hiçbir yerde yok, sadece başlığı var (pencerede ve kenar çubuğunda); tek `AXTextArea` mesaj kutusu
 /// (izin sorusu açıkken yok).
 enum CodexMessenger {
@@ -47,13 +47,18 @@ enum CodexMessenger {
         }
     }
 
-    /// Pencere içeriğini iş süresince görünür yapar. Sürekli açık bırakılmaz: uygulama ekran okuyucu var sanıyor.
+    /// Çentikte Codex kartı görünürken çağrılır; görev iptal edilene (panel kapanana) kadar pencereyi hazır tutar.
+    static func keepReady() async {
+        guard AXIsProcessTrusted(), let pid = AppAX.pid(bundleID) else { return }
+        await CodexContent.shared.begin(pid: pid)
+        while !Task.isCancelled { try? await Task.sleep(for: .seconds(60)) }
+        await CodexContent.shared.end()
+    }
+
     private static func withWindowContent(pid: pid_t, _ work: () async -> SendOutcome) async -> SendOutcome {
-        let app = AppAX.application(pid)
-        let wasOn = AppAX.attribute(app, "AXEnhancedUserInterface") as? Bool ?? false
-        if !wasOn { AXUIElementSetAttributeValue(app, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue) }
+        await CodexContent.shared.begin(pid: pid)
         let outcome = await work()
-        if !wasOn { AXUIElementSetAttributeValue(app, "AXEnhancedUserInterface" as CFString, kCFBooleanFalse) }
+        await CodexContent.shared.end()
         return outcome
     }
 
@@ -62,18 +67,22 @@ enum CodexMessenger {
         var input: AXUIElement?
     }
 
+    private enum Screen {
+        case loading
+        case other
+        case wanted(Page)
+    }
+
     /// Sohbeti (gerekirse arka planda açarak) ekrana getirir. Başlığı bilinmeyen ya da başka bir
     /// sohbetle aynı olan, kimliğini taşıyan adresle açılır; yanlış sohbete yazılmaz.
     private static func reach(session: String, pid: pid_t) async -> Page? {
-        guard await waitForPage(title: nil, pid: pid, attempts: 16) != nil else {
-            // Pencere kapalı olabilir; adres açar.
-            return await openByLink(session: session, title: nil, pid: pid)
-        }
         let title = await uniqueTitle(session: session)
-        if let title {
-            if let page = await waitForPage(title: title, pid: pid, attempts: 1) { return page }
-            if await pressInSidebar(title: title, pid: pid),
-               let page = await waitForPage(title: title, pid: pid, attempts: 10) { return page }
+        switch await waitForScreen(title: title, pid: pid, attempts: 40, acceptsOther: true) {
+        case .wanted(let page): return page
+        case .loading: break // Pencere kapalı olabilir; adres açar.
+        case .other:
+            if let title, await pressInSidebar(title: title, pid: pid),
+               case .wanted(let page) = await waitForScreen(title: title, pid: pid, attempts: 25, acceptsOther: false) { return page }
         }
         return await openByLink(session: session, title: title, pid: pid)
     }
@@ -81,37 +90,57 @@ enum CodexMessenger {
     private static func openByLink(session: String, title: String?, pid: pid_t) async -> Page? {
         guard let url = AgentInbox.codexLink(session: session) else { return nil }
         await AppWindow.openInBackground(url, pid: pid)
-        // Başlıktan doğrulanamıyorsa sayfanın değişmesi için beklenir.
-        if title == nil { try? await Task.sleep(for: .seconds(1.5)) }
-        return await waitForPage(title: title, pid: pid, attempts: 16)
+        guard let title else {
+            // Başlıktan doğrulanamıyor: sayfanın değişmesi için beklenir.
+            try? await Task.sleep(for: .seconds(1.5))
+            for _ in 0..<40 {
+                if let page = await look(title: nil, pid: pid).page { return page }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            return nil
+        }
+        if case .wanted(let page) = await waitForScreen(title: title, pid: pid, attempts: 40, acceptsOther: false) { return page }
+        return nil
     }
 
-    /// Sayfa yüklenince (mesaj kutusu ya da izin sorusu görününce) döner; `title` verilirse sadece o sohbet açıksa.
-    @concurrent
-    nonisolated private static func waitForPage(title: String?, pid: pid_t, attempts: Int) async -> Page? {
-        let app = AppAX.application(pid)
+    /// Sayfa yüklenince döner. `acceptsOther`: başka sohbet açıksa da beklemeden döner.
+    private static func waitForScreen(title: String?, pid: pid_t, attempts: Int, acceptsOther: Bool) async -> Screen {
         for attempt in 0..<attempts {
-            if attempt > 0 { try? await Task.sleep(for: .milliseconds(250)) }
-            for window in AppAX.windows(app) {
-                var isOpen = title == nil
-                var page: Page?
-                var budget = 12_000
-                AppAX.visit(window, budget: &budget) { element in
-                    switch AppAX.role(element) {
-                    case "AXWebArea" where title != nil && AppAX.normalized(AppAX.string(element, "AXTitle") ?? "") == title:
-                        isOpen = true
-                    case "AXTextArea" where isOpen && hasClass(element, "ProseMirror"):
-                        page = Page(input: element)
-                    case "AXGroup" where isOpen && isPromptButtons(element):
-                        page = Page(input: nil)
-                    default: break
-                    }
-                    return page != nil
+            if attempt > 0 { try? await Task.sleep(for: .milliseconds(100)) }
+            let (page, isWanted) = await look(title: title, pid: pid)
+            guard let page else { continue }
+            if isWanted { return .wanted(page) }
+            if acceptsOther { return .other }
+        }
+        return .loading
+    }
+
+    /// Açık sayfa (mesaj kutusu ya da izin sorusu görünüyorsa) ve aranan başlıkta olup olmadığı.
+    @concurrent
+    nonisolated private static func look(title: String?, pid: pid_t) async -> (page: Page?, isWanted: Bool) {
+        var other: Page?
+        for window in AppAX.windows(AppAX.application(pid)) {
+            var isWanted = false
+            var page: Page?
+            var budget = 12_000
+            AppAX.visit(window, budget: &budget) { element in
+                switch AppAX.role(element) {
+                case "AXWebArea" where title != nil && AppAX.normalized(AppAX.string(element, "AXTitle") ?? "") == title:
+                    isWanted = true
+                case "AXTextArea" where hasClass(element, "ProseMirror"):
+                    page = Page(input: element)
+                case "AXGroup" where isPromptButtons(element):
+                    page = Page(input: nil)
+                default: break
                 }
-                if let page { return page }
+                return page != nil
+            }
+            if let page {
+                if isWanted { return (page, true) }
+                other = other ?? page
             }
         }
-        return nil
+        return (other, false)
     }
 
     @concurrent

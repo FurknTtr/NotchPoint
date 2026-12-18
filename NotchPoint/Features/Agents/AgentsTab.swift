@@ -25,7 +25,12 @@ struct AgentsTab: View {
         }
         .onAppear { swipe.start { dismiss($0) } }
         .onDisappear { swipe.stop() }
+        .task(id: hasCodexCard) {
+            if hasCodexCard { await CodexMessenger.keepReady() }
+        }
     }
+
+    private var hasCodexCard: Bool { inbox.threads.contains { $0.agent == .codex } }
 
     @ViewBuilder
     private var cards: some View {
