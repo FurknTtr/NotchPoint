@@ -105,6 +105,14 @@ final class AppSettings {
         didSet { save() }
     }
 
+    /// AI sekmesinde seçili kart filtreleri (`CardFilter`); son seçim hatırlanır.
+    var aiFilterProgress: String? = nil {
+        didSet { save() }
+    }
+    var aiFilterAgent: String? = nil {
+        didSet { save() }
+    }
+
     // MARK: - Kalıcılık
 
     /// Diske yazılan biçim. Yeni ayarlar eklendikçe buraya opsiyonel alan olarak eklenir.
@@ -118,6 +126,8 @@ final class AppSettings {
         var spotifyClientID: String?
         var showsCaffeinateToggle: Bool?
         var agentGlowColors: [String: String]?
+        var aiFilterProgress: String?
+        var aiFilterAgent: String?
         var language: AppLanguage?
     }
 
@@ -136,6 +146,8 @@ final class AppSettings {
             spotifyClientID = stored.spotifyClientID ?? ""
             showsCaffeinateToggle = stored.showsCaffeinateToggle ?? true
             agentGlowColors = stored.agentGlowColors ?? [:]
+            aiFilterProgress = stored.aiFilterProgress
+            aiFilterAgent = stored.aiFilterAgent
             chosenLanguage = stored.language
         }
         AppLanguage.current = language
@@ -152,6 +164,8 @@ final class AppSettings {
             spotifyClientID: spotifyClientID,
             showsCaffeinateToggle: showsCaffeinateToggle,
             agentGlowColors: agentGlowColors,
+            aiFilterProgress: aiFilterProgress,
+            aiFilterAgent: aiFilterAgent,
             language: chosenLanguage
         )
         let encoder = JSONEncoder()

@@ -9,8 +9,6 @@ import SwiftUI
 struct AgentsTab: View {
     private let inbox = AgentInbox.shared
     @State private var scroller = CardScroller()
-    /// Panel kapanınca sıfırlanır; gizlenmiş bir onay isteği unutulmasın.
-    @State private var filter = CardFilter()
     /// Kartı sola kaydırınca kaldırır.
     @State private var swipe = RowSwipeTracker<AgentThread.ID>(threshold: 60, maxOffset: 90, leftOnly: true)
 
@@ -21,7 +19,7 @@ struct AgentsTab: View {
             } else {
                 HStack(alignment: .top, spacing: 8) {
                     cards
-                    CardFilterBar(filter: $filter)
+                    CardFilterBar(filter: Binding { CardFilter.saved } set: { CardFilter.saved = $0 })
                 }
             }
         }
@@ -31,7 +29,7 @@ struct AgentsTab: View {
 
     @ViewBuilder
     private var cards: some View {
-        let shown = inbox.threads.filter(filter.matches)
+        let shown = inbox.threads.filter(CardFilter.saved.matches)
         if shown.isEmpty {
             Text(loc("Bu filtrede kart yok"))
                 .font(.callout)
