@@ -25,10 +25,11 @@ struct NotchPointApp: App {
 
 /// Menü çubuğu simgesinin menüsü.
 private struct MenuBarMenu: View {
+    @Environment(\.openSettings) private var openSettings
+
     var body: some View {
-        SettingsLink {
-            Text(loc("Ayarlar…"))
-        }
+        // `SettingsLink` zaten açık olan pencereyi öne getirmiyor.
+        Button(loc("Ayarlar…")) { openSettings.openInFront() }
         .keyboardShortcut(",")
 
         Divider()
