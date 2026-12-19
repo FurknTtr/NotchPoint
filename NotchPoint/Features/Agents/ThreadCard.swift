@@ -125,7 +125,12 @@ struct ThreadCard: View {
                     .foregroundStyle(.white.opacity(0.4))
             }
             Spacer(minLength: 4)
-            pinButton
+            // İkisinin dokunma alanı zaten boşluklu.
+            HStack(spacing: 0) {
+                CardNameTag(thread: thread)
+                pinButton
+            }
+            .layoutPriority(-1)
         }
         .font(.system(size: 12))
     }

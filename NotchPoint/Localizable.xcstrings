@@ -2861,6 +2861,26 @@
         }
       }
     },
+    "İsim ver" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a name"
+          }
+        }
+      }
+    },
+    "İsmi değiştir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change name"
+          }
+        }
+      }
+    },
     "İzin isteklerine İzin ver / Reddet" : {
       "localizations" : {
         "en" : {

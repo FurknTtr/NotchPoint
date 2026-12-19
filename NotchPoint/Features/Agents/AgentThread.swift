@@ -42,6 +42,8 @@ struct AgentThread: Identifiable {
     var closingQuestion: ClosingQuestion?
     /// Claude: tur sürerken oturum kaydının takibi (ClaudeTranscript); tur bitince bırakılır.
     var watch: ThreadWatch?
+    /// Etiketle verilen isim; boşsa yok. Kart kalkınca gider.
+    var name = ""
     /// Sağ üstteki iğne: kart hep en üstte durur.
     var isPinned = false
     var updated = Date.now

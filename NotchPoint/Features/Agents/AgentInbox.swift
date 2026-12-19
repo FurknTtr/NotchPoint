@@ -112,6 +112,10 @@ final class AgentInbox {
         threads.filter { !$0.isPinned }.dropFirst(Self.maxThreads).forEach { dismissThread($0.id) }
     }
 
+    func setName(_ id: AgentThread.ID, _ name: String) {
+        update(id) { $0.name = name }
+    }
+
     func togglePin(_ id: AgentThread.ID) {
         update(id) { $0.isPinned.toggle() }
         sortThreads()
