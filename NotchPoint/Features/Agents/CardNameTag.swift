@@ -29,7 +29,7 @@ struct CardNameTag: View {
                     if !isEditing, !thread.name.isEmpty {
                         Text(verbatim: thread.name)
                             .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.8))
+                            .foregroundStyle(thread.agent.glowColor)
                             .lineLimit(1)
                     }
                     TagIcon(isFilled: !thread.name.isEmpty)
@@ -47,6 +47,7 @@ struct CardNameTag: View {
         TextField(loc("İsim ver"), text: name)
             .textFieldStyle(.plain)
             .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(thread.agent.glowColor)
             .padding(.horizontal, 8)
             .frame(width: 140, height: 18)
             .background(Capsule().fill(.white.opacity(0.12)))
