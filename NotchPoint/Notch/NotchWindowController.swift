@@ -108,7 +108,9 @@ final class NotchWindowController {
         // Klavyeyle açıkken başka bir yere tıklanırsa (panel klavyeyi kaybederse) kapan.
         resignKeyTask = Task { [weak self] in
             for await notification in NotificationCenter.default.notifications(named: NSWindow.didResignKeyNotification) {
-                guard let self, (notification.object as? NSWindow) === self.panel, self.isOpenedByKeyboard else { continue }
+                guard let self, (notification.object as? NSWindow) === self.panel, self.isOpenedByKeyboard,
+                      // Klavyeyi alan kendi açtığımız bir şeyse (ör. Quick Look) panel kalır.
+                      !PanelHold.isActive(besides: Self.keyboardHoldReason) else { continue }
                 self.close()
             }
         }

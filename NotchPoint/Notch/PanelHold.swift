@@ -13,6 +13,9 @@ enum PanelHold {
 
     static var isActive: Bool { !reasons.isEmpty }
 
+    /// Verilen dışında bir sebep var mı.
+    static func isActive(besides reason: String) -> Bool { reasons.contains { $0 != reason } }
+
     static func hold(_ reason: String) {
         reasons.insert(reason)
     }

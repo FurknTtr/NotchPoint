@@ -18,6 +18,7 @@ struct ClipboardCard: View {
     let onName: () -> Void
     let onNamed: () -> Void
     let onPin: () -> Void
+    let onPreview: () -> Void
 
     static let height: CGFloat = 96
 
@@ -107,11 +108,32 @@ struct ClipboardCard: View {
                 if item.isPinned { ClipboardPinControls.pinMark }
                 Color.clear.frame(width: 16, height: 14)
             } else {
+                if hidesContent { previewButton }
                 ClipboardPinControls(item: item, isCardHovered: isHovered, onName: onName, onPin: onPin)
             }
         }
         .font(.system(size: 10))
         .labelStyle(.titleAndIcon)
+    }
+
+    /// Kartta tamamı görünmüyor olabilir: görseller ve dört satıra sığmayan metinler.
+    private var hidesContent: Bool {
+        if item.kind == .image || item.kind == .richTextWithImages { return true }
+        let text = item.previewText ?? ""
+        return text.count > 120 || text.split(separator: "\n", omittingEmptySubsequences: false).count > 4
+    }
+
+    private var previewButton: some View {
+        Button(action: onPreview) {
+            Image(systemName: "eye")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.45))
+                .frame(width: 18, height: 14)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("Quick Look")
+        .opacity(isHovered ? 1 : 0)
     }
 
     @ViewBuilder

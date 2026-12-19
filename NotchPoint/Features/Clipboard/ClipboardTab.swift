@@ -4,6 +4,7 @@
 //
 
 import AppKit
+import QuickLook
 import SwiftUI
 
 /// Pano geçmişi, kart ızgarası. Tıkla: tekrar panoya kopyala. Sürükle: dosya olarak bırakılır
@@ -12,6 +13,8 @@ import SwiftUI
 /// Başlıktaki baloncuklar görselleri, metinleri ya da iğnelileri süzer (`ClipboardFilter`). İğneliler
 /// süzülüyken kartlar birbirinin üstüne sürüklenip sıralanır.
 /// "Seç" (veya ⌘-tık): kartlar seçilir; seçilenlerden birini sürükleyince hepsi birlikte gider, "Sil" seçilenleri siler.
+///
+/// Boşluk: farenin altındaki (ya da oklarla seçilen) kartı önizler; ← → ile diğerlerine geçilir.
 ///
 /// Klavye: ←→↑↓ kart seç · ⏎ seçiliyi kopyala · en üst satırda ↑ (veya seçim yokken Esc)
 /// sekme çubuğuna çıkar (`NotchKeyboard`).
@@ -39,7 +42,9 @@ struct ClipboardTab: View {
     /// Başlıkta kısa süre görünen uyarı (iğneler dolu).
     @State private var notice: String?
     private static let minCardWidth: CGFloat = 180
-    private static let gridSpacing: CGFloat = 8
+    static let gridSpacing: CGFloat = 8
+    @State private var locator = ClipboardGridLocator()
+    @State private var preview = ClipboardPreview()
 
     var body: some View {
         if let translatingItem {
@@ -69,11 +74,12 @@ struct ClipboardTab: View {
                             }
                             // Sürüklenen kart seçiliyse bütün seçilenler birlikte gider, değilse sadece kendisi.
                             .clipboardDragContainer(selection: isBatchSelecting ? batchIDs : [], file: dragFile)
+                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { locator.gridFrame = $0 }
                         }
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { locator.viewport = $0 }
                         .scrollIndicators(.never)
-                        // Uyarlanabilir ızgara: sığan sütun = (genişlik + aralık) / (en az kart + aralık).
                         .onGeometryChange(for: Int.self) { geometry in
-                            max(1, Int((geometry.size.width + Self.gridSpacing) / (Self.minCardWidth + Self.gridSpacing)))
+                            Self.columnCount(width: geometry.size.width)
                         } action: { columnCount = $0 }
                         .onChange(of: selectedID) { _, id in
                             guard let id else { return }
@@ -86,6 +92,8 @@ struct ClipboardTab: View {
             .focused($isGridFocused)
             .focusEffectDisabled()
             .onKeyPress(phases: .down, action: handleKey)
+            .quickLookPreview($preview.url, in: preview.urls)
+            .onDisappear { preview.close() }
             // Sekme çubuğundan ↓ / ⏎ ile inilince ızgara odak alır, seçili yoksa ilk kart seçilir.
             .onChange(of: NotchKeyboard.shared.contentFocusRequest) {
                 isGridFocused = true
@@ -93,6 +101,11 @@ struct ClipboardTab: View {
             }
             .transition(.opacity)
         }
+    }
+
+    /// Uyarlanabilir ızgara: sığan sütun = (genişlik + aralık) / (en az kart + aralık).
+    static func columnCount(width: CGFloat) -> Int {
+        max(1, Int((width + gridSpacing) / (minCardWidth + gridSpacing)))
     }
 
     private var visibleItems: [ClipboardItem] { filter.apply(to: store.items) }
@@ -105,6 +118,15 @@ struct ClipboardTab: View {
             guard press.key == .escape else { return .ignored }
             store.setName(naming.oldName, of: naming.id)
             self.naming = nil
+            return .handled
+        }
+        if preview.isOpen {
+            switch press.key {
+            case .space, .escape: preview.close()
+            case .leftArrow, .upArrow: preview.step(by: -1)
+            case .rightArrow, .downArrow: preview.step(by: 1)
+            default: return .ignored
+            }
             return .handled
         }
         let ids = visibleItems.map(\.id)
@@ -121,6 +143,8 @@ struct ClipboardTab: View {
                 return .handled
             }
             move(to: index - columnCount, in: ids)
+        case .space:
+            previewCurrent()
         case .return:
             guard let item = store.items.first(where: { $0.id == selectedID }) else { return .ignored }
             activate(item)
@@ -142,7 +166,30 @@ struct ClipboardTab: View {
     /// Kenarlarda durur (başa/sona sarmaz).
     private func move(to index: Int, in ids: [UUID]) {
         guard !ids.isEmpty else { return }
+        locator.didMoveByKeyboard()
         selectedID = ids[min(max(index, 0), ids.count - 1)]
+    }
+
+    // MARK: - Önizleme
+
+    /// Seçim modunda seçilenler; değilse en son ne kullanıldıysa: fare oynadıysa altındaki kart, oklarla gezildiyse
+    /// seçili kart.
+    private func previewCurrent() {
+        let items = visibleItems
+        let hovered = locator.indexUnderMouse(count: items.count).map { items[$0] }
+        if !batchItems.isEmpty {
+            showPreview(batchItems.first { $0.id == hovered?.id } ?? batchItems[0])
+            return
+        }
+        let selected = items.first { $0.id == selectedID }
+        let usesKeyboard = selected != nil && !locator.hasMouseMovedSinceKeyboard
+        if let item = usesKeyboard ? selected : hovered ?? selected { showPreview(item) }
+    }
+
+    /// ← → ile seçilenler arasında, kart seçili değilse görünen bütün kartlar arasında gezilir.
+    private func showPreview(_ item: ClipboardItem) {
+        let group = batchItems.contains { $0.id == item.id } ? batchItems : visibleItems
+        preview.open(fileURL(for: item), in: group.compactMap(fileURL))
     }
 
     // MARK: - Başlık
@@ -270,11 +317,13 @@ struct ClipboardTab: View {
         }
     }
 
-    /// Kartın sürüklenen dosyası: görsel ve uzun metin kendi dosyası, kısa metin o anda yazılan .txt.
+    /// Kartın sürüklenen ve önizlenen dosyası: görsel ve uzun metin kendi dosyası, kısa metin o anda yazılan .txt.
+    private func fileURL(for item: ClipboardItem) -> URL? {
+        store.exportURL(for: item) ?? store.textFileURL(for: item)
+    }
+
     private func dragFile(for id: UUID) -> ClipboardDragFile? {
-        guard let item = store.items.first(where: { $0.id == id }),
-              let url = store.exportURL(for: item) ?? store.textFileURL(for: item)
-        else { return nil }
+        guard let item = store.items.first(where: { $0.id == id }), let url = fileURL(for: item) else { return nil }
         return ClipboardDragFile(id: id, url: url)
     }
 
@@ -299,7 +348,8 @@ struct ClipboardTab: View {
             isNaming: naming?.id == item.id,
             onName: { startNaming(item) },
             onNamed: { finishNaming(item.id) },
-            onPin: { togglePin(item) }
+            onPin: { togglePin(item) },
+            onPreview: { showPreview(item) }
         )
             .overlay(alignment: .topTrailing) {
                 if isBatchSelecting { batchMark(number: batchNumber) }
@@ -313,6 +363,7 @@ struct ClipboardTab: View {
             .onTapGesture { activate(item) }
             .contextMenu {
                 Button(loc("Kopyala")) { copy(item) }
+                Button("Quick Look") { showPreview(item) }
                 Button(item.isPinned ? loc("İğneyi kaldır") : loc("İğnele")) { togglePin(item) }
                 if item.isPinned {
                     Button(item.name == nil ? loc("İsim ver") : loc("İsmi değiştir")) { startNaming(item) }
