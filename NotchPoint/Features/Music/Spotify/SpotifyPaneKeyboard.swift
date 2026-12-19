@@ -20,7 +20,7 @@ final class SpotifyPaneKeyboard {
     private(set) var listIndex: Int?
 
     /// Yazı kutusu odakta mı (görünüm bildirir). Değilse tuşlara dokunulmaz.
-    @ObservationIgnored var isFieldFocused = false
+    var isFieldFocused = false
     /// Alandan klavyeyle çıkış (büyüteç baloncuğuna dönülür).
     @ObservationIgnored private var onExit: () -> Void = {}
     @ObservationIgnored private var monitor: Any?

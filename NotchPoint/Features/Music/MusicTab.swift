@@ -40,6 +40,10 @@ struct MusicTab: View {
         .onChange(of: NotchKeyboard.shared.isTabBarFocused) { _, onTabBar in
             if onTabBar { keyFocus = nil }
         }
+        // Arama kutusuna geçilince düğmedeki çerçeve kalmasın.
+        .onChange(of: SpotifyPaneKeyboard.shared.isFieldFocused) { _, onField in
+            if onField { keyFocus = nil }
+        }
         // Panel her açıldığında (sekme kapanınca görünüm kaldırılıyor): beğeni sorulur, telefondan
         // vb. değiştirilmiş olabilecek karıştırma / tekrar modu tazelenir.
         .onAppear {
@@ -232,6 +236,10 @@ struct MusicTab: View {
     }
 
     private func handleKey(_ press: KeyPress) -> KeyPress.Result {
+        // Arama kutusunda yazarken tuşlar kutudan önce buraya geliyor (ölçüldü). Karışılmazsa kutuya gider; yoksa ilk harf
+        // kayboluyor, boşluk da oynat/duraklat'a basıyordu.
+        if showsSearch, SpotifyPaneKeyboard.shared.isFieldFocused { return .ignored }
+        if continueTyping(press) { return .handled }
         guard nowPlaying.hasTrack else {
             if press.key == .upArrow || press.key == .escape { NotchKeyboard.shared.focusTabBar() }
             return .handled
@@ -266,6 +274,21 @@ struct MusicTab: View {
         case .none: break
         }
         return .handled
+    }
+
+    /// Arama açıkken bir düğmeye (ör. sonuçtaki ▶) tıklamak odağı kutudan alıyor (ölçüldü); yazmaya devam edilirse yazı
+    /// kaldığı yerden kutuya girer. Klavyeyle bir düğme seçiliyse tuşlar onundur.
+    private func continueTyping(_ press: KeyPress) -> Bool {
+        guard showsSearch, spotify.isConnected, keyFocus == nil,
+              press.modifiers.isDisjoint(with: [.command, .control]) else { return false }
+        let isText = !press.characters.isEmpty && press.characters.unicodeScalars.allSatisfy {
+            // Denetim karakterleri ve ok/işlev tuşlarının özel kodları yazı değil.
+            $0.value >= 0x20 && $0.value != 0x7F && !(0xF700...0xF8FF).contains($0.value)
+        }
+        guard isText || press.key == .delete else { return false }
+        if isText { spotify.searchText += press.characters }
+        paneFocusRequest += 1
+        return true
     }
 
     private func perform(_ key: MusicKey) {

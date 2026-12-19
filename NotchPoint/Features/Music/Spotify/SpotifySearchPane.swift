@@ -42,7 +42,11 @@ struct SpotifySearchPane: View {
                 }
             }
         }
-        .onChange(of: focusRequest) { isFieldFocused = true }
+        .onChange(of: focusRequest) {
+            isFieldFocused = true
+            // Kutu odaklanınca bütün yazıyı seçiyor, sonraki harf onu silerdi; imleç sona alınır.
+            Task { (NSApp.keyWindow?.firstResponder as? NSTextView)?.moveToEndOfDocument(nil) }
+        }
         .onChange(of: isFieldFocused) { _, focused in keys.isFieldFocused = focused }
         // İçerik değişince (yeni arama, liste açıldı/kapandı) seçim yazıya döner.
         .onChange(of: spotify.searchText) { keys.resetSelection() }
