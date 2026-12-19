@@ -15,6 +15,8 @@ struct MusicTab: View {
 
     /// Klavyeyle odaklanılan düğme / baloncuk (`MusicKeyboard.swift`).
     @State private var keyFocus: MusicKey?
+    /// Beğeniye çıkılan kontrol (↓ ile oraya dönülür).
+    @State private var lastControl = MusicKey.playPause
     @FocusState private var isKeyboardFocused: Bool
     /// Arama alanına klavyeyle girilince artar (alan yazı kutusunu odaklar).
     @State private var paneFocusRequest = 0
@@ -79,11 +81,7 @@ struct MusicTab: View {
                 .frame(maxWidth: showsRightPane ? 170 : .infinity, maxHeight: 120, alignment: .leading)
 
             if showsSearch {
-                // Alandan Esc (veya en üstte ↑ / sağa çıkış) ile büyüteç baloncuğuna dönülür.
-                SpotifySearchPane(focusRequest: paneFocusRequest) {
-                    keyFocus = .search
-                    isKeyboardFocused = true
-                }
+                SpotifySearchPane(focusRequest: paneFocusRequest, onExit: leavePane)
                     .frame(height: 140)
                     .transition(.opacity)
             } else if showsLyrics {
@@ -146,19 +144,10 @@ struct MusicTab: View {
     }
 
     private var bubbles: some View {
-        // Spotify'da 2. baloncuk (arama) var; küçük haldeyken alt alta sığsın diye aralık daralır.
-        VStack(alignment: .trailing, spacing: showsRightPane && isSpotify ? 4 : 8) {
-            // Geniş halde Sözler ile büyüteç yan yana (yükseklik 3 baloncuğu geçmesin);
-            // küçük halde ikonlar alt alta.
-            if showsRightPane {
-                lyricsBubble
-                if isSpotify { searchBubble }
-            } else {
-                HStack(spacing: 6) {
-                    lyricsBubble
-                    if isSpotify { searchBubble }
-                }
-            }
+        // Hep alt alta: ↑ ↓ ile gezilirken ekrandaki yerleriyle tutsun.
+        VStack(alignment: .trailing, spacing: showsRightPane ? 4 : 8) {
+            lyricsBubble
+            if isSpotify { searchBubble }
         }
     }
 
@@ -218,13 +207,12 @@ struct MusicTab: View {
 
     // MARK: - Klavye
 
-    /// Ekrandaki sırayla, görünen kontroller.
+    /// Ekrandaki sırayla, görünen kontroller (beğeni bunların üstünde, ayrı).
     private var controlKeys: [MusicKey] {
         var keys: [MusicKey] = []
         if modes.isShuffling != nil { keys.append(.shuffle) }
         keys += [.previous, .playPause, .next]
         if modes.repeatMode != nil { keys.append(.repeatMode) }
-        if modes.isLiked != nil { keys.append(.like) }
         return keys
     }
 
@@ -233,6 +221,23 @@ struct MusicTab: View {
         var keys: [MusicKey] = [.lyrics]
         if isSpotify { keys.append(.search) }
         return keys
+    }
+
+    private var navigator: MusicKeyNavigator {
+        // Spotify bağlı değilken arama alanında yazı kutusu yok, girilecek yer de yok.
+        MusicKeyNavigator(controls: controlKeys, hasLike: modes.isLiked != nil, bubbles: bubbleKeys,
+                          hasPane: showsSearch && spotify.isConnected, lastControl: lastControl)
+    }
+
+    /// Arama alanından klavyeyle çıkış: ← son kontrole, → Sözler'e, ↑ / Esc büyütece.
+    private func leavePane(_ direction: MusicKeyNavigator.MoveDirection) {
+        let target = switch direction {
+        case .left: navigator.leftOfPane
+        case .right: navigator.rightOfPane
+        case .up, .down: MusicKeyNavigator.Target.key(.search)
+        }
+        if case .key(let key) = target { keyFocus = key }
+        isKeyboardFocused = true
     }
 
     private func handleKey(_ press: KeyPress) -> KeyPress.Result {
@@ -244,9 +249,9 @@ struct MusicTab: View {
             if press.key == .upArrow || press.key == .escape { NotchKeyboard.shared.focusTabBar() }
             return .handled
         }
-        let navigator = MusicKeyNavigator(controls: controlKeys, bubbles: bubbleKeys, hasPane: showsSearch)
+        let focusable = controlKeys + bubbleKeys + (modes.isLiked != nil ? [.like] : [])
         // Odak yoksa (ör. fareyle açılmış) ilk ok oynat/duraklat'a gelir.
-        guard let current = keyFocus, controlKeys.contains(current) || bubbleKeys.contains(current) else {
+        guard let current = keyFocus, focusable.contains(current) else {
             if press.key == .escape { NotchKeyboard.shared.focusTabBar() } else { keyFocus = .playPause }
             return .handled
         }
@@ -268,7 +273,9 @@ struct MusicTab: View {
         }
 
         switch navigator.target(from: current, direction) {
-        case .key(let key): keyFocus = key
+        case .key(let key):
+            if key == .like { lastControl = current }
+            keyFocus = key
         case .tabBar: NotchKeyboard.shared.focusTabBar()
         case .pane: paneFocusRequest += 1
         case .none: break

@@ -11,13 +11,13 @@ import SwiftUI
 /// sağa/sola kaydırmak sıraya ekler; çift tık da çalar.
 ///
 /// Klavye (`SpotifyPaneKeyboard`): yazı kutusunda ↓ listeye iner; listede ↑ ↓ gez · şarkıda ⏎ çal ·
-/// çalma listesinde ⏎ çal, boşluk aç · açık listede ← geri; listenin başında ↑ kutuya döner.
-/// Kutuda ↑ / Esc baloncuklara çıkar (`onExit`).
+/// çalma listesinde ⏎ aç, boşluk çal · açık listede ← geri; listenin başında ↑ kutuya döner.
+/// ← → yandaki bloklara, kutuda ↑ / Esc büyütece çıkar (`onExit`).
 struct SpotifySearchPane: View {
     /// Müzik sekmesi klavyeyle bu alana girince artar; yazı kutusu odaklanır.
     var focusRequest = 0
-    /// Klavyeyle alandan çıkış (büyüteç baloncuğuna dönülür).
-    var onExit: () -> Void = {}
+    /// Klavyeyle alandan çıkış ve yönü.
+    var onExit: (MusicKeyNavigator.MoveDirection) -> Void = { _ in }
 
     private let spotify = SpotifyFeatures.shared
     private let browser = SpotifyPlaylistBrowser.shared
