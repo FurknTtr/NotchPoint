@@ -9,7 +9,8 @@ import SwiftUI
 /// Pano geçmişi, kart ızgarası. Tıkla: tekrar panoya kopyala. Sürükle: dosya olarak bırakılır
 /// (görsel, uzun/görselli metin kendi dosyasıyla; kısa metin o anda yazılan .txt ile).
 /// Sağ tık: Kopyala / İğnele / Çevir / Finder'da Göster / Sil. "Çevir" paneli ikiye böler.
-/// Başlıktaki baloncuklar görselleri, metinleri ya da iğnelileri süzer (`ClipboardFilter`).
+/// Başlıktaki baloncuklar görselleri, metinleri ya da iğnelileri süzer (`ClipboardFilter`). İğneliler
+/// süzülüyken kartlar birbirinin üstüne sürüklenip sıralanır.
 /// "Seç" (veya ⌘-tık): kartlar seçilir; seçilenlerden birini sürükleyince hepsi birlikte gider, "Sil" seçilenleri siler.
 ///
 /// Klavye: ←→↑↓ kart seç · ⏎ seçiliyi kopyala · en üst satırda ↑ (veya seçim yokken Esc)
@@ -336,6 +337,7 @@ struct ClipboardTab: View {
             }
             // Sürüklenecek dosyayı ızgaradaki kap verir (seçiliyse diğer seçilenlerle birlikte).
             .clipboardDraggable(id: item.id, file: dragFile)
+            .sortsPins(filter.pinnedOnly, onto: item.id)
     }
 
     /// Seçim modunda kartın köşesi: boş daire ya da seçim sırası.

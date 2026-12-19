@@ -194,6 +194,19 @@ final class ClipboardStore {
         return true
     }
 
+    /// İğnelilerin sırası iğnelenme anına göre; sıra değişince anlar yeni sıraya göre dağıtılır. `false`: değişmedi.
+    @discardableResult
+    func movePins(_ ids: [ClipboardItem.ID], onto target: ClipboardItem.ID) -> Bool {
+        let pinned = ClipboardFilter(pinnedOnly: true).apply(to: items)
+        guard let order = PinOrder.moving(ids, onto: target, in: pinned.map(\.id)) else { return false }
+        withAnimation(.snappy(duration: 0.25)) {
+            for (id, date) in zip(order, pinned.map(\.pinnedAt)) {
+                update(id) { $0.pinnedAt = date }
+            }
+        }
+        return true
+    }
+
     /// Boş isim, isimsiz demek.
     func setName(_ name: String, of id: ClipboardItem.ID) {
         update(id) { $0.name = name.isEmpty ? nil : name }
