@@ -526,6 +526,16 @@
         }
       }
     },
+    "Bir daha gösterme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't show again"
+          }
+        }
+      }
+    },
     "Bir kerelik kurulum" : {
       "localizations" : {
         "en" : {
@@ -1131,6 +1141,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Are you sure?"
+          }
+        }
+      }
+    },
+    "En fazla %lld kart iğnelenir. Bunu iğnelersen en alttakinin iğnesi kalkar:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can pin up to %lld cards. Pinning this one unpins the bottom one:"
           }
         }
       }
@@ -2917,6 +2937,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Works without it"
+          }
+        }
+      }
+    },
+    "İğnele" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pin"
           }
         }
       }

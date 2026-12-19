@@ -32,10 +32,7 @@ struct CardNameTag: View {
                             .foregroundStyle(.white.opacity(0.8))
                             .lineLimit(1)
                     }
-                    Image(systemName: thread.name.isEmpty ? "tag" : "tag.fill")
-                        .font(.system(size: 10, weight: .semibold))
-                        // Simge sağ üste bakıyor; sola çevrilir.
-                        .rotationEffect(.degrees(-135))
+                    TagIcon(isFilled: !thread.name.isEmpty)
                         .foregroundStyle(thread.name.isEmpty ? .white.opacity(0.35) : thread.agent.glowColor)
                         .frame(width: 20, height: 16)
                 }

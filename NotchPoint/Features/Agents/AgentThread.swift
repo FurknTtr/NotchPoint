@@ -44,8 +44,9 @@ struct AgentThread: Identifiable {
     var watch: ThreadWatch?
     /// Etiketle verilen isim; boşsa yok. Kart kalkınca gider.
     var name = ""
-    /// Sağ üstteki iğne: kart hep en üstte durur.
-    var isPinned = false
+    /// Sağ üstteki iğnenin basıldığı an; iğneli kart hep en üstte durur. `nil`: iğneli değil.
+    var pinnedAt: Date?
+    var isPinned: Bool { pinnedAt != nil }
     var updated = Date.now
     /// Son durum değişikliği; "Çalışıyor · 2 dk" için.
     var phaseSince = Date.now

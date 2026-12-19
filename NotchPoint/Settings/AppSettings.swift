@@ -110,6 +110,11 @@ final class AppSettings {
         didSet { save() }
     }
 
+    /// İğneler doluyken çıkan uyarıda "Bir daha gösterme" seçildi (`PinLimitNotice`).
+    var skipsPinLimitNotice: Bool = false {
+        didSet { save() }
+    }
+
     /// AI sekmesinde seçili kart filtreleri (`CardFilter`); son seçim hatırlanır.
     var aiFilterProgress: String? = nil {
         didSet { save() }
@@ -132,6 +137,7 @@ final class AppSettings {
         var showsCaffeinateToggle: Bool?
         var agentGlowColors: [String: String]?
         var codexHooksConfirmed: Bool?
+        var skipsPinLimitNotice: Bool?
         var aiFilterProgress: String?
         var aiFilterAgent: String?
         var language: AppLanguage?
@@ -153,6 +159,7 @@ final class AppSettings {
             showsCaffeinateToggle = stored.showsCaffeinateToggle ?? true
             agentGlowColors = stored.agentGlowColors ?? [:]
             codexHooksConfirmed = stored.codexHooksConfirmed ?? false
+            skipsPinLimitNotice = stored.skipsPinLimitNotice ?? false
             aiFilterProgress = stored.aiFilterProgress
             aiFilterAgent = stored.aiFilterAgent
             chosenLanguage = stored.language
@@ -172,6 +179,7 @@ final class AppSettings {
             showsCaffeinateToggle: showsCaffeinateToggle,
             agentGlowColors: agentGlowColors,
             codexHooksConfirmed: codexHooksConfirmed,
+            skipsPinLimitNotice: skipsPinLimitNotice,
             aiFilterProgress: aiFilterProgress,
             aiFilterAgent: aiFilterAgent,
             language: chosenLanguage

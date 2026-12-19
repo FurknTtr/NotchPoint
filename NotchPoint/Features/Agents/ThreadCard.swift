@@ -21,6 +21,8 @@ struct ThreadCard: View {
     let thread: AgentThread
     /// Uzun cevap ve mesajın tamamı: sağ üstteki ok düğmesiyle (ya da kısa hale tıklayınca) açılır/kapanır.
     @State private var isExpanded = false
+    /// İğneler dolu, hangisinin kalkacağı soruluyor.
+    @State private var showsPinLimit = false
     /// Kartın AI sekmesinin kaydırma alanındaki yeri.
     @State private var frameInScroll: CGRect = .zero
 
@@ -54,6 +56,16 @@ struct ThreadCard: View {
             .offset(y: iconOffset)
             VStack(alignment: .leading, spacing: 4) {
                 header
+                if showsPinLimit, !thread.isPinned, let replaced = inbox.pinToReplace {
+                    PinLimitNotice(replaced: replaced) {
+                        withAnimation(.snappy) { showsPinLimit = false }
+                    } onPin: {
+                        withAnimation(.snappy) {
+                            showsPinLimit = false
+                            inbox.togglePin(thread.id)
+                        }
+                    }
+                }
                 if let message = thread.userMessage {
                     UserMessageView(text: message, tint: thread.agent.glowColor, isExpanded: $isExpanded)
                 }
@@ -136,7 +148,7 @@ struct ThreadCard: View {
     }
 
     private var pinButton: some View {
-        Button { withAnimation(.snappy) { inbox.togglePin(thread.id) } } label: {
+        Button(action: togglePin) {
             Image(systemName: thread.isPinned ? "pin.fill" : "pin")
                 .font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(thread.isPinned ? thread.agent.glowColor : .white.opacity(0.35))
@@ -145,6 +157,18 @@ struct ThreadCard: View {
         }
         .buttonStyle(.plain)
         .help(thread.isPinned ? loc("İğneyi kaldır") : loc("En üste iğnele"))
+    }
+
+    private func togglePin() {
+        let asksFirst = !thread.isPinned && inbox.pinToReplace != nil && !AppSettings.shared.skipsPinLimitNotice
+        withAnimation(.snappy) {
+            if asksFirst {
+                showsPinLimit.toggle()
+            } else {
+                showsPinLimit = false
+                inbox.togglePin(thread.id)
+            }
+        }
     }
 
     private var title: String {
