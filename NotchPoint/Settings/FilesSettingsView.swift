@@ -76,7 +76,7 @@ struct FilesSettingsView: View {
         } header: {
             Text(loc("Favori klasörler"))
         } footer: {
-            Text(loc("Çentikteki konum menüsünde bu sırayla görünür. Macintosh HD her zaman Konumlar altında yer alır."))
+            Text(loc("Çentikteki üç nokta menüsünde bu sırayla görünür. Macintosh HD her zaman Konumlar altında yer alır."))
                 .foregroundStyle(.secondary)
         }
     }

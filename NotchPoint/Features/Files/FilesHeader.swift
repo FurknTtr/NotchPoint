@@ -6,8 +6,7 @@
 import AppKit
 import SwiftUI
 
-/// Dosyalar sekmesinin başlığı:
-/// konum menüsü · geri · yol çubuğu │ desk sekmeleri · (desk modu) · arama · Finder'da aç.
+/// Dosyalar sekmesinin başlığı: geri · yol çubuğu · yolu kopyala · Finder'da aç (veya açık sayfanın adı) │ desk baloncukları · arama.
 struct FilesHeader: View {
     @Environment(FilesBrowser.self) private var browser
 
@@ -15,152 +14,60 @@ struct FilesHeader: View {
     @Binding var searchScope: FileSearchScope
     var focus: FocusState<FilesFocus?>.Binding
     let isSearching: Bool
+    let drag: BubbleDrag
     let onSubmitSearch: () -> Void
 
-    private var desks: DeskStore { browser.desks }
-    private var isDeskOpen: Bool { desks.activeDeskID != nil }
-    /// "Sadece desk" / "iki desk" modunda klasör görünmez; yol çubuğu klasöre dönmek için kullanılır.
-    private var isDeskOnly: Bool { desks.hidesFolder }
-
-    /// Büyük panelde başlıkta yer var: yol çubuğu kısaltılmaz, öğe sayısı her zaman görünür.
+    /// Büyük panelde başlıkta yer var: yol çubuğu kısaltılmaz.
     private var isLarge: Bool { AppSettings.shared.panelSize(for: .files) == .large }
 
     var body: some View {
-        HStack(spacing: 6) {
-            locationMenu
+        let folder = browser.shownFolder
 
+        HStack(spacing: 6) {
             if isSearching {
-                if isDeskOnly {
+                if folder == nil {
                     Text(loc("Her yerde"))
                         .font(.system(size: 12, weight: .semibold))
                 } else {
                     scopePicker
                 }
                 countText(loc("\(browser.search.results.count) sonuç"))
+            } else if let folder {
+                if folder.canGoBack {
+                    iconButton("chevron.left", help: loc("Üst klasör (⌫)"), action: folder.goBack)
+                }
+                breadcrumb(of: folder)
+                countText(loc("\(folder.items.count) öğe"))
+                // Yolun yanında: sağda dursaydı klasör olmayan sayfalarda kaybolup baloncukları kaydırırdı.
+                if let currentURL = folder.currentURL {
+                    CopyPathButton(url: currentURL)
+                    iconButton("arrow.up.forward.app", help: loc("Finder'da aç")) {
+                        NSWorkspace.shared.open(currentURL)
+                    }
+                }
             } else {
-                if browser.canGoBack, !isDeskOnly {
-                    iconButton("chevron.left", help: loc("Üst klasör (⌫)"), action: browser.goBack)
-                }
-                breadcrumb
-                    .opacity(isDeskOnly ? 0.6 : 1)
-                if isLarge || desks.desks.isEmpty {
-                    countText(loc("\(browser.items.count) öğe"))
-                }
+                paneTitle
             }
-
-            Rectangle()
-                .fill(.white.opacity(0.2))
-                .frame(width: 1, height: 14)
-
-            DeskTabs()
-                .layoutPriority(1)
 
             Spacer(minLength: 8)
 
-            deskLayoutPicker
+            DeskBubbles(drag: drag)
 
             searchField
                 .frame(width: isLarge ? 200 : 160)
-
-            if !isDeskOnly, let currentURL = browser.currentURL {
-                iconButton("arrow.up.forward.app", help: loc("Finder'da aç")) {
-                    NSWorkspace.shared.open(currentURL)
-                }
-            }
         }
         .foregroundStyle(.white.opacity(0.85))
-        .frame(height: 22)
+        .frame(height: 24)
     }
 
-    /// Klasöre git; "sadece desk" modundaysak klasör görünümüne geri dön.
-    private func goToFolder(_ url: URL) {
-        if isDeskOnly { desks.activeDeskID = nil }
-        browser.go(to: url)
-    }
-
-    // MARK: - Desk modu
-
-    /// Desk görünümü: sadece desk (arayıp ekle), klasörle yan yana (sürükle),
-    /// iki desk yan yana (aralarında taşı — sadece 2 desk varken).
-    /// Her zaman görünür; klasör görünümündeyken bir moda basmak son açılan desk'i o modda açar.
-    /// Hiç desk yoksa soluk ve tıklanamaz.
-    private var deskLayoutPicker: some View {
-        let hasDesks = !desks.desks.isEmpty
-
-        return HStack(spacing: 2) {
-            layoutButton(.deskOnly, symbol: "rectangle", help: loc("Sadece desk: arayıp ekle"))
-            layoutButton(.sideBySide, symbol: "rectangle.split.2x1", help: loc("Klasörle yan yana: sürükleyip ekle"))
-            if desks.desks.count == 2 {
-                layoutButton(.twoDesks, symbol: "tray.2", help: loc("İki desk yan yana: aralarında taşı"))
-            }
+    /// Klasör açık değilken yol yerine sayfanın adı: "Son açılanlar", "Desk 2".
+    private var paneTitle: some View {
+        HStack(spacing: 6) {
+            Text(BubbleLook(browser.activeSource, desks: browser.desks).title)
+                .font(.system(size: 12, weight: .semibold))
+                .lineLimit(1)
+            countText(loc("\(browser.items(in: browser.activeSource).count) öğe"))
         }
-        .padding(2)
-        .background(Capsule().fill(.white.opacity(0.08)))
-        .disabled(!hasDesks)
-        .opacity(hasDesks ? 1 : 0.4)
-        .help(hasDesks ? "" : loc("Önce bir desk oluştur"))
-    }
-
-    private func layoutButton(_ layout: DeskLayout, symbol: String, help: String) -> some View {
-        // Klasör görünümündeyken hiçbir mod seçili görünmez.
-        let isSelected = isDeskOpen && desks.effectiveLayout == layout
-        return Button {
-            desks.open(in: layout)
-        } label: {
-            Image(systemName: symbol)
-                .font(.system(size: 10, weight: .semibold))
-                .frame(width: 22, height: 18)
-                .foregroundStyle(isSelected ? .white : .white.opacity(0.5))
-                .background(Capsule().fill(isSelected ? .white.opacity(0.16) : .clear))
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .help(help)
-    }
-
-    // MARK: - Konum menüsü
-
-    /// Finder kenar çubuğu gibi: başlangıç klasörü, favoriler ve diskler.
-    private var locationMenu: some View {
-        Menu {
-            if let rootURL = browser.rootURL {
-                Button {
-                    goToFolder(rootURL)
-                } label: {
-                    Label(loc("Başlangıç: \(displayName(of: rootURL))"), systemImage: "star")
-                }
-            }
-
-            Section(loc("Favoriler")) {
-                ForEach(browser.locations.favorites(from: AppSettings.shared.favoriteFolderPaths)) { location in
-                    Button {
-                        goToFolder(location.url)
-                    } label: {
-                        Label(location.name, systemImage: location.symbol)
-                    }
-                }
-            }
-
-            Section(loc("Konumlar")) {
-                ForEach(browser.locations.volumes) { location in
-                    Button {
-                        goToFolder(location.url)
-                    } label: {
-                        Label(location.name, systemImage: location.symbol)
-                    }
-                }
-            }
-        } label: {
-            Image(systemName: "sidebar.left")
-                .font(.system(size: 11, weight: .semibold))
-                .frame(width: 20, height: 20)
-                .contentShape(Rectangle())
-        }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .help(loc("Konumlar"))
     }
 
     // MARK: - Arama kapsamı
@@ -188,48 +95,31 @@ struct FilesHeader: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .help(scope == .currentFolder ? loc("\(displayName(of: browser.currentURL)) ve alt klasörleri") : loc("Tüm ev klasörün ve Uygulamalar"))
+        .help(scope == .currentFolder ? loc("\(displayName(of: browser.shownFolder?.currentURL)) ve alt klasörleri") : loc("Tüm ev klasörün ve Uygulamalar"))
     }
 
     // MARK: - Yol çubuğu
 
-    /// Uzun yollarda: kök › … › son klasörler. Her parça tıklanabilir.
-    /// Büyük panelde 4 seviyeye kadar kısaltmadan; Orta'da desk varken sadece 2 parça.
-    /// "Sadece desk" modunda son parça da tıklanabilir ve klasör görünümüne döndürür.
-    private var breadcrumb: some View {
-        let crumbs = browser.breadcrumb
-        let maxShown = isLarge ? 4 : (desks.desks.isEmpty ? 3 : 2)
-        let shown: [URL?] = crumbs.count > maxShown
-            ? [crumbs[0], nil] + crumbs.suffix(maxShown - 1)
-            : crumbs
+    /// Sadece bulunulan klasör ve bir üstü; tam yol yanındaki düğmeyle kopyalanır, yukarısına geri okuyla çıkılır.
+    private func breadcrumb(of folder: FolderModel) -> some View {
+        let crumbs = folder.breadcrumb.suffix(2)
 
         return HStack(spacing: 3) {
-            ForEach(Array(shown.enumerated()), id: \.offset) { index, url in
-                if index > 0 {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 8, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.35))
-                }
-
-                if let url {
-                    let name = FileManager.default.displayName(atPath: url.path(percentEncoded: false))
-                    if url == crumbs.last, !isDeskOnly {
-                        Text(name)
-                            .font(.system(size: 12, weight: .semibold))
-                            .lineLimit(1)
-                    } else {
-                        Button(name) { goToFolder(url) }
-                            .buttonStyle(.plain)
-                            .font(.system(size: 12))
-                            .foregroundStyle(.white.opacity(0.6))
-                            .lineLimit(1)
-                    }
-                } else {
-                    Text("…")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.white.opacity(0.6))
-                }
+            if crumbs.count == 2, let parent = crumbs.first {
+                Button(displayName(of: parent)) { folder.go(to: parent) }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.white.opacity(0.6))
+                    .lineLimit(1)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 8, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.35))
             }
+            Text(displayName(of: crumbs.last))
+                .font(.system(size: 12, weight: .semibold))
+                .lineLimit(1)
+                // Yer darsa önce üst klasörün adı kısalsın.
+                .layoutPriority(1)
         }
     }
 
@@ -292,5 +182,34 @@ struct FilesHeader: View {
         }
         .buttonStyle(.plain)
         .help(help)
+    }
+}
+
+/// Klasörün tam yolunu panoya kopyalar; kısa bir an onay işareti gösterir.
+private struct CopyPathButton: View {
+    let url: URL
+    @State private var isCopied = false
+
+    var body: some View {
+        Button {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(url.normalizedPath, forType: .string)
+            isCopied = true
+        } label: {
+            Image(systemName: isCopied ? "checkmark" : "doc.on.doc")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(isCopied ? Color.green : .white.opacity(0.85))
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 20, height: 20)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(loc("Yolu kopyala: \(url.normalizedPath)"))
+        .task(id: isCopied) {
+            guard isCopied else { return }
+            try? await Task.sleep(for: .seconds(1.2))
+            isCopied = false
+        }
+        .onChange(of: url) { isCopied = false }
     }
 }

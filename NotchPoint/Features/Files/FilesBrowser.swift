@@ -5,113 +5,130 @@
 
 import Foundation
 
-/// Dosyalar sekmesinin durumu: kök klasör, içinde bulunulan klasör ve öğeler.
+/// Dosyalar sekmesinin durumu: açık sayfalar ve her birinin içeriği.
 /// Panel kapanıp açılınca kaybolmasın diye görünümün dışında yaşar.
 @Observable
 final class FilesBrowser {
     private(set) var rootURL: URL?
-    private(set) var currentURL: URL?
-    private(set) var items: [FileItem] = []
-    private(set) var errorMessage: String?
+    private(set) var panes = FilesPanes()
+    /// En son tıklanan sayfa: klavye, yol çubuğu ve "Bu klasör" araması buna bakar.
+    private var lastActive: FilesSource?
+
+    let folder = FolderModel()
+    let downloads = FolderModel()
+    let opened = RecentlyOpened()
 
     let search = FileSearch()
     let recents = RecentDownloads()
     let desks = DeskStore()
     let locations = LocationsCache()
 
-    @ObservationIgnored private let watcher = FolderWatcher()
-    @ObservationIgnored private var loadTask: Task<Void, Never>?
-
     init() {
-        watcher.onChange = { [weak self] in self?.reload() }
         recents.start()
     }
 
-    /// Başlangıç klasöründe durulmaz; diskin köküne (/) kadar yukarı çıkılabilir.
-    var canGoBack: Bool {
-        guard let currentURL else { return false }
-        return currentURL.normalizedPath != "/"
-    }
-
-    /// Yol çubuğu: ev klasörünün içindeysek ev klasöründen, değilsek diskin kökünden başlar.
-    var breadcrumb: [URL] {
-        guard var url = currentURL else { return [] }
-        let home = FileLocations.home.normalizedPath
-        var trail = [url]
-        while url.normalizedPath != "/", url.normalizedPath != home {
-            url = url.deletingLastPathComponent()
-            trail.insert(url, at: 0)
-        }
-        return trail
-    }
-
-    // MARK: - Gezinme
-
+    /// Ayarlar'daki başlangıç klasörü. İndirilenler'in kendi sayfası olduğu için o seçiliyken sekme
+    /// İndirilenler ile, Klasörler sayfası da ev klasöründen başlar (ikisi aynı yeri göstermesin).
     func setRoot(_ url: URL) {
         guard url.normalizedPath != rootURL?.normalizedPath else { return }
         rootURL = url
-        navigate(to: url)
+        downloads.go(to: FileLocations.downloads)
+        folder.go(to: startsInDownloads ? FileLocations.home : url)
+        panes.open(startsInDownloads ? .downloads : .folder)
     }
 
-    func enter(_ item: FileItem) {
-        guard item.isDirectory else { return }
-        navigate(to: item.url)
+    var startsInDownloads: Bool {
+        rootURL?.normalizedPath == FileLocations.downloads.normalizedPath
     }
 
-    /// Yol çubuğundan veya arama sonucundan doğrudan bir klasöre git.
-    func go(to url: URL) {
-        guard url.normalizedPath != currentURL?.normalizedPath else { return }
-        navigate(to: url)
+    // MARK: - Sayfalar
+
+    var activeSource: FilesSource {
+        if let lastActive, panes.sources.contains(lastActive) { return lastActive }
+        return panes.sources[0]
     }
 
-    func goBack() {
-        guard canGoBack, let currentURL else { return }
-        navigate(to: currentURL.deletingLastPathComponent())
+    func activate(_ source: FilesSource) {
+        if lastActive != source { lastActive = source }
     }
 
-    private func navigate(to url: URL) {
-        currentURL = url
-        items = []
-        errorMessage = nil
-        watcher.watch(url)
-        reload()
+    /// Baloncuğa tıklama. İndirilenler'in içinde gezilmişse baştan açılır.
+    func open(_ source: FilesSource) {
+        if source == .downloads { downloads.go(to: FileLocations.downloads) }
+        panes.open(source)
+        activate(source)
     }
 
-    // MARK: - Yükleme
+    /// Baloncuğu yarıya bırakma (veya sağ tık › Sola / Sağa Aç).
+    func open(_ source: FilesSource, on side: PaneSide) {
+        panes.open(source, on: side)
+        activate(source)
+    }
 
-    func reload() {
-        guard let url = currentURL else { return }
-        loadTask?.cancel()
-        loadTask = Task {
-            let result = await Self.scan(url)
-            guard !Task.isCancelled, url.normalizedPath == currentURL?.normalizedPath else { return }
+    func close(_ source: FilesSource) {
+        panes.close(source)
+    }
 
-            switch result {
-            case .success(let items):
-                self.items = items
-                errorMessage = nil
-            case .failure:
-                items = []
-                errorMessage = loc("Klasör okunamadı")
+    func items(in source: FilesSource) -> [FileItem] {
+        switch source {
+        case .folder: folder.items
+        case .recent: opened.items
+        case .downloads: downloads.items
+        case .desk(let id): desks.files(in: id)
+        }
+    }
+
+    // MARK: - Klasörler
+
+    func folder(for source: FilesSource) -> FolderModel? {
+        switch source {
+        case .folder: folder
+        case .downloads: downloads
+        case .recent, .desk: nil
+        }
+    }
+
+    /// Yol çubuğunun gösterdiği klasör: etkin sayfa klasörse o, değilse yanındaki. Hiç klasör açık değilse `nil`.
+    var shownFolder: FolderModel? {
+        folder(for: activeSource) ?? panes.sources.lazy.compactMap(folder(for:)).first
+    }
+
+    /// Bir klasörün içine gir. Klasör sayfasındaysak aynı yerde açılır; desk'teysek yandaki klasör
+    /// sayfasında, o da yoksa desk'in yerine açılan klasör sayfasında.
+    func enter(_ url: URL, from source: FilesSource?) {
+        if let source, let model = folder(for: source) {
+            model.go(to: url)
+        } else if let shownFolder {
+            shownFolder.go(to: url)
+        } else {
+            folder.go(to: url)
+            if let source, panes.sources.contains(source) {
+                panes.replace(source, with: .folder)
+            } else {
+                panes.open(.folder)
             }
+            activate(.folder)
         }
     }
 
-    /// Klasörü ana thread dışında tarar; gizli ve yarım inen dosyaları ayıklar, en yeniyi başa koyar.
-    @concurrent
-    nonisolated private static func scan(_ url: URL) async -> Result<[FileItem], Error> {
-        do {
-            let urls = try FileManager.default.contentsOfDirectory(
-                at: url,
-                includingPropertiesForKeys: FileItem.resourceKeys,
-                options: [.skipsHiddenFiles, .skipsPackageDescendants]
-            )
-            let items = urls
-                .compactMap(FileItem.init(url:))
-                .sorted { $0.date > $1.date }
-            return .success(items)
-        } catch {
-            return .failure(error)
-        }
+    /// Üç nokta menüsünden bir yer seçildi: Klasörler sayfası açıksa orada, değilse bütün sayfa.
+    func openLocation(_ url: URL) {
+        folder.go(to: url)
+        if !panes.sources.contains(.folder) { panes.open(.folder) }
+        activate(.folder)
+    }
+
+    // MARK: - Desk'ler
+
+    /// Yeni desk oluşturup açar.
+    func createDesk() -> Desk? {
+        guard let id = desks.createDesk() else { return nil }
+        open(.desk(id))
+        return desks.desks.first { $0.id == id }
+    }
+
+    func deleteDesk(_ id: UUID) {
+        panes.remove(.desk(id))
+        desks.deleteDesk(id)
     }
 }

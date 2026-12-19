@@ -1,0 +1,79 @@
+//
+//  RecentlyOpened.swift
+//  NotchPoint
+//
+
+import Foundation
+
+/// Son açılan dosyalar: Finder'ın "Son Kullanılanlar"ıyla aynı Spotlight kuralı (son kullanım tarihi dolu
+/// belge, görsel, video, arşiv…). Nereden geldiği ve hangi klasörde durduğu önemli değil.
+/// İndirilip hiç açılmamış dosya burada çıkmaz; onlar için "Son" şeridi var.
+///
+/// Sorgu sadece sayfa ekrandayken çalışır; kapanınca son liste bellekte kalır.
+@Observable
+final class RecentlyOpened {
+    private(set) var items: [FileItem] = []
+    private(set) var isLoading = false
+
+    @ObservationIgnored private let query = SpotlightQuery()
+    @ObservationIgnored private var updateTask: Task<Void, Never>?
+
+    private let maxItems = 60
+
+    init() {
+        query.onResults = { [weak self] in self?.update(with: $0) }
+    }
+
+    func start() {
+        isLoading = items.isEmpty
+        query.start(
+            predicate: Self.predicate,
+            scopes: [NSMetadataQueryUserHomeScope],
+            sortedBy: "kMDItemLastUsedDate",
+            // Gizli klasörler ve uygulama verileri elenince de liste dolsun.
+            limit: maxItems * 5,
+            live: true,
+            updateDelay: .seconds(1)
+        )
+    }
+
+    func stop() {
+        query.stop()
+        isLoading = false
+    }
+
+    static var predicate: NSPredicate {
+        NSCompoundPredicate(andPredicateWithSubpredicates: [
+            NSPredicate(format: "kMDItemLastUsedDate > %@", Date.distantPast as NSDate),
+            NSCompoundPredicate(orPredicateWithSubpredicates: [
+                NSPredicate(format: "kMDItemContentTypeTree == 'public.content'"),
+                NSPredicate(format: "kMDItemContentTypeTree LIKE[cd] 'com.microsoft.*'"),
+                NSPredicate(format: "kMDItemContentTypeTree == 'public.archive'"),
+            ]),
+        ])
+    }
+
+    /// Yollar ana iş parçacığında (ucuz) alınır; dosya bilgisi diskten arka planda okunur.
+    private func update(with metadataItems: [NSMetadataItem]) {
+        let urls = metadataItems.compactMap(\.fileURL)
+        let maxItems = maxItems
+
+        updateTask?.cancel()
+        updateTask = Task {
+            let resolved = await Self.resolve(urls, maxItems: maxItems)
+            guard !Task.isCancelled else { return }
+            items = resolved
+            isLoading = false
+        }
+    }
+
+    @concurrent
+    nonisolated private static func resolve(_ urls: [URL], maxItems: Int) async -> [FileItem] {
+        urls.lazy
+            .filter(FileSearch.isVisible)
+            .compactMap(FileItem.init(url:))
+            .filter { !$0.isDirectory }
+            .prefix(maxItems)
+            .map { $0 }
+    }
+}

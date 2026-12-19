@@ -61,28 +61,6 @@
         }
       }
     },
-    "%@ · %lld kısayol" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@ · %lld shortcut"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@ · %lld shortcuts"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%@'e ekle" : {
       "localizations" : {
         "en" : {
@@ -686,6 +664,16 @@
         }
       }
     },
+    "Bu yarıyı kapat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close this half"
+          }
+        }
+      }
+    },
     "Bu şarkıdan çal" : {
       "localizations" : {
         "en" : {
@@ -712,6 +700,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "To approve or deny from here, allow NotchPoint in Settings › AI."
+          }
+        }
+      }
+    },
+    "Buraya dosya sürükle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag files here"
           }
         }
       }
@@ -965,12 +963,12 @@
         }
       }
     },
-    "Diğer desk'ten sürükle" : {
+    "Diğer klasörler" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Drag from the other desk"
+            "value" : "Other locations"
           }
         }
       }
@@ -1675,12 +1673,12 @@
         }
       }
     },
-    "Klasörle yan yana: sürükleyip ekle" : {
+    "Klasörler" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Side by side with a folder: drag to add"
+            "value" : "Folders"
           }
         }
       }
@@ -2053,22 +2051,22 @@
         }
       }
     },
-    "Sadece desk: arayıp ekle" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desk only: search and add"
-          }
-        }
-      }
-    },
     "Sana bir soru soruyor" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Is asking you a question"
+          }
+        }
+      }
+    },
+    "Sağa Aç" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open on the Right"
           }
         }
       }
@@ -2153,12 +2151,12 @@
         }
       }
     },
-    "Soldan dosya sürükle" : {
+    "Sola Aç" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Drag files from the left"
+            "value" : "Open on the Left"
           }
         }
       }
@@ -2169,6 +2167,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recent"
+          }
+        }
+      }
+    },
+    "Son açılan dosya yok" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No recently opened files"
+          }
+        }
+      }
+    },
+    "Son açılanlar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recently opened"
           }
         }
       }
@@ -2607,6 +2625,16 @@
         }
       }
     },
+    "Yolu kopyala: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy path: %@"
+          }
+        }
+      }
+    },
     "Yukarı taşı" : {
       "localizations" : {
         "en" : {
@@ -2771,12 +2799,12 @@
         }
       }
     },
-    "Çentikteki konum menüsünde bu sırayla görünür. Macintosh HD her zaman Konumlar altında yer alır." : {
+    "Çentikteki üç nokta menüsünde bu sırayla görünür. Macintosh HD her zaman Konumlar altında yer alır." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "They appear in this order in the notch's location menu. Macintosh HD is always under Locations."
+            "value" : "They appear in this order in the notch's three-dot menu. Macintosh HD is always under Locations."
           }
         }
       }
@@ -2851,16 +2879,6 @@
         }
       }
     },
-    "Önce bir desk oluştur" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Create a desk first"
-          }
-        }
-      }
-    },
     "Önceki soru" : {
       "localizations" : {
         "en" : {
@@ -2881,22 +2899,22 @@
         }
       }
     },
-    "İki desk yan yana: aralarında taşı" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Two desks side by side: move between them"
-          }
-        }
-      }
-    },
     "İleri" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Next"
+          }
+        }
+      }
+    },
+    "İndirilenler" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloads"
           }
         }
       }

@@ -31,15 +31,6 @@ struct DeskItem: Identifiable {
     var id: UUID { entryID }
 }
 
-enum DeskLayout: String, Codable {
-    /// Panelde sadece desk; arama her yerde arar ve sonuçlar desk'e eklenebilir.
-    case deskOnly
-    /// Solda klasör, sağda desk; klasörden desk'e sürükleyerek eklenir.
-    case sideBySide
-    /// İki desk yan yana; aralarında sürükleyerek taşınır. Sadece 2 desk varken.
-    case twoDesks
-}
-
 /// Bir kaydın arka planda çözülmüş sonucu.
 nonisolated private struct ResolvedEntry: Sendable {
     let file: FileItem?
@@ -55,19 +46,6 @@ final class DeskStore {
     static let maxDesks = 2
 
     private(set) var desks: [Desk] = []
-    /// Açık olan desk; `nil` ise normal klasör görünümü.
-    var activeDeskID: UUID? {
-        didSet {
-            if let activeDeskID { lastActiveDeskID = activeDeskID }
-        }
-    }
-
-    /// Klasör görünümündeyken mod seçiciye basılırsa açılacak desk.
-    @ObservationIgnored private var lastActiveDeskID: UUID?
-    var layout: DeskLayout = .deskOnly {
-        didSet { scheduleSave() }
-    }
-
     private(set) var resolvedItems: [UUID: [DeskItem]] = [:]
 
     @ObservationIgnored private let fileURL = AppSupport.directory.appending(path: "desks.json")
@@ -80,31 +58,6 @@ final class DeskStore {
     }
 
     var canCreateDesk: Bool { desks.count < Self.maxDesks }
-
-    /// İki desk modu seçili ama tek desk kaldıysa "sadece desk" gibi davranılır.
-    var effectiveLayout: DeskLayout {
-        layout == .twoDesks && desks.count < 2 ? .deskOnly : layout
-    }
-
-    /// Klasör gizli mi? (Sadece desk veya iki desk modu.) Bu modlarda arama her yerde arar.
-    var hidesFolder: Bool {
-        activeDeskID != nil && effectiveLayout != .sideBySide
-    }
-
-    /// Şu an ekranda görünen desk'ler.
-    var visibleDesks: [Desk] {
-        guard let activeDeskID else { return [] }
-        if effectiveLayout == .twoDesks { return desks }
-        return desks.filter { $0.id == activeDeskID }
-    }
-
-    /// Mod seçiciden: verilen modu seçer, desk kapalıysa en son açılan desk'i (yoksa ilkini) açar.
-    func open(in layout: DeskLayout) {
-        self.layout = layout
-        guard activeDeskID == nil else { return }
-        let last = desks.first { $0.id == lastActiveDeskID }
-        activeDeskID = (last ?? desks.first)?.id
-    }
 
     func items(in deskID: UUID) -> [DeskItem] {
         resolvedItems[deskID] ?? []
@@ -121,14 +74,13 @@ final class DeskStore {
 
     // MARK: - Desk yönetimi
 
-    /// Yeni desk oluşturur ve açar. İsim verilmezse "Desk 1", "Desk 2"…
+    /// Yeni desk oluşturur. İsim verilmezse "Desk 1", "Desk 2"…
     @discardableResult
     func createDesk() -> UUID? {
         guard canCreateDesk else { return nil }
         let desk = Desk(id: UUID(), name: nextDefaultName, entries: [])
         desks.append(desk)
         resolvedItems[desk.id] = []
-        activeDeskID = desk.id
         scheduleSave()
         return desk.id
     }
@@ -151,7 +103,6 @@ final class DeskStore {
         desks.removeAll { $0.id == deskID }
         resolvedItems[deskID] = nil
         refreshTasks[deskID]?.cancel()
-        if activeDeskID == deskID { activeDeskID = nil }
         scheduleSave()
     }
 
@@ -340,7 +291,9 @@ final class DeskStore {
 
     private struct Stored: Codable {
         var desks: [Desk]
-        var layout: DeskLayout
+        /// Artık kullanılmıyor. Uygulamanın eski sürümü bu alanı bulamazsa dosyayı okuyamaz ve desk'leri
+        /// boş sanıp üzerine yazardı; o yüzden yazılmaya devam ediyor.
+        var layout: String? = "deskOnly"
     }
 
     private func load() {
@@ -348,7 +301,6 @@ final class DeskStore {
               let stored = try? JSONDecoder().decode(Stored.self, from: data)
         else { return }
         desks = Array(stored.desks.prefix(Self.maxDesks))
-        layout = stored.layout
     }
 
     /// Arka arkaya gelen değişiklikleri birleştirip tek seferde, ana iş parçacığı dışında yazar.
@@ -360,7 +312,7 @@ final class DeskStore {
 
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-            guard let data = try? encoder.encode(Stored(desks: desks, layout: layout)) else { return }
+            guard let data = try? encoder.encode(Stored(desks: desks)) else { return }
             await Self.write(data, to: fileURL)
         }
     }

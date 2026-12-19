@@ -95,7 +95,7 @@ final class FileSearch {
 
     /// Gizli klasörlerin (.git vb.) ve ~/Library'deki uygulama verilerinin içindekileri gösterme.
     /// iCloud Drive ~/Library altında olduğu için istisna.
-    nonisolated private static func isVisible(_ url: URL) -> Bool {
+    nonisolated static func isVisible(_ url: URL) -> Bool {
         let path = url.normalizedPath
         if path.hasPrefix(homeLibraryPath), !path.hasPrefix(iCloudDrivePath) { return false }
         return !url.pathComponents.contains { $0.hasPrefix(".") }

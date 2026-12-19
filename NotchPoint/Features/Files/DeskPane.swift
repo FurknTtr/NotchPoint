@@ -17,8 +17,7 @@ struct DeskPane: View {
     let selection: URL?
     let actions: FileActions
     let emptyHint: String
-    /// İki desk yan yana açıkken hangisinin hangisi olduğunu göstermek için.
-    var title: String? = nil
+    let onColumnsChange: (Int) -> Void
 
     @State private var isDropTargeted = false
     /// Bırakılan öğenin yerine uçan küçük resmi ("hayalet"). Uçuş bitene kadar asıl hücre gizli.
@@ -45,16 +44,7 @@ struct DeskPane: View {
     var body: some View {
         let items = browser.desks.items(in: deskID)
 
-        VStack(alignment: .leading, spacing: 2) {
-            if let title {
-                Text(title)
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.5))
-                    .lineLimit(1)
-                    .padding(.horizontal, 8)
-                    .padding(.top, 5)
-            }
-
+        Group {
             if items.isEmpty {
                 FilesEmptyState(symbol: "tray", text: emptyHint)
             } else {
@@ -75,7 +65,10 @@ struct DeskPane: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // Bırakma noktası da hücre çerçeveleri de bu koordinat düzleminde.
         .coordinateSpace(.named(coordinateSpaceName))
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { paneSize = $0 }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+            paneSize = size
+            onColumnsChange(FileCell.columns(in: size.width - 8, spacing: spacing))
+        }
         .background(
             RoundedRectangle(cornerRadius: 10)
                 .fill(.white.opacity(isDropTargeted ? 0.08 : 0.03))

@@ -12,6 +12,11 @@ struct FileCell: View {
 
     static let size = CGSize(width: 78, height: 84)
 
+    /// Bu genişliğe sığan sütun sayısı (uyarlanan ızgarayla aynı hesap; klavyede ↑↓ için).
+    static func columns(in width: CGFloat, spacing: CGFloat) -> Int {
+        max(1, Int((width + spacing) / (size.width + spacing)))
+    }
+
     var body: some View {
         VStack(spacing: 4) {
             FileThumbnail(item: item, size: 46)
@@ -38,8 +43,8 @@ struct FileCell: View {
 struct FileGrid: View {
     let items: [FileItem]
     let selection: URL?
-    @Binding var columnCount: Int
     let actions: FileActions
+    let onColumnsChange: (Int) -> Void
 
     private let spacing: CGFloat = 6
 
@@ -59,7 +64,7 @@ struct FileGrid: View {
             }
             .scrollIndicators(.never)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-                columnCount = max(1, Int((width + spacing) / (FileCell.size.width + spacing)))
+                onColumnsChange(FileCell.columns(in: width, spacing: spacing))
             }
             .onChange(of: selection) { _, url in
                 guard let url, items.contains(where: { $0.url == url }) else { return }
