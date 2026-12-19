@@ -9,8 +9,7 @@ import SwiftUI
 /// Pano geçmişi, kart ızgarası. Tıkla: tekrar panoya kopyala. Sürükle: dosya olarak bırakılır
 /// (görsel, uzun/görselli metin kendi dosyasıyla; kısa metin o anda yazılan .txt ile).
 /// Sağ tık: Kopyala / Çevir / Finder'da Göster / Sil. "Çevir" paneli ikiye böler.
-/// "Seç" (veya ⌘-tık): kartlar seçilir; seçilenlerden birini sürükleyince hepsi birlikte gider,
-/// "Claude'a sor" hepsini AI'a ek olarak hazırlar (AI tek seferde en fazla 5 dosya alır).
+/// "Seç" (veya ⌘-tık): kartlar seçilir; seçilenlerden birini sürükleyince hepsi birlikte gider.
 ///
 /// Klavye: ←→↑↓ kart seç · ⏎ seçiliyi kopyala · en üst satırda ↑ (veya seçim yokken Esc)
 /// sekme çubuğuna çıkar (`NotchKeyboard`).
@@ -58,11 +57,7 @@ struct ClipboardTab: View {
                                 }
                             }
                             // Sürüklenen kart seçiliyse bütün seçilenler birlikte gider, değilse sadece kendisi.
-                            .dragContainer(for: ClipboardDragFile.self) { ids in
-                                ids.compactMap(dragFile)
-                            }
-                            .dragContainerSelection(isBatchSelecting ? batchIDs : [])
-                            .dragPreviewsFormation(.stack)
+                            .clipboardDragContainer(selection: isBatchSelecting ? batchIDs : [], file: dragFile)
                         }
                         .scrollIndicators(.never)
                         // Uyarlanabilir ızgara: sığan sütun = (genişlik + aralık) / (en az kart + aralık).
@@ -134,7 +129,7 @@ struct ClipboardTab: View {
 
     private var header: some View {
         HStack(spacing: 6) {
-            Text(isBatchSelecting ? loc("Sürükle ya da AI'a sor") : loc("Pano"))
+            Text(isBatchSelecting ? loc("Birlikte sürükle") : loc("Pano"))
                 .font(.system(size: 12, weight: .semibold))
             Text(isBatchSelecting ? loc("\(batchItems.count) seçili") : "\(store.items.count) / \(ClipboardStore.maxItems)")
                 .font(.system(size: 11))
@@ -143,21 +138,13 @@ struct ClipboardTab: View {
             Spacer()
 
             if isBatchSelecting {
-                headerButton(loc("Vazgeç"), systemImage: "xmark", action: endBatchSelection)
-                headerButton(loc("\(AIChat.shared.provider.titleDative) sor"), systemImage: "sparkles", isProminent: true) {
-                    let items = batchItems
-                    endBatchSelection()
-                    askAI(about: items)
-                }
-                .disabled(!canAskAboutBatch)
-                .opacity(canAskAboutBatch ? 1 : 0.4)
-                .help(batchItems.count > batchLimit ? loc("AI'a tek seferde en fazla \(batchLimit) dosya gidebilir") : "")
+                headerButton(loc("Bitti"), systemImage: "checkmark", isProminent: true, action: endBatchSelection)
             } else if !store.items.isEmpty {
                 headerButton(loc("Seç"), systemImage: "checkmark.circle") {
                     isConfirmingClear = false
                     withAnimation(.snappy(duration: 0.2)) { isBatchSelecting = true }
                 }
-                .help(loc("Seçip birlikte sürükle ya da AI'a sor (⌘-tık da seçer)"))
+                .help(loc("Seçip birlikte sürükle (⌘-tık da seçer)"))
 
                 // İki adımlı: ilk tık onay ister, 3 sn içinde ikinci tık temizler.
                 headerButton(
@@ -202,22 +189,11 @@ struct ClipboardTab: View {
         .buttonStyle(.plain)
     }
 
-    // MARK: - Seçim: birlikte sürükle / AI'a sor
+    // MARK: - Seçim: birlikte sürükle
 
     /// Seçim sürerken silinen kartlar kendiliğinden düşer.
     private var batchItems: [ClipboardItem] {
         batchIDs.compactMap { id in store.items.first { $0.id == id } }
-    }
-
-    /// AI tek soruda en fazla 5 dosya alır. AI cevap verirken kutuda bekleyen ekler silinmez,
-    /// onların yeri düşülür (yoksa fazlası sessizce alınmazdı). Seçimi değil, sadece sormayı sınırlar.
-    private var batchLimit: Int {
-        let chat = AIChat.shared
-        return max(0, AIChat.maxAttachments - (chat.isRunning ? chat.pendingAttachments.count : 0))
-    }
-
-    private var canAskAboutBatch: Bool {
-        !batchItems.isEmpty && batchItems.count <= batchLimit && AIChat.shared.provider.executable != nil
     }
 
     private func toggleBatch(_ item: ClipboardItem) {
@@ -243,32 +219,16 @@ struct ClipboardTab: View {
         }
     }
 
-    /// Görseller kendi dosyasıyla, metinler .txt olarak eklenir; soruyu kullanıcı yazar.
-    private func askAI(about items: [ClipboardItem]) {
-        AskAIMenu.ask(files: items.compactMap { item in
-            item.kind == .image ? store.exportURL(for: item) : store.textFileURL(for: item)
-        })
-    }
-
     // MARK: - Kart
 
     @ViewBuilder
     private func card(for item: ClipboardItem) -> some View {
         let exportURL = store.exportURL(for: item)
         let batchNumber = batchItems.firstIndex { $0.id == item.id }.map { $0 + 1 }
-        // Sağ tıktaki "AI'a sor" ile aynı: görsel ek olarak, metin soru kutusuna.
-        let askAboutCard: () -> Void = {
-            if item.kind == .image {
-                AskAIMenu.ask(files: exportURL.map { [$0] } ?? [])
-            } else {
-                AskAIMenu.ask(text: store.fullText(for: item))
-            }
-        }
         ClipboardCard(
             item: item,
             exportURL: exportURL,
-            isJustCopied: justCopiedID == item.id,
-            onAskAI: isBatchSelecting ? nil : askAboutCard
+            isJustCopied: justCopiedID == item.id
         )
             .overlay(alignment: .topTrailing) {
                 if isBatchSelecting { batchMark(number: batchNumber) }
@@ -292,12 +252,6 @@ struct ClipboardTab: View {
                 Button(loc("Çevir")) {
                     withAnimation(.snappy(duration: 0.2)) { translatingItem = item }
                 }
-                // Metin kartı: metin soru kutusuna; görsel kartı: görsel ek olarak.
-                if item.kind == .image {
-                    AskAIMenu(files: exportURL.map { [$0] } ?? [])
-                } else {
-                    AskAIMenu(text: store.fullText(for: item))
-                }
                 if let exportURL {
                     Button(loc("Finder'da Göster")) {
                         NSWorkspace.shared.activateFileViewerSelecting([exportURL])
@@ -306,8 +260,8 @@ struct ClipboardTab: View {
                 Divider()
                 Button(loc("Sil"), role: .destructive) { store.delete(item) }
             }
-            // Sürüklenecek dosyayı ızgaradaki `dragContainer` verir (seçiliyse diğer seçilenlerle birlikte).
-            .draggable(containerItemID: item.id)
+            // Sürüklenecek dosyayı ızgaradaki kap verir (seçiliyse diğer seçilenlerle birlikte).
+            .clipboardDraggable(id: item.id, file: dragFile)
     }
 
     /// Seçim modunda kartın köşesi: boş daire ya da seçim sırası.
@@ -348,15 +302,5 @@ struct ClipboardTab: View {
                 withAnimation(.easeOut(duration: 0.2)) { justCopiedID = nil }
             }
         }
-    }
-}
-
-/// Pano kartından sürüklenen dosya (gerçek dosya adresi; Finder'a bırakınca kopyalanır).
-nonisolated struct ClipboardDragFile: Transferable, Identifiable {
-    let id: UUID
-    let url: URL
-
-    static var transferRepresentation: some TransferRepresentation {
-        ProxyRepresentation(exporting: \.url)
     }
 }

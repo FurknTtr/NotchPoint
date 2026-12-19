@@ -11,7 +11,7 @@ enum MusicKey: Hashable {
     // Kontroller
     case shuffle, previous, playPause, next, repeatMode, like
     // Baloncuklar
-    case askAbout, askWithLyrics, lyrics, search
+    case lyrics, search
 }
 
 /// Ok tuşlarının hangi öğeye götüreceği. Ekrandaki yerleşimi izler:

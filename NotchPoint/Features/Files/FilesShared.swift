@@ -38,10 +38,6 @@ extension View {
                 }
                 Divider()
                 Button("Quick Look") { actions.preview(item) }
-                // Klasörler AI'a eklenemez; sadece dosyalar.
-                if !item.isDirectory {
-                    AskAIMenu(files: [item.url])
-                }
                 if let removeFromDesk = actions.removeFromDesk {
                     Divider()
                     Button(loc("Desk'ten Kaldır")) { removeFromDesk(item) }

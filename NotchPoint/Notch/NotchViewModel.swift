@@ -62,6 +62,30 @@ final class NotchViewModel {
     /// hareket edince boyutu farklı sekmeler arasında geçerken çubuk sallanıyordu.
     static let tabAnimation = Animation.spring(response: 0.38, dampingFraction: 0.8)
 
+    /// Bildirim ışığı yanan ajan; `glowTrigger` her artışta bir kez oynatır.
+    private(set) var glowAgent: CodingAgent?
+    private(set) var glowTrigger = 0
+    /// Işığı yanan ve sırada bekleyen ajanlar: aynı anda gelen bildirimler birbirini ezmesin, art arda yansın.
+    private var glowQueue: [CodingAgent] = []
+    var isGlowing: Bool { !glowQueue.isEmpty }
+
+    func flashGlow(_ agent: CodingAgent) {
+        guard !glowQueue.contains(agent) else { return }
+        glowQueue.append(agent)
+        if glowQueue.count == 1 { playGlowQueue() }
+    }
+
+    private func playGlowQueue() {
+        Task {
+            while let agent = glowQueue.first {
+                glowAgent = agent
+                glowTrigger += 1
+                try? await Task.sleep(for: NotchGlow.flashDuration)
+                glowQueue.removeFirst()
+            }
+        }
+    }
+
     var isOpen = false
     var selectedTab: NotchTab = .files
 

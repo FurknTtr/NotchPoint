@@ -18,6 +18,17 @@ struct NotchRootView: View {
         )
 
         ZStack(alignment: .top) {
+            // Çentiğin altından sarkan ışık noktası; şeklin alt kenarına yapışık.
+            // Kamera çentiğinin düz alt kenarı boyunca ince, uçları yuvarlak ışık (müzik çıkıntıları hariç).
+            NotchGlow(
+                width: viewModel.closedSize.width - viewModel.bottomCornerRadius * 2,
+                color: viewModel.glowAgent?.glowColor ?? .clear,
+                trigger: viewModel.glowTrigger,
+                waitingColors: viewModel.isOpen || viewModel.isGlowing ? [] : AgentInbox.shared.unseenWaitingAgents.map(\.glowColor)
+            )
+                .padding(.top, viewModel.shapeSize.height)
+                .animation(NotchViewModel.tabAnimation, value: viewModel.shapeSize)
+
             panelBody(shape: shape)
 
             // Sekmeler büyüyüp küçülen şeklin dışında, sabit pencerede durur: şeklin içindeyken
@@ -119,7 +130,7 @@ struct NotchContentView: View {
                 switch viewModel.selectedTab {
                 case .files: FilesTab()
                 case .clipboard: ClipboardTab()
-                case .ai: AITab()
+                case .ai: AgentsTab()
                 case .music: MusicTab()
                 }
             }

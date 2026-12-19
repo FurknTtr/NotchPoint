@@ -6,7 +6,7 @@
 import SwiftUI
 
 /// Müzik sekmesi: kapak, şarkı adı, sanatçı ve önceki / oynat-duraklat / sonraki.
-/// Sağda baloncuklar ("Bu şarkı ne anlatıyor?", "Sözler"); sözler açıkken sağ taraf söz alanı olur,
+/// Sağda baloncuklar ("Sözler", Spotify'da arama); sözler açıkken sağ taraf söz alanı olur,
 /// baloncuklar en sağda küçük ikonlara iner.
 struct MusicTab: View {
     private let nowPlaying = NowPlaying.shared
@@ -141,60 +141,9 @@ struct MusicTab: View {
         .animation(.snappy, value: spotify.notice)
     }
 
-    private var songName: String { "\"\(nowPlaying.title)\" (\(nowPlaying.artist))" }
-
-    /// Sadece internet: sözler eklenmez, AI kendisi bakar.
-    private var aboutPrompt: String {
-        loc("\(songName) şarkısının anlatısı ne? İnternete bakabilirsin.")
-    }
-
-    /// Sözler (LRCLIB'den) soruya eklenir; internet de açık. Sözler bulunamazsa `aboutPrompt` gider.
-    private var withLyricsPrompt: String {
-        loc("\(songName) şarkısının anlatısı ne? Sana sözlerini veriyorum, ayrıca internete de bakabilirsin.")
-    }
-
     private var bubbles: some View {
-        let provider = AIChat.shared.provider
-        // AI başka bir soruyu cevaplarken baloncuklar kapalı; yarıda kesilmez, soru da kaybolmaz.
-        let isBusy = AIChat.shared.isRunning
-        let busyTitle = loc("AI meşgul…")
-        let busyPreview = loc("AI şu an başka bir soruyu cevaplıyor. Cevap bitince tekrar dene.")
-
-        // Spotify'da 4. baloncuk (arama) var; küçük haldeyken alt alta sığsın diye aralık daralır.
-        return VStack(alignment: .trailing, spacing: showsRightPane && isSpotify ? 4 : 8) {
-            MusicBubble(
-                title: isBusy ? busyTitle : loc("Bu şarkı ne anlatıyor?"),
-                isCompact: showsRightPane,
-                preview: isBusy ? busyPreview : aboutPrompt
-            ) {
-                AIProviderIcon(provider: provider, size: 14)
-            } action: {
-                ask(aboutPrompt, context: nil, provider: provider)
-            }
-            .disabled(provider.executable == nil || isBusy)
-            .opacity(isBusy ? 0.5 : 1)
-            .keyFocusRing(keyFocus == .askAbout)
-
-            MusicBubble(
-                title: isBusy ? busyTitle : loc("Sözleriyle yorumla"),
-                isCompact: showsRightPane,
-                preview: isBusy ? busyPreview : withLyricsPrompt + loc("\n\n+ şarkı sözleri eklenir")
-            ) {
-                AIProviderIcon(provider: provider, size: 14)
-                    .overlay(alignment: .bottomTrailing) {
-                        // Küçük haldeyken öbür AI baloncuğundan ayırt edilsin.
-                        Image(systemName: "quote.opening")
-                            .font(.system(size: 7, weight: .bold))
-                            .offset(x: 4, y: 3)
-                    }
-            } action: {
-                // Sözler bulunamazsa "sözlerini veriyorum" demesin.
-                askWithLyrics(withLyricsPrompt, fallback: aboutPrompt, provider: provider)
-            }
-            .disabled(provider.executable == nil || isBusy)
-            .opacity(isBusy ? 0.5 : 1)
-            .keyFocusRing(keyFocus == .askWithLyrics)
-
+        // Spotify'da 2. baloncuk (arama) var; küçük haldeyken alt alta sığsın diye aralık daralır.
+        VStack(alignment: .trailing, spacing: showsRightPane && isSpotify ? 4 : 8) {
             // Geniş halde Sözler ile büyüteç yan yana (yükseklik 3 baloncuğu geçmesin);
             // küçük halde ikonlar alt alta.
             if showsRightPane {
@@ -230,35 +179,6 @@ struct MusicTab: View {
             spotify.showsSearch.toggle()
         }
         .keyFocusRing(keyFocus == .search)
-    }
-
-    /// Sözler önbellekteyse hemen, değilse LRCLIB'den alınıp (~1 sn) soruya eklenir.
-    /// Bulunamazsa `fallback` sözsüz gider; AI internetten bakar.
-    private func askWithLyrics(_ prompt: String, fallback: String, provider: AIProvider) {
-        let title = nowPlaying.title
-        let artist = nowPlaying.artist
-        let duration = nowPlaying.duration
-
-        Task {
-            var context: AIChat.QuestionContext?
-            if case .found(let lyrics) = await LyricsService.lyrics(title: title, artist: artist, duration: duration) {
-                let text = lyrics.plain.filter { $0 != "♪" }.joined(separator: "\n")
-                context = AIChat.QuestionContext(label: loc("Şarkı sözleri"), text: loc("Şarkı sözleri:\n") + text)
-            }
-            ask(context == nil ? fallback : prompt, context: context, provider: provider)
-        }
-    }
-
-    /// Şarkı soruları hep aynı "Şarkılar" sohbetinde toplanır (yoksa açılır); internet açık.
-    private func ask(_ prompt: String, context: AIChat.QuestionContext?, provider: AIProvider) {
-        AIChat.shared.askNow(
-            prompt,
-            provider: provider,
-            allowWeb: true,
-            context: context,
-            conversationTitle: loc("Şarkılar")
-        )
-        NotchCommands.showTab(.ai)
     }
 
     private var controls: some View {
@@ -306,11 +226,7 @@ struct MusicTab: View {
 
     /// Yukarıdan aşağı, görünen ve basılabilen baloncuklar.
     private var bubbleKeys: [MusicKey] {
-        var keys: [MusicKey] = []
-        if AIChat.shared.provider.executable != nil, !AIChat.shared.isRunning {
-            keys += [.askAbout, .askWithLyrics]
-        }
-        keys.append(.lyrics)
+        var keys: [MusicKey] = [.lyrics]
         if isSpotify { keys.append(.search) }
         return keys
     }
@@ -353,7 +269,6 @@ struct MusicTab: View {
     }
 
     private func perform(_ key: MusicKey) {
-        let provider = AIChat.shared.provider
         switch key {
         case .shuffle: modes.toggleShuffle()
         case .previous: nowPlaying.previous()
@@ -361,8 +276,6 @@ struct MusicTab: View {
         case .next: nowPlaying.next()
         case .repeatMode: modes.cycleRepeatMode()
         case .like: modes.toggleLike()
-        case .askAbout: ask(aboutPrompt, context: nil, provider: provider)
-        case .askWithLyrics: askWithLyrics(withLyricsPrompt, fallback: aboutPrompt, provider: provider)
         case .lyrics:
             spotify.showsSearch = false
             settings.musicShowsLyrics.toggle()
