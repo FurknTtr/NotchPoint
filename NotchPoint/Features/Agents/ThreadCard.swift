@@ -124,8 +124,22 @@ struct ThreadCard: View {
                 Text(thread.updated, style: .time)
                     .foregroundStyle(.white.opacity(0.4))
             }
+            Spacer(minLength: 4)
+            pinButton
         }
         .font(.system(size: 12))
+    }
+
+    private var pinButton: some View {
+        Button { withAnimation(.snappy) { inbox.togglePin(thread.id) } } label: {
+            Image(systemName: thread.isPinned ? "pin.fill" : "pin")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(thread.isPinned ? thread.agent.glowColor : .white.opacity(0.35))
+                .frame(width: 20, height: 16)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(thread.isPinned ? loc("İğneyi kaldır") : loc("En üste iğnele"))
     }
 
     private var title: String {

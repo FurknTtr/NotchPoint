@@ -1135,6 +1135,16 @@
         }
       }
     },
+    "En üste iğnele" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pin to top"
+          }
+        }
+      }
+    },
     "Evet, Temizle" : {
       "localizations" : {
         "en" : {
@@ -2887,6 +2897,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Works without it"
+          }
+        }
+      }
+    },
+    "İğneyi kaldır" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unpin"
           }
         }
       }

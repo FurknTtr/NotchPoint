@@ -10,7 +10,7 @@ import AppKit
 final class AgentInbox {
     static let shared = AgentInbox()
 
-    /// Sohbet başına bir kart, en son değişen önce.
+    /// Sohbet başına bir kart: iğnelenenler en üstte, sonra en son değişen önce.
     private(set) var threads: [AgentThread] = []
     private(set) var connected: Set<CodingAgent> = []
     private(set) var connectionErrors: [CodingAgent: String] = [:]
@@ -21,6 +21,7 @@ final class AgentInbox {
     /// değiştirmesine ya da yazısına karışmasın diye sırayla çalışır.
     @ObservationIgnored private var appQueue: Task<Void, Never>?
 
+    /// İğnelenen kartlar sayılmaz, yer açmak için kaldırılmaz.
     private static let maxThreads = 5
 
     private init() {}
@@ -100,14 +101,24 @@ final class AgentInbox {
         change(&threads[index])
     }
 
-    /// Kartı bulur ya da açar, değiştirir ve en üste taşır.
+    /// Kartı bulur ya da açar, değiştirir ve en üste (iğnelenenlerin altına) taşır.
     func upsert(_ id: AgentThread.ID, agent: CodingAgent, _ change: (inout AgentThread) -> Void) {
         var thread = threads.first { $0.id == id } ?? AgentThread(id: id, agent: agent)
         change(&thread)
         thread.updated = .now
         threads.removeAll { $0.id == id }
-        threads.insert(thread, at: 0)
-        while threads.count > Self.maxThreads { dismissThread(threads[threads.count - 1].id) }
+        threads.append(thread)
+        sortThreads()
+        threads.filter { !$0.isPinned }.dropFirst(Self.maxThreads).forEach { dismissThread($0.id) }
+    }
+
+    func togglePin(_ id: AgentThread.ID) {
+        update(id) { $0.isPinned.toggle() }
+        sortThreads()
+    }
+
+    private func sortThreads() {
+        threads.sort { $0.isPinned == $1.isPinned ? $0.updated > $1.updated : $0.isPinned }
     }
 
     static func setPhase(_ phase: AgentThread.Phase, of thread: inout AgentThread) {
