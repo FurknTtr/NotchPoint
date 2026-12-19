@@ -25,6 +25,10 @@ struct AgentsTab: View {
         }
         .onAppear { swipe.start { dismiss($0) } }
         .onDisappear { swipe.stop() }
+        // Sekme açılınca ve açıkken yeni iş gelince: görüldü, çentik yanıp sönmeyi bırakır.
+        .onChange(of: inbox.unseenWaitingAgents, initial: true) { _, agents in
+            if !agents.isEmpty { inbox.markWaitingSeen() }
+        }
         .task(id: hasCodexCard) {
             if hasCodexCard { await CodexMessenger.keepReady() }
         }

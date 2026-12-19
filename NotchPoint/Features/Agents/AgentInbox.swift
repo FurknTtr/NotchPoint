@@ -14,6 +14,8 @@ final class AgentInbox {
     private(set) var threads: [AgentThread] = []
     private(set) var connected: Set<CodingAgent> = []
     private(set) var connectionErrors: [CodingAgent: String] = [:]
+    /// AI sekmesine en son bakılan an.
+    private var waitingSeenAt = Date.distantPast
 
     @ObservationIgnored var onAttention: ((AgentAttention) -> Void)?
     @ObservationIgnored private var server: AgentSocketServer?
@@ -147,6 +149,22 @@ final class AgentInbox {
             thread.stopProblem = nil
         }
         thread.phase = phase
+    }
+
+    // MARK: - Bekleyenler
+
+    /// Onay ya da cevap bekleyen ve daha bakılmamış işlerin ajanları (ilk isteyen önce); çentik onların renginde
+    /// yavaşça yanıp söner.
+    var unseenWaitingAgents: [CodingAgent] {
+        let unseen = threads.flatMap { thread in thread.steps.map { (agent: thread.agent, date: $0.date) } }
+            .filter { $0.date > waitingSeenAt }
+            .sorted { $0.date < $1.date }
+        return unseen.reduce(into: []) { if !$0.contains($1.agent) { $0.append($1.agent) } }
+    }
+
+    /// AI sekmesi ekrandayken çağrılır.
+    func markWaitingSeen() {
+        waitingSeenAt = .now
     }
 
     // MARK: - İzinler

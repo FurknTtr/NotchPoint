@@ -22,8 +22,9 @@ struct NotchRootView: View {
             // Kamera çentiğinin düz alt kenarı boyunca ince, uçları yuvarlak ışık (müzik çıkıntıları hariç).
             NotchGlow(
                 width: viewModel.closedSize.width - viewModel.bottomCornerRadius * 2,
-                color: viewModel.glowColor,
-                trigger: viewModel.glowTrigger
+                color: viewModel.glowAgent?.glowColor ?? .clear,
+                trigger: viewModel.glowTrigger,
+                waitingColors: viewModel.isOpen || viewModel.isGlowing ? [] : AgentInbox.shared.unseenWaitingAgents.map(\.glowColor)
             )
                 .padding(.top, viewModel.shapeSize.height)
                 .animation(NotchViewModel.tabAnimation, value: viewModel.shapeSize)
@@ -77,67 +78,6 @@ struct NotchRootView: View {
         .clipShape(shape)
         // Sekme değişince (ör. Dosyalar → Müzik) panel yeni boyutuna yaylı geçer.
         .animation(NotchViewModel.tabAnimation, value: viewModel.openSize)
-    }
-}
-
-/// Ajan bildiriminde çentiğin alt kenarından taşan ışık ("Point"): belirir, ~2 sn'de iki kez parlayıp söner.
-/// Sadece bulanık parıltı; keskin kenarlı dolgu/çizgi yok (kullanıcı "blok" gibi durduğu için istemedi).
-/// İki katman: geniş yumuşak hale + kenara yakın daha parlak dar hale. Çentiğin siyah şekli üstte çizildiği
-/// için yukarı taşan kısım görünmez. Tıklamaları engellemez.
-private struct NotchGlow: View {
-    let width: CGFloat
-    let color: Color
-    let trigger: Int
-
-    private let depth: CGFloat = 7
-
-    /// Daire parçası (kullanıcı oval ya da yuvarlak köşeli şerit değil, daire istedi).
-    private var edge: CircleSegment { CircleSegment() }
-
-    var body: some View {
-        ZStack(alignment: .top) {
-            edge
-                .fill(color)
-                .frame(width: width * 1.08, height: depth * 2.2)
-                .blur(radius: 14)
-                .opacity(0.75)
-            edge
-                .fill(color.mix(with: .white, by: 0.35))
-                .frame(width: width * 0.85, height: depth)
-                .blur(radius: 7)
-                .opacity(0.6)
-        }
-        .compositingGroup()
-        .phaseAnimator([0.0, 1.0, 0.4, 1.0, 0.0], trigger: trigger) { content, phase in
-            content
-                .opacity(phase)
-                .scaleEffect(x: 0.92 + 0.08 * phase, y: 0.3 + 0.7 * phase, anchor: .top)
-        } animation: { _ in
-            .easeInOut(duration: 0.4)
-        }
-        .allowsHitTesting(false)
-    }
-}
-
-/// Daire parçası: üst kenar kiriş, alt kenar çemberin yayı. Yarıçap genişlik ve yükseklikten hesaplanır
-/// (kiriş = genişlik, yayın derinliği = yükseklik).
-private struct CircleSegment: Shape {
-    func path(in rect: CGRect) -> Path {
-        let halfChord = rect.width / 2
-        let depth = max(rect.height, 0.5)
-        let radius = (halfChord * halfChord + depth * depth) / (2 * depth)
-        let center = CGPoint(x: rect.midX, y: rect.maxY - radius)
-        let start = atan2(rect.minY - center.y, rect.minX - center.x)
-        let end = atan2(rect.minY - center.y, rect.maxX - center.x)
-        var path = Path()
-        let steps = 48
-        for step in 0...steps {
-            let angle = start + (end - start) * Double(step) / Double(steps)
-            let point = CGPoint(x: center.x + radius * cos(angle), y: center.y + radius * sin(angle))
-            if step == 0 { path.move(to: point) } else { path.addLine(to: point) }
-        }
-        path.closeSubpath()
-        return path
     }
 }
 

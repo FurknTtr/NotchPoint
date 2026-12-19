@@ -359,7 +359,7 @@ final class NotchWindowController {
     /// Ajan bildiriminde panel açılmaz (kullanıcı istedi); sadece çentik ajanın renginde yanıp söner.
     private func handleAgentAttention(_ attention: AgentAttention) {
         switch attention {
-        case .notice(let agent): viewModel.flashGlow(agent.glowColor)
+        case .notice(let agent): viewModel.flashGlow(agent)
         }
     }
 
