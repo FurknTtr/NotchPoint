@@ -1,28 +1,21 @@
 //
-//  ClipboardDrag.swift
+//  LegacyDrag.swift
 //  NotchPoint
 //
 
 import AppKit
 import SwiftUI
 
-/// Pano kartından sürüklenen dosya (gerçek dosya adresi; Finder'a bırakınca kopyalanır).
-nonisolated struct ClipboardDragFile: Identifiable {
-    let id: UUID
-    let url: URL
-}
-
-/// Seçilen kartları birlikte sürükleme AppKit ile yapılıyor (SwiftUI'nin çoklu sürüklemesi macOS 26 ister,
-/// bu yol macOS 15'te de çalışır). Seçili bir karttan sürükleme başlayınca SwiftUI'ye gitmeden yakalanır
-/// ve bütün seçilenler tek sürüklemede gider. Seçili olmayan kart eskisi gibi tek başına sürüklenir.
+/// macOS 15–25: seçilen kartları birlikte sürükleme AppKit ile. Seçili bir karttan sürükleme başlayınca SwiftUI'ye
+/// gitmeden yakalanır ve bütün seçilenler tek sürüklemede gider. Seçili olmayan kart tek başına sürüklenir.
+/// En düşük sürüm 26 olunca bu dosya silinebilir (seçim yeri: ClipboardDrag.swift).
 extension View {
-    /// Kartların ızgarası: sürüklenen kart `selection` içindeyse hepsi birlikte gider.
-    func clipboardDragContainer(selection: [UUID], file: @escaping (UUID) -> ClipboardDragFile?) -> some View {
+    func legacyDragContainer(selection: [UUID], file: @escaping (UUID) -> ClipboardDragFile?) -> some View {
         background(ClipboardMultiDragMonitor(selection: selection, file: file))
     }
 
-    /// Tek kart: kendi dosyasını verir; çoklu sürükleme için yerini de bildirir.
-    func clipboardDraggable(id: UUID, file: @escaping (UUID) -> ClipboardDragFile?) -> some View {
+    /// Kendi dosyasını verir; çoklu sürükleme için yerini de bildirir.
+    func legacyDraggable(id: UUID, file: @escaping (UUID) -> ClipboardDragFile?) -> some View {
         background(ClipboardDragAnchor(id: id))
             .onDrag {
                 guard let url = file(id)?.url else { return NSItemProvider() }
