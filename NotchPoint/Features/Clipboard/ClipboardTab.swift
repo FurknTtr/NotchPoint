@@ -8,8 +8,9 @@ import SwiftUI
 
 /// Pano geçmişi, kart ızgarası. Tıkla: tekrar panoya kopyala. Sürükle: dosya olarak bırakılır
 /// (görsel, uzun/görselli metin kendi dosyasıyla; kısa metin o anda yazılan .txt ile).
-/// Sağ tık: Kopyala / Çevir / Finder'da Göster / Sil. "Çevir" paneli ikiye böler.
-/// "Seç" (veya ⌘-tık): kartlar seçilir; seçilenlerden birini sürükleyince hepsi birlikte gider.
+/// Sağ tık: Kopyala / İğnele / Çevir / Finder'da Göster / Sil. "Çevir" paneli ikiye böler.
+/// Başlıktaki baloncuklar görselleri, metinleri ya da iğnelileri süzer (`ClipboardFilter`).
+/// "Seç" (veya ⌘-tık): kartlar seçilir; seçilenlerden birini sürükleyince hepsi birlikte gider, "Sil" seçilenleri siler.
 ///
 /// Klavye: ←→↑↓ kart seç · ⏎ seçiliyi kopyala · en üst satırda ↑ (veya seçim yokken Esc)
 /// sekme çubuğuna çıkar (`NotchKeyboard`).
@@ -17,7 +18,9 @@ struct ClipboardTab: View {
     private let store = ClipboardStore.shared
 
     @State private var justCopiedID: UUID?
-    @State private var isConfirmingClear = false
+    /// "Sil"e bir kez basıldı, düğme ne silineceğini soruyor.
+    @State private var isConfirmingDelete = false
+    @State private var confirmTimeout: Task<Void, Never>?
     /// Çeviri ekranında açık olan kart; `nil` ise kart ızgarası.
     @State private var translatingItem: ClipboardItem?
 
@@ -29,6 +32,11 @@ struct ClipboardTab: View {
     /// Seçim modu ve seçilen kartlar (seçim sırasıyla).
     @State private var isBatchSelecting = false
     @State private var batchIDs: [UUID] = []
+    @State private var filter = ClipboardFilter()
+    /// İsmi yazılan kart ve Esc ile dönülecek eski ismi.
+    @State private var naming: (id: UUID, oldName: String)?
+    /// Başlıkta kısa süre görünen uyarı (iğneler dolu).
+    @State private var notice: String?
     private static let minCardWidth: CGFloat = 180
     private static let gridSpacing: CGFloat = 8
 
@@ -44,6 +52,8 @@ struct ClipboardTab: View {
 
                 if store.items.isEmpty {
                     FilesEmptyState(symbol: "doc.on.clipboard", text: loc("Kopyaladıkların burada görünür"))
+                } else if visibleItems.isEmpty {
+                    FilesEmptyState(symbol: "line.3.horizontal.decrease.circle", text: loc("Bu filtrede kart yok"))
                 } else {
                     ScrollViewReader { proxy in
                         ScrollView {
@@ -51,7 +61,7 @@ struct ClipboardTab: View {
                                 columns: [GridItem(.adaptive(minimum: Self.minCardWidth), spacing: Self.gridSpacing)],
                                 spacing: Self.gridSpacing
                             ) {
-                                ForEach(store.items) { item in
+                                ForEach(visibleItems) { item in
                                     card(for: item)
                                         .id(item.id)
                                 }
@@ -78,16 +88,25 @@ struct ClipboardTab: View {
             // Sekme çubuğundan ↓ / ⏎ ile inilince ızgara odak alır, seçili yoksa ilk kart seçilir.
             .onChange(of: NotchKeyboard.shared.contentFocusRequest) {
                 isGridFocused = true
-                if selectedID == nil { selectedID = store.items.first?.id }
+                if selectedID == nil { selectedID = visibleItems.first?.id }
             }
             .transition(.opacity)
         }
     }
 
+    private var visibleItems: [ClipboardItem] { filter.apply(to: store.items) }
+
     // MARK: - Klavye
 
     private func handleKey(_ press: KeyPress) -> KeyPress.Result {
-        let ids = store.items.map(\.id)
+        // İsim yazılırken tuşlar kutudan önce buraya geliyor; kutuya bırakılır, Esc vazgeçirir.
+        if let naming {
+            guard press.key == .escape else { return .ignored }
+            store.setName(naming.oldName, of: naming.id)
+            self.naming = nil
+            return .handled
+        }
+        let ids = visibleItems.map(\.id)
         let index = selectedID.flatMap { ids.firstIndex(of: $0) }
 
         switch press.key {
@@ -131,43 +150,89 @@ struct ClipboardTab: View {
         HStack(spacing: 6) {
             Text(isBatchSelecting ? loc("Birlikte sürükle") : loc("Pano"))
                 .font(.system(size: 12, weight: .semibold))
-            Text(isBatchSelecting ? loc("\(batchItems.count) seçili") : "\(store.items.count) / \(ClipboardStore.maxItems)")
+            Text(countText)
                 .font(.system(size: 11))
                 .foregroundStyle(.white.opacity(0.45))
+            if !store.items.isEmpty { ClipboardFilterBar(filter: $filter) }
+            if let notice {
+                Text(notice)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.orange)
+                    .lineLimit(1)
+                    .transition(.opacity)
+            }
 
             Spacer()
 
             if isBatchSelecting {
-                headerButton(loc("Bitti"), systemImage: "checkmark", isProminent: true, action: endBatchSelection)
+                // Seçimden fareyle çıkmanın tek yolu.
+                headerButton(loc("Vazgeç"), systemImage: "xmark", isProminent: true, action: endBatchSelection)
             } else if !store.items.isEmpty {
                 headerButton(loc("Seç"), systemImage: "checkmark.circle") {
-                    isConfirmingClear = false
                     withAnimation(.snappy(duration: 0.2)) { isBatchSelecting = true }
                 }
-                .help(loc("Seçip birlikte sürükle (⌘-tık da seçer)"))
-
-                // İki adımlı: ilk tık onay ister, 3 sn içinde ikinci tık temizler.
-                headerButton(
-                    isConfirmingClear ? loc("Emin misin?") : loc("Geçmişi temizle"),
-                    systemImage: "trash",
-                    color: isConfirmingClear ? .red : nil,
-                    isProminent: isConfirmingClear
-                ) {
-                    if isConfirmingClear {
-                        store.clear()
-                        isConfirmingClear = false
-                    } else {
-                        isConfirmingClear = true
-                        Task {
-                            try? await Task.sleep(for: .seconds(3))
-                            isConfirmingClear = false
-                        }
-                    }
-                }
+                .help(loc("Seçip birlikte sürükle ya da sil (⌘-tık da seçer)"))
             }
+            if !batchItems.isEmpty || !bulkDeletable.isEmpty { deleteButton }
+        }
+        // Soru hangi kartlar için sorulduysa onun için geçerli.
+        .onChange(of: batchIDs) { cancelDelete() }
+        .onChange(of: isBatchSelecting) { cancelDelete() }
+        .onChange(of: filter) {
+            cancelDelete()
+            // Görünmeyen kart seçili kalıp farkında olmadan silinmesin ya da sürüklenmesin.
+            let visible = Set(visibleItems.map(\.id))
+            batchIDs.removeAll { !visible.contains($0) }
+            if let selectedID, !visible.contains(selectedID) { self.selectedID = nil }
         }
         .foregroundStyle(.white.opacity(0.85))
         .frame(height: 22)
+    }
+
+    private var countText: String {
+        if isBatchSelecting { return loc("\(batchItems.count) seçili") }
+        if filter.isActive { return "\(visibleItems.count)" }
+        return "\(store.unpinnedItems.count) / \(ClipboardStore.maxItems)"
+    }
+
+    /// Seçim yokken Sil'in sileceği kartlar: görünenler. İğneliler sadece seçerek ya da sağ tıkla silinir.
+    private var bulkDeletable: [ClipboardItem] { visibleItems.filter { !$0.isPinned } }
+
+    private var deleteQuestion: String {
+        if !batchItems.isEmpty { return loc("\(batchItems.count) kartı sil?") }
+        switch filter.kind {
+        case .image: return loc("\(bulkDeletable.count) görseli sil?")
+        case .text: return loc("\(bulkDeletable.count) metni sil?")
+        case nil: return loc("Tümünü sil?")
+        }
+    }
+
+    /// İki adımlı: ilk tık ne silineceğini sorar, 3 sn içinde ikinci tık siler. Seçili kart varsa onları, yoksa görünenleri.
+    private var deleteButton: some View {
+        let targets = batchItems.isEmpty ? bulkDeletable : batchItems
+        return headerButton(
+            isConfirmingDelete ? deleteQuestion : loc("Sil"),
+            systemImage: "trash",
+            color: isConfirmingDelete ? .red : nil,
+            isProminent: isConfirmingDelete
+        ) {
+            guard isConfirmingDelete else {
+                isConfirmingDelete = true
+                confirmTimeout = Task {
+                    try? await Task.sleep(for: .seconds(3))
+                    if !Task.isCancelled { isConfirmingDelete = false }
+                }
+                return
+            }
+            cancelDelete()
+            store.delete(targets)
+            endBatchSelection()
+        }
+    }
+
+    private func cancelDelete() {
+        confirmTimeout?.cancel()
+        isConfirmingDelete = false
     }
 
     private func headerButton(
@@ -189,7 +254,7 @@ struct ClipboardTab: View {
         .buttonStyle(.plain)
     }
 
-    // MARK: - Seçim: birlikte sürükle
+    // MARK: - Seçim: birlikte sürükle ya da sil
 
     /// Seçim sürerken silinen kartlar kendiliğinden düşer.
     private var batchItems: [ClipboardItem] {
@@ -228,7 +293,12 @@ struct ClipboardTab: View {
         ClipboardCard(
             item: item,
             exportURL: exportURL,
-            isJustCopied: justCopiedID == item.id
+            isJustCopied: justCopiedID == item.id,
+            isSelecting: isBatchSelecting,
+            isNaming: naming?.id == item.id,
+            onName: { startNaming(item) },
+            onNamed: { finishNaming(item.id) },
+            onPin: { togglePin(item) }
         )
             .overlay(alignment: .topTrailing) {
                 if isBatchSelecting { batchMark(number: batchNumber) }
@@ -242,6 +312,10 @@ struct ClipboardTab: View {
             .onTapGesture { activate(item) }
             .contextMenu {
                 Button(loc("Kopyala")) { copy(item) }
+                Button(item.isPinned ? loc("İğneyi kaldır") : loc("İğnele")) { togglePin(item) }
+                if item.isPinned {
+                    Button(item.name == nil ? loc("İsim ver") : loc("İsmi değiştir")) { startNaming(item) }
+                }
                 // Ayrı pencerede açılır. Görseller düzenlenmez; görselli metinde sadece yazı düzenlenir.
                 if item.kind != .image {
                     Button(loc("Düzenle…")) {
@@ -258,7 +332,7 @@ struct ClipboardTab: View {
                     }
                 }
                 Divider()
-                Button(loc("Sil"), role: .destructive) { store.delete(item) }
+                Button(loc("Sil"), role: .destructive) { store.delete([item]) }
             }
             // Sürüklenecek dosyayı ızgaradaki kap verir (seçiliyse diğer seçilenlerle birlikte).
             .clipboardDraggable(id: item.id, file: dragFile)
@@ -283,7 +357,6 @@ struct ClipboardTab: View {
     /// Karta tıklama / ⏎: normalde kopyalar, seçim modunda seçer. ⌘-tık seçim modunu açıp seçer.
     private func activate(_ item: ClipboardItem) {
         if !isBatchSelecting, NSEvent.modifierFlags.contains(.command) {
-            isConfirmingClear = false
             withAnimation(.snappy(duration: 0.2)) { isBatchSelecting = true }
         }
         if isBatchSelecting {
@@ -291,6 +364,34 @@ struct ClipboardTab: View {
         } else {
             copy(item)
         }
+    }
+
+    // MARK: - İğne ve isim
+
+    private func togglePin(_ item: ClipboardItem) {
+        if naming?.id == item.id { naming = nil }
+        guard !store.togglePin(item) else { return }
+        let text = loc("\(ClipboardStore.maxPins) iğne dolu, önce birini kaldır")
+        withAnimation { notice = text }
+        Task {
+            try? await Task.sleep(for: .seconds(3))
+            withAnimation { notice = nil }
+        }
+    }
+
+    private func startNaming(_ item: ClipboardItem) {
+        if naming?.id == item.id {
+            finishNaming(item.id)
+        } else {
+            naming = (item.id, item.name ?? "")
+        }
+    }
+
+    private func finishNaming(_ id: UUID) {
+        guard naming?.id == id else { return }
+        let name = store.items.first { $0.id == id }?.name ?? ""
+        store.setName(name.trimmingCharacters(in: .whitespacesAndNewlines), of: id)
+        naming = nil
     }
 
     private func copy(_ item: ClipboardItem) {

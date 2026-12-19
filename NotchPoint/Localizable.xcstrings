@@ -116,6 +116,36 @@
         }
       }
     },
+    "%lld görseli sil?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete %lld images?"
+          }
+        }
+      }
+    },
+    "%lld iğne dolu, önce birini kaldır" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All %lld pins are used, unpin one first"
+          }
+        }
+      }
+    },
+    "%lld kartı sil?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete %lld cards?"
+          }
+        }
+      }
+    },
     "%lld kelime" : {
       "localizations" : {
         "en" : {
@@ -134,6 +164,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld metni sil?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete %lld texts?"
           }
         }
       }
@@ -572,16 +612,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Finished"
-          }
-        }
-      }
-    },
-    "Bitti" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Done"
           }
         }
       }
@@ -1135,16 +1165,6 @@
         }
       }
     },
-    "Emin misin?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Are you sure?"
-          }
-        }
-      }
-    },
     "En fazla %lld kart iğnelenir. Bunu iğnelersen en alttakinin iğnesi kalkar:" : {
       "localizations" : {
         "en" : {
@@ -1335,16 +1355,6 @@
         }
       }
     },
-    "Geçmişi temizle" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear history"
-          }
-        }
-      }
-    },
     "Gönder" : {
       "localizations" : {
         "en" : {
@@ -1381,6 +1391,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Text in the image · editable"
+          }
+        }
+      }
+    },
+    "Görseller" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Images"
           }
         }
       }
@@ -1825,6 +1845,16 @@
         }
       }
     },
+    "Metinler" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Texts"
+          }
+        }
+      }
+    },
     "Müzik" : {
       "localizations" : {
         "en" : {
@@ -2073,12 +2103,12 @@
         }
       }
     },
-    "Seçip birlikte sürükle (⌘-tık da seçer)" : {
+    "Seçip birlikte sürükle ya da sil (⌘-tık da seçer)" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Select cards to drag them together (⌘-click also selects)"
+            "value" : "Select to drag or delete together (⌘-click also selects)"
           }
         }
       }
@@ -2423,6 +2453,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your whole home folder and Applications"
+          }
+        }
+      }
+    },
+    "Tümünü sil?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete all?"
           }
         }
       }
@@ -2951,6 +2991,26 @@
         }
       }
     },
+    "İğneli kartlar bu sayıya girmez ve temizlenmez. Şifre yöneticilerinin gizli olarak işaretlediği kopyalamalar hiçbir zaman kaydedilmez." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned cards don't count toward this number and aren't cleared. Copies that password managers mark as private are never saved."
+          }
+        }
+      }
+    },
+    "İğneliler" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned"
+          }
+        }
+      }
+    },
     "İğneyi kaldır" : {
       "localizations" : {
         "en" : {
@@ -2967,16 +3027,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Finished"
-          }
-        }
-      }
-    },
-    "Şifre yöneticilerinin gizli olarak işaretlediği kopyalamalar hiçbir zaman kaydedilmez." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copies that password managers mark as private are never saved."
           }
         }
       }

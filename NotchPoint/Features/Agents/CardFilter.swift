@@ -66,8 +66,8 @@ struct CardFilterBar: View {
             ForEach(CardFilter.filterableAgents) { found in
                 let isActive = filter.agent == found.agent
                 let hidesWaiting = filter.agent != nil && !isActive && hiddenWaiting.contains { $0.agent == found.agent }
-                bubble(title: loc("Sadece \(found.agent.name)"), tint: found.agent.glowColor, isActive: isActive,
-                       hasMark: hidesWaiting) {
+                FilterBubble(title: loc("Sadece \(found.agent.name)"), tint: found.agent.glowColor, isActive: isActive,
+                             hasMark: hidesWaiting, size: Self.size) {
                     filter.agent = isActive ? nil : found.agent
                 } content: {
                     if let icon = found.apps.first?.icon {
@@ -85,40 +85,10 @@ struct CardFilterBar: View {
     private func progressBubble(_ progress: CardFilter.Progress, symbol: String, tint: Color, title: String) -> some View {
         let isActive = filter.progress == progress
         let hidesWaiting = progress == .ongoing && filter.progress != nil && !isActive && !hiddenWaiting.isEmpty
-        return bubble(title: title, tint: tint, isActive: isActive, hasMark: hidesWaiting) {
+        return FilterBubble(title: title, tint: tint, isActive: isActive, hasMark: hidesWaiting, size: Self.size) {
             filter.progress = isActive ? nil : progress
         } content: {
-            Image(systemName: symbol)
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(tint)
-                .frame(width: Self.size, height: Self.size)
-                .background(tint.opacity(isActive ? 0.4 : 0.22))
+            FilterBubbleSymbol(symbol: symbol, tint: tint, isActive: isActive, size: Self.size)
         }
-    }
-
-    private func bubble(title: String, tint: Color, isActive: Bool, hasMark: Bool, action: @escaping () -> Void,
-                        @ViewBuilder content: () -> some View) -> some View {
-        Button { withAnimation(.snappy) { action() } } label: {
-            content()
-                .frame(width: Self.size, height: Self.size)
-                .clipShape(Circle())
-                // Seçilince çevresinde ajanın (ya da durumun) renginde halka yanar; yeri hep ayrılı, simge oynamaz.
-                .scaleEffect(0.76)
-                .overlay { Circle().strokeBorder(tint, lineWidth: 2).opacity(isActive ? 1 : 0) }
-                .overlay(alignment: .topTrailing) {
-                    if hasMark {
-                        Image(systemName: "asterisk")
-                            .font(.system(size: 7, weight: .heavy))
-                            .foregroundStyle(.white)
-                            // Panelin siyahıyla boşluk: Gemini'nin beyaz simgesinde de okunsun.
-                            .background(Circle().fill(.black).frame(width: 10, height: 10))
-                            // Halkanın yeri boşken uzakta kalmasın, baloncuğun kenarına otursun.
-                            .offset(x: -2, y: 2)
-                    }
-                }
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .help(title)
     }
 }

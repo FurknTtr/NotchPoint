@@ -6,7 +6,7 @@
 import AppKit
 import SwiftUI
 
-/// Pano geçmişi: en fazla 50 öğe, uygulama kapanıp açılınca korunur.
+/// Pano geçmişi: en fazla 50 öğe (iğneliler hariç), uygulama kapanıp açılınca korunur.
 ///
 /// Diskte: `Application Support/NotchPoint/Clipboard/`
 /// - `history.json` — öğe listesi (önizleme + dosya adları)
@@ -15,11 +15,14 @@ import SwiftUI
 @Observable
 final class ClipboardStore {
     static let shared = ClipboardStore()
-    static let maxItems = 50
+    nonisolated static let maxItems = 50
     /// Pano klasörünün toplam sınırı; aşılınca en eski öğeler silinir.
-    static let maxTotalBytes = 200 * 1024 * 1024
+    nonisolated static let maxTotalBytes = 200 * 1024 * 1024
+    static let maxPins = 20
 
     private(set) var items: [ClipboardItem] = []
+    /// 50 sınırına sayılanlar.
+    var unpinnedItems: [ClipboardItem] { items.filter { !$0.isPinned } }
 
     @ObservationIgnored let directory = AppSupport.directory.appending(path: "Clipboard", directoryHint: .isDirectory)
     @ObservationIgnored private var historyURL: URL { directory.appending(path: "history.json") }
@@ -91,8 +94,13 @@ final class ClipboardStore {
         let wordLimit = AppSettings.shared.clipboardWordLimit
         guard let processed = await ClipboardProcessor.process(snapshot, id: UUID(), wordLimit: wordLimit) else { return }
 
-        delete(original)
+        delete([original])
         let item = await add(processed)
+        // Düzenlenen iğneli kart iğnesini ve ismini kaybetmesin.
+        update(item.id) {
+            $0.pinnedAt = $0.pinnedAt ?? original.pinnedAt
+            $0.name = $0.name ?? original.name
+        }
         copyToPasteboard(item)
     }
 
@@ -162,20 +170,38 @@ final class ClipboardStore {
         }
     }
 
-    func delete(_ item: ClipboardItem) {
+    func delete(_ removed: [ClipboardItem]) {
+        let ids = Set(removed.map(\.id))
         withAnimation(.snappy(duration: 0.2)) {
-            items.removeAll { $0.id == item.id }
+            items.removeAll { ids.contains($0.id) }
         }
-        Self.removeFolders([folder(for: item)])
+        Self.removeFolders(removed.map(folder(for:)))
         scheduleSave()
     }
 
-    func clear() {
-        let folders = items.map(folder(for:))
+    // MARK: - İğne ve isim
+
+    /// `false`: iğneler dolu, iğnelenmedi. İğnesi kalkan 50'nin dışındaysa sıradaki kopyada silinir.
+    @discardableResult
+    func togglePin(_ item: ClipboardItem) -> Bool {
+        if !item.isPinned, items.count(where: \.isPinned) >= Self.maxPins { return false }
         withAnimation(.snappy(duration: 0.2)) {
-            items.removeAll()
+            update(item.id) {
+                $0.pinnedAt = item.isPinned ? nil : .now
+                $0.name = nil
+            }
         }
-        Self.removeFolders(folders)
+        return true
+    }
+
+    /// Boş isim, isimsiz demek.
+    func setName(_ name: String, of id: ClipboardItem.ID) {
+        update(id) { $0.name = name.isEmpty ? nil : name }
+    }
+
+    private func update(_ id: ClipboardItem.ID, _ change: (inout ClipboardItem) -> Void) {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+        change(&items[index])
         scheduleSave()
     }
 
@@ -192,19 +218,28 @@ final class ClipboardStore {
     }
 
     /// 50 öğe ve 200 MB sınırı: hangisi önce aşılırsa en eskiden başlayarak silinir.
-    /// En yeni öğe her zaman kalır.
     private func trimToLimit() {
-        var keepCount = min(items.count, Self.maxItems)
-        var totalBytes = items.prefix(keepCount).reduce(0) { $0 + ($1.byteSize ?? 0) }
-        while keepCount > 1, totalBytes > Self.maxTotalBytes {
-            keepCount -= 1
-            totalBytes -= items[keepCount].byteSize ?? 0
-        }
-
-        guard keepCount < items.count else { return }
-        let removed = items[keepCount...]
-        items.removeLast(items.count - keepCount)
+        let kept = Self.withinLimits(items)
+        guard kept.count < items.count else { return }
+        let keptIDs = Set(kept.map(\.id))
+        let removed = items.filter { !keptIDs.contains($0.id) }
+        items = kept
         Self.removeFolders(removed.map(folder(for:)))
+    }
+
+    /// İğneliler hep kalır ve sayılmaz. En yeni öğe de her zaman kalır.
+    nonisolated static func withinLimits(_ items: [ClipboardItem]) -> [ClipboardItem] {
+        var count = 0
+        var totalBytes = 0
+        var isFull = false
+        return items.filter { item in
+            if item.isPinned { return true }
+            if isFull { return false }
+            count += 1
+            totalBytes += item.byteSize ?? 0
+            isFull = count > 1 && (count > maxItems || totalBytes > maxTotalBytes)
+            return !isFull
+        }
     }
 
     // MARK: - Disk (arka plan)
@@ -266,7 +301,7 @@ final class ClipboardStore {
         guard let data = try? Data(contentsOf: historyURL),
               let stored = try? JSONDecoder().decode([ClipboardItem].self, from: data)
         else { return }
-        items = Array(stored.prefix(Self.maxItems))
+        items = Self.withinLimits(stored)
     }
 
     /// Geçmişte kaydı olmayan klasörleri temizler (ör. uygulama yazarken kapandıysa).

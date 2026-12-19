@@ -6,12 +6,18 @@
 import AppKit
 import SwiftUI
 
-/// Pano geçmişindeki tek kart: üstte kaynak uygulama + zaman + rozetler,
+/// Pano geçmişindeki tek kart: üstte kaynak uygulama + zaman (isim verilmişse isim) + rozetler + iğne,
 /// altında metin önizlemesi veya görsel.
 struct ClipboardCard: View {
     let item: ClipboardItem
     let exportURL: URL?
     let isJustCopied: Bool
+    /// Seçim modunda köşede seçim işareti durur, iğne sadece gösterilir (basılmaz).
+    let isSelecting: Bool
+    let isNaming: Bool
+    let onName: () -> Void
+    let onNamed: () -> Void
+    let onPin: () -> Void
 
     static let height: CGFloat = 96
 
@@ -53,9 +59,18 @@ struct ClipboardCard: View {
                 .resizable()
                 .frame(width: 14, height: 14)
 
-            Text(item.date, format: .relative(presentation: .named))
-                .foregroundStyle(.white.opacity(0.4))
-                .lineLimit(1)
+            if isNaming {
+                ClipboardNameField(item: item, onFinish: onNamed)
+            } else if let name = item.name {
+                Text(verbatim: name)
+                    .fontWeight(.medium)
+                    .foregroundStyle(ClipboardPinControls.nameColor)
+                    .lineLimit(1)
+            } else {
+                Text(item.date, format: .relative(presentation: .named))
+                    .foregroundStyle(.white.opacity(0.4))
+                    .lineLimit(1)
+            }
 
             Spacer(minLength: 4)
 
@@ -85,6 +100,14 @@ struct ClipboardCard: View {
                     .background(Capsule().fill(.white.opacity(0.12)))
                     .foregroundStyle(.white.opacity(0.75))
                     .help(loc("Dosya olarak sürüklenebilir"))
+            }
+
+            if isSelecting {
+                // Köşe seçim işaretinin; iğneli olan yine belli olsun.
+                if item.isPinned { ClipboardPinControls.pinMark }
+                Color.clear.frame(width: 16, height: 14)
+            } else {
+                ClipboardPinControls(item: item, isCardHovered: isHovered, onName: onName, onPin: onPin)
             }
         }
         .font(.system(size: 10))

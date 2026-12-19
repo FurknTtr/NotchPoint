@@ -47,25 +47,25 @@ struct ClipboardSettingsView: View {
             }
 
             Section {
-                LabeledContent(loc("Kayıtlı öğe"), value: "\(store.items.count) / \(ClipboardStore.maxItems)")
+                LabeledContent(loc("Kayıtlı öğe"), value: "\(store.unpinnedItems.count) / \(ClipboardStore.maxItems)")
 
                 HStack {
                     Spacer()
                     if isConfirmingClear {
                         Button(loc("Vazgeç")) { isConfirmingClear = false }
                         Button(loc("Evet, Temizle"), role: .destructive) {
-                            store.clear()
+                            store.delete(store.unpinnedItems)
                             isConfirmingClear = false
                         }
                     } else {
                         Button(loc("Geçmişi Temizle…")) { isConfirmingClear = true }
-                            .disabled(store.items.isEmpty)
+                            .disabled(store.unpinnedItems.isEmpty)
                     }
                 }
             } header: {
                 Text(loc("Geçmiş"))
             } footer: {
-                Text(loc("Şifre yöneticilerinin gizli olarak işaretlediği kopyalamalar hiçbir zaman kaydedilmez."))
+                Text(loc("İğneli kartlar bu sayıya girmez ve temizlenmez. Şifre yöneticilerinin gizli olarak işaretlediği kopyalamalar hiçbir zaman kaydedilmez."))
                     .foregroundStyle(.secondary)
             }
         }

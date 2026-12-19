@@ -41,4 +41,10 @@ nonisolated struct ClipboardItem: Codable, Identifiable, Hashable, Sendable {
     var imagesTooLarge: Bool? = nil
     /// Diskte kapladığı yaklaşık boyut (bayt). Toplam disk sınırı için.
     var byteSize: Int? = nil
+    /// İğnelendiği an; `nil`: iğneli değil. İğneliler 50 öğe / 200 MB sınırına sayılmaz, kendiliğinden silinmez.
+    var pinnedAt: Date? = nil
+    /// İğneliye verilen isim; iğneyle birlikte kalkar.
+    var name: String? = nil
+
+    var isPinned: Bool { pinnedAt != nil }
 }
