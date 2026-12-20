@@ -82,6 +82,7 @@ final class NotchWindowController {
             self.latestEvent.record(.copy)
         }
         filesBrowser.recents.onNewDownload = { [weak self] in self?.latestEvent.record(.download) }
+        filesBrowser.captures.onNewCapture = { [weak self] in self?.latestEvent.record(.screenCapture) }
     }
 
     // MARK: - Klavye ile açma (sekme kısayolları)
@@ -293,7 +294,11 @@ final class NotchWindowController {
     /// Panel açılırken (imleçle): en son olay varsa onun sekmesi gelir.
     private func show(_ event: LatestEvent.Kind) {
         viewModel.selectedTab = event.tab
-        if event == .download { filesBrowser.showDownloads() }
+        switch event {
+        case .download: filesBrowser.showDownloads()
+        case .screenCapture: filesBrowser.showRecent()
+        case .copy, .agent: break
+        }
     }
 
     /// Pencere en büyük panel boyutunda sabit olduğu için, görünen şeklin dışındaki şeffaf

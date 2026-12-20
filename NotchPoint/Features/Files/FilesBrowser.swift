@@ -22,9 +22,11 @@ final class FilesBrowser {
     let folder = FolderModel()
     let search = FileSearch()
     let desks = DeskStore()
+    let captures = ScreenCaptures()
 
     init() {
         recents.start()
+        captures.start()
     }
 
     /// Baloncuğa basma: listeyi açar, zaten açıksa kapatır.
@@ -37,6 +39,11 @@ final class FilesBrowser {
     /// Yeni bir dosya inince çentik Dosyalar'dan açılır: Son indirilenler açık.
     func showDownloads() {
         show(.downloads)
+    }
+
+    /// Ekran görüntüsü / kaydı alınınca: Son kullanılanlar açık.
+    func showRecent() {
+        show(.recent)
     }
 
     /// Dışarıdan dosya sürüklenince: liste kapanır, ekranda sadece desk'ler.

@@ -7,17 +7,18 @@ import Foundation
 
 /// İmleç çentiğe gelince hangi sekmeden açılacağı: panel kapalıyken en son olan olay.
 ///
-/// - Bir dosya indiyse Dosyalar (Son indirilenler açık), bir şey kopyalandıysa Pano,
+/// - Bir dosya indiyse Dosyalar (Son indirilenler açık), ekran görüntüsü / kaydı alındıysa Dosyalar
+///   (Son kullanılanlar açık), bir şey kopyalandıysa Pano,
 ///   bir AI bildirimi geldiyse AI. Hangisi en son olduysa o kazanır.
 /// - Panel açılınca olay görülmüş sayılır ve silinir; sonraki açılış yine son açık sekmeden.
 /// - 10 dakikadan eski olay unutulur. Olay yoksa panel son açık sekmeden açılır.
 final class LatestEvent {
     enum Kind {
-        case download, copy, agent
+        case download, screenCapture, copy, agent
 
         var tab: NotchTab {
             switch self {
-            case .download: .files
+            case .download, .screenCapture: .files
             case .copy: .clipboard
             case .agent: .ai
             }
