@@ -13,6 +13,8 @@ final class FilesBrowser {
     private(set) var source: ListSource? = .downloads
     /// Arama kapanınca dönülecek liste.
     private var sourceBeforeSearch: ListSource?
+    /// Listenin tür filtresi; başka listeye veya klasöre geçince kalkar.
+    var kind: FileKind = .all
 
     let recents = RecentDownloads()
     let opened = RecentlyOpened()
@@ -28,12 +30,19 @@ final class FilesBrowser {
     /// Baloncuğa basma: listeyi açar, zaten açıksa kapatır.
     func toggle(_ newSource: ListSource) {
         source = source == newSource ? nil : newSource
+        kind = .all
         forgetFolder()
     }
 
     /// Klasörler hep baştan (yerler listesinden) açılır, en son nerede kalındığı hatırlanmaz.
     func forgetFolder() {
+        if source == .folder { kind = .all }
         folder.close()
+    }
+
+    /// Seçicide yanan liste: arama açıkken altındaki liste.
+    var selectedList: ListSource? {
+        source == .search ? sourceBeforeSearch : source
     }
 
     func openSearch() {
@@ -59,11 +68,13 @@ final class FilesBrowser {
     func enter(_ url: URL) {
         folder.go(to: url)
         source = .folder
+        kind = .all
     }
 
     /// Bir üst klasöre; listedeki yerlerden birine (veya diskin köküne) gelindiyse yerler listesine.
     func goBack() {
         guard source == .folder, let url = folder.currentURL else { return }
+        kind = .all
         if places.contains(url) || url.normalizedPath == "/" {
             folder.close()
         } else {
@@ -73,11 +84,15 @@ final class FilesBrowser {
 
     var listItems: [FileItem] {
         switch source {
-        case .downloads: recents.items
-        case .recent: opened.items
-        case .folder: showsPlaces ? places.items : folder.items
+        case .downloads: filtered(recents.items)
+        case .recent: filtered(opened.items)
+        case .folder: showsPlaces ? places.items : filtered(folder.items)
         case .search: search.results
         case nil: []
         }
+    }
+
+    private func filtered(_ items: [FileItem]) -> [FileItem] {
+        kind == .all ? items : items.filter(kind.matches)
     }
 }

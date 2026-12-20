@@ -6,7 +6,8 @@
 import AppKit
 import SwiftUI
 
-/// Listenin başlığı: solda büyüteç, sonra listenin (veya klasörün) adı. Büyütece basınca yerine yazı kutusu gelir.
+/// Listenin başlığı: adı (klasörün içindeyken geri ve klasörün adı), sağda tür filtresi ve büyüteç. Büyütece basınca
+/// yerine yazı kutusu gelir.
 struct ListTitle: View {
     @Environment(FilesBrowser.self) private var browser
 
@@ -18,27 +19,31 @@ struct ListTitle: View {
     let onCancelSearch: () -> Void
 
     var body: some View {
-        HStack(spacing: 5) {
+        @Bindable var browser = browser
+        HStack(spacing: 3) {
             if browser.source == .search {
                 searchField
                 if browser.canSearchFolder { scopeButton }
             } else {
-                iconButton("magnifyingglass", help: loc("Dosya ara"), action: onOpenSearch)
-                if let url = browser.source == .folder ? browser.folder.currentURL : nil {
+                let url = browser.source == .folder ? browser.folder.currentURL : nil
+                if let url {
                     iconButton("chevron.left", help: loc("Geri (⌫)"), action: browser.goBack)
                     title(displayName(of: url))
-                    Spacer(minLength: 4)
-                    CopyPathButton(url: url)
                 } else {
                     title(browser.source?.title ?? "")
-                    Spacer(minLength: 4)
-                    if browser.source == .downloads { newCount }
                 }
+                Spacer(minLength: 4)
+                if !browser.showsPlaces {
+                    FileKindMenu(kind: $browser.kind, hasFolders: url != nil)
+                }
+                if let url { CopyPathButton(url: url) }
+                iconButton("magnifyingglass", help: loc("Dosya ara"), action: onOpenSearch)
             }
         }
         .foregroundStyle(.white.opacity(0.85))
         .padding(.horizontal, 4)
-        .frame(height: 20)
+        // Yandaki Desk başlığıyla aynı hizada.
+        .frame(height: 24)
     }
 
     private func title(_ text: String) -> some View {
@@ -46,21 +51,6 @@ struct ListTitle: View {
             .font(.system(size: 11, weight: .semibold))
             .lineLimit(1)
             .truncationMode(.middle)
-    }
-
-    /// Basınca hepsi görülmüş sayılır.
-    @ViewBuilder
-    private var newCount: some View {
-        let count = browser.recents.newCount
-        if count > 0 {
-            Button(loc("\(count) yeni")) {
-                withAnimation(.snappy) { browser.recents.seen.markAllSeen() }
-            }
-            .buttonStyle(.plain)
-            .font(.system(size: 10, weight: .semibold))
-            .foregroundStyle(.green)
-            .help(loc("Hepsini görüldü say"))
-        }
     }
 
     // MARK: - Arama

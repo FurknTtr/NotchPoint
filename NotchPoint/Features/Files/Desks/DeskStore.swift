@@ -12,6 +12,8 @@ nonisolated struct Desk: Codable, Identifiable, Hashable, Sendable {
     let id: UUID
     var name: String
     var entries: [DeskEntry]
+    /// `DeskTint` adı. Eski kayıtlarda yok, açılışta verilir.
+    var colorName: String? = nil
 }
 
 nonisolated struct DeskEntry: Codable, Identifiable, Hashable, Sendable {
@@ -20,6 +22,8 @@ nonisolated struct DeskEntry: Codable, Identifiable, Hashable, Sendable {
     var bookmark: Data
     /// Dosya bulunamazsa adını gösterebilmek için son bilinen yol.
     var lastKnownPath: String
+    /// Bu desk'ten oluşturulan zip; yeniden zip'lerken içine konmaz.
+    var isArchive: Bool? = nil
 }
 
 /// Desk'teki bir kısayolun çözülmüş hâli. `file == nil` ise asıl dosya silinmiş.
@@ -91,7 +95,7 @@ final class DeskStore {
     /// Yeni desk oluşturup en sağda açar (yer yoksa sağdakinin yerine). Adı "Desk 1", "Desk 2"…
     func createDesk() -> Desk? {
         guard canCreateDesk else { return nil }
-        let desk = Desk(id: UUID(), name: nextDefaultName, entries: [])
+        let desk = Desk(id: UUID(), name: nextDefaultName, entries: [], colorName: DeskTint.unused(by: desks).rawValue)
         desks.append(desk)
         resolvedItems[desk.id] = []
         panes.open(desk.id, at: .right)
@@ -99,7 +103,7 @@ final class DeskStore {
         return desk
     }
 
-    /// Kullanılmayan en küçük numara: Desk 1 silinip Desk 2 kaldıysa yeni desk "Desk 1" olur.
+    /// Kullanılmayan en küçük numara: Desk 1 silinip Desk 2 kaldıysa yenisi "Desk 1" olur.
     var nextDefaultName: String {
         let names = Set(desks.map(\.name))
         let number = (1...Self.maxDesks + 1).first { !names.contains("Desk \($0)") } ?? desks.count + 1
@@ -189,6 +193,45 @@ final class DeskStore {
 
         scheduleSave()
         return !alreadyInTarget
+    }
+
+    // MARK: - Zip
+
+    /// Şu an zip'lenen desk'ler.
+    private(set) var archiving: Set<UUID> = []
+    /// Zip'i az önce başarısız olan desk'ler; başlıklarında kısa süre ünlem durur.
+    private(set) var archiveFailures: Set<UUID> = []
+
+    func canArchive(_ deskID: UUID) -> Bool {
+        !archiving.contains(deskID) && !archivableURLs(in: deskID).isEmpty
+    }
+
+    private func archivableURLs(in deskID: UUID) -> [URL] {
+        let archives = Set(desk(deskID)?.entries.filter { $0.isArchive == true }.map(\.id) ?? [])
+        return items(in: deskID).filter { !archives.contains($0.entryID) }.compactMap { $0.file?.url }
+    }
+
+    /// Desk'teki her şeyi İndirilenler'de tek zip yapar, zip'i desk'e de ekler.
+    func archive(_ deskID: UUID) async {
+        guard canArchive(deskID), let name = desk(deskID)?.name else { return }
+        archiving.insert(deskID)
+        archiveFailures.remove(deskID)
+        let url = try? await DeskArchive.make(named: name, from: archivableURLs(in: deskID), in: FileLocations.downloads)
+        archiving.remove(deskID)
+
+        guard let url else {
+            archiveFailures.insert(deskID)
+            try? await Task.sleep(for: .seconds(3))
+            archiveFailures.remove(deskID)
+            return
+        }
+        let added = add([url], to: deskID)
+        if let index = desks.firstIndex(where: { $0.id == deskID }) {
+            for entry in desks[index].entries.indices where added.contains(desks[index].entries[entry].id) {
+                desks[index].entries[entry].isArchive = true
+            }
+            scheduleSave()
+        }
     }
 
     // MARK: - Bookmark'lar (arka plan)
@@ -317,6 +360,17 @@ final class DeskStore {
               let stored = try? JSONDecoder().decode(Stored.self, from: data)
         else { return }
         desks = stored.desks
+        for index in desks.indices {
+            if desks[index].colorName.flatMap(DeskTint.init) == nil {
+                desks[index].colorName = DeskTint.unused(by: desks).rawValue
+            }
+            // Kısa bir süre adları "Point 1", "Point 2"ydi. Kullanıcının kendi verdiği adlara dokunulmaz.
+            let name = desks[index].name
+            if name.hasPrefix("Point "), Int(name.dropFirst(6)) != nil {
+                let new = "Desk " + name.dropFirst(6)
+                if !desks.contains(where: { $0.name == new }) { desks[index].name = new }
+            }
+        }
         panes = DeskPanes(shown: stored.shown ?? [])
         panes.reconcile(with: desks.map(\.id))
     }

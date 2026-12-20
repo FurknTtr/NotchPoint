@@ -46,11 +46,10 @@ struct FilesTab: View {
     var body: some View {
         VStack(spacing: 6) {
             HStack(spacing: 10) {
-                ListBubbles(toggle: toggleList)
-                Spacer(minLength: 0)
-                DeskBubbles(drag: bubbleDrag, renamingID: $renamingDesk)
+                ListSelector(toggle: toggleList)
+                DeskBalls(drag: bubbleDrag, renamingID: $renamingDesk)
             }
-            .frame(height: DeskBubbleFace.size)
+            .frame(height: 26)
             // Desk adının etiketi aşağı taşıyor; desk'in altında kalmasın.
             .zIndex(1)
 
@@ -75,7 +74,9 @@ struct FilesTab: View {
                 DeskArea(
                     selection: { area == .desk($0) ? selection : nil },
                     actions: actions(inDesk:),
-                    metrics: deskMetrics
+                    metrics: deskMetrics,
+                    drag: bubbleDrag,
+                    renamingID: $renamingDesk
                 )
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(BubbleDrag.space)) } action: {
                     bubbleDrag.deskArea = $0
@@ -101,6 +102,7 @@ struct FilesTab: View {
         .onChange(of: searchText) { runSearch() }
         .onChange(of: searchScope) { runSearch() }
         .onChange(of: browser.source) { clearListSelection() }
+        .onChange(of: browser.kind) { clearListSelection() }
         .onChange(of: browser.folder.currentURL) { clearListSelection() }
         // Liste sadece sekme görünürken güncellenir; kapalıyken biriken tek seferde işlenir.
         // Sekme geçiş/panel açılış animasyonu bitsin diye kısa bir bekleme: bu işler ana iş
@@ -133,6 +135,10 @@ struct FilesTab: View {
 
         Group {
             switch browser.source {
+            case .downloads where items.isEmpty && browser.kind != .all,
+                 .recent where items.isEmpty && browser.kind != .all,
+                 .folder where items.isEmpty && browser.kind != .all:
+                FilesEmptyState(symbol: "line.3.horizontal.decrease", text: loc("Bu türde dosya yok"))
             case .downloads where items.isEmpty:
                 FilesEmptyState(symbol: "arrow.down", text: loc("Son 30 günde inen dosya yok"))
             case .recent where items.isEmpty:
@@ -152,7 +158,8 @@ struct FilesTab: View {
                     selection: area == .list ? selection : nil,
                     actions: listActions,
                     detail: detail(of:),
-                    isNew: { browser.source == .downloads && browser.recents.isNew($0) }
+                    isNew: { browser.source == .downloads && browser.recents.isNew($0) },
+                    quickAdd: quickAdd
                 )
                 // Başka listeye veya klasöre geçince baştan başlasın, eski kaydırma yerinde kalmasın.
                 .id(browser.source == .folder ? browser.folder.currentURL : nil)
@@ -194,7 +201,9 @@ struct FilesTab: View {
 
     private func toggleList(_ source: ListSource) {
         searchText = ""
-        browser.toggle(source)
+        // Sadece açılıp kapanırken hareket var. Listeden listeye geçiş anında: ikisi birden görünüp üst üste biniyordu.
+        let changesWidth = browser.source == nil || browser.source == source
+        withAnimation(changesWidth ? .snappy : nil) { browser.toggle(source) }
         focus = .browser
     }
 
@@ -223,6 +232,19 @@ struct FilesTab: View {
     }
 
     // MARK: - Dosya eylemleri
+
+    private var quickAdd: QuickAdd? {
+        desks.panes.shown.first.flatMap(desks.desk).map { desk in
+            QuickAdd(
+                deskName: desk.name,
+                contains: { desks.contains($0.url, in: desk.id) },
+                add: { item in
+                    browser.recents.markSeen(item.url)
+                    desks.add([item], to: desk.id)
+                }
+            )
+        }
+    }
 
     private var listActions: FileActions {
         FileActions(

@@ -19,7 +19,7 @@ struct FileActions {
     /// Sadece listede dolu: sağ tıkta sürüklemeden desk'e ekleme.
     var deskTargets: [Desk] = []
     var addToDesk: (FileItem, UUID) -> Void = { _, _ in }
-    /// Sadece desk içindeki öğelerde dolu: sağ tık menüsüne "Desk'ten Kaldır" ekler.
+    /// Sadece desk içindeki öğelerde dolu: sağ tık menüsüne "Point'ten Çıkar" ekler.
     var removeFromDesk: ((FileItem) -> Void)? = nil
     /// Sürüklenen veri. Varsayılan: gerçek dosya URL'si (kopya oluşturulmaz) + panel içi işareti.
     var dragProvider: (FileItem) -> NSItemProvider = { DeskDrag.provider(for: $0) }
@@ -51,7 +51,7 @@ extension View {
                 }
                 if let removeFromDesk = actions.removeFromDesk {
                     Divider()
-                    Button(loc("Desk'ten Kaldır")) { removeFromDesk(item) }
+                    Button(loc("Desk'ten Çıkar")) { removeFromDesk(item) }
                 }
             }
     }

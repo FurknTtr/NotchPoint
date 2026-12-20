@@ -148,7 +148,8 @@ struct DeskPane: View {
     private func dragActions(for entryID: UUID) -> FileActions {
         var cellActions = actions
         cellActions.dragProvider = { [deskID] file in
-            DeskDrag.provider(for: file, entryID: entryID, deskID: deskID)
+            DeskFileDrag.shared.begin()
+            return DeskDrag.provider(for: file, entryID: entryID, deskID: deskID)
         }
         return cellActions
     }
@@ -172,7 +173,7 @@ struct DeskPane: View {
         .frame(width: FileCell.size.width, height: FileCell.size.height)
         .contentShape(RoundedRectangle(cornerRadius: 8))
         .contextMenu {
-            Button(loc("Desk'ten Kaldır")) {
+            Button(loc("Desk'ten Çıkar")) {
                 browser.desks.remove(entryID: item.entryID, from: deskID)
             }
         }

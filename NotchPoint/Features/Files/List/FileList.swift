@@ -12,13 +12,15 @@ struct FileList: View {
     let actions: FileActions
     let detail: (FileItem) -> String
     var isNew: (FileItem) -> Bool = { _ in false }
+    /// Satırın üstüne gelince çıkan +; hiç desk yoksa `nil`.
+    var quickAdd: QuickAdd?
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 1) {
                     ForEach(items) { item in
-                        FileRow(item: item, detail: detail(item), isNew: isNew(item), isSelected: selection == item.url)
+                        FileRow(item: item, detail: detail(item), isNew: isNew(item), isSelected: selection == item.url, quickAdd: quickAdd)
                             .id(item.url)
                             .fileInteractions(item, actions: actions)
                     }
@@ -33,11 +35,19 @@ struct FileList: View {
     }
 }
 
+/// Dosyayı sürüklemeden, listeye en yakın açık desk'e ekleme.
+struct QuickAdd {
+    let deskName: String
+    let contains: (FileItem) -> Bool
+    let add: (FileItem) -> Void
+}
+
 private struct FileRow: View {
     let item: FileItem
     let detail: String
     let isNew: Bool
     let isSelected: Bool
+    let quickAdd: QuickAdd?
 
     @State private var isHovered = false
 
@@ -52,6 +62,10 @@ private struct FileRow: View {
                 .truncationMode(.middle)
 
             Spacer(minLength: 4)
+
+            if isHovered, let quickAdd {
+                addButton(quickAdd)
+            }
 
             if isNew {
                 Circle()
@@ -82,6 +96,25 @@ private struct FileRow: View {
         .contentShape(RoundedRectangle(cornerRadius: 7))
         .onHover { isHovered = $0 }
         .help(item.name)
+    }
+
+    /// +, zaten içindeyse onay işareti.
+    private func addButton(_ quickAdd: QuickAdd) -> some View {
+        let isAdded = quickAdd.contains(item)
+        return Button {
+            withAnimation(.snappy) { quickAdd.add(item) }
+        } label: {
+            Image(systemName: isAdded ? "checkmark" : "plus")
+                .font(.system(size: 9, weight: .heavy))
+                .foregroundStyle(.white.opacity(0.85))
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 18, height: 18)
+                .background(Circle().fill(.white.opacity(0.15)))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .disabled(isAdded)
+        .help(isAdded ? loc("\(quickAdd.deskName) içinde") : loc("Ekle: \(quickAdd.deskName)"))
     }
 }
 

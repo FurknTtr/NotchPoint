@@ -21,10 +21,20 @@ enum NotchTab: String, CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
-        case .files: "folder"
-        case .clipboard: "doc.on.clipboard"
-        case .ai: "sparkles"
+        case .files: "folder.fill"
+        case .clipboard: "doc.on.clipboard.fill"
+        case .ai: "sparkle"
         case .music: "music.note"
+        }
+    }
+
+    /// Simgesinin arkasındaki yuvarlağın rengi.
+    var tint: Color {
+        switch self {
+        case .files: .softBlue
+        case .clipboard: .softTeal
+        case .ai: .softPurple
+        case .music: .softYellow
         }
     }
 }

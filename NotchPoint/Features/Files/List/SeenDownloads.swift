@@ -37,12 +37,6 @@ final class SeenDownloads {
         save()
     }
 
-    /// Şimdiye kadar inenlerin hepsi görüldü; tek tek tutulan kayıtlara gerek kalmaz.
-    func markAllSeen() {
-        stored = Stored(since: .now, seen: [])
-        save()
-    }
-
     private func save() {
         try? JSONEncoder().encode(stored).write(to: fileURL, options: .atomic)
     }

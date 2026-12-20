@@ -73,22 +73,26 @@ struct NotchTabBar: View {
         } label: {
             HStack(spacing: 5) {
                 Image(systemName: tab.symbol)
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 19, height: 19)
+                    .background(Circle().fill(tab.tint))
                 if showsLabel {
                     Text(tab.title)
                         .lineLimit(1)
                         .transition(.opacity.combined(with: .scale(scale: 0.5, anchor: .leading)))
                 }
             }
-            .font(.system(size: 12, weight: .medium))
-            .padding(.horizontal, showsLabel ? 10 : 7)
-            .padding(.vertical, 4)
-            .foregroundStyle(isSelected ? .white : .white.opacity(0.55))
-            .background(Capsule().fill(isSelected ? .white.opacity(0.15) : .clear))
-            // Klavyeyle sekme çubuğundayken seçili sekmenin çerçevesi (← → ile gezilir).
-            .overlay {
-                if isSelected, NotchKeyboard.shared.isTabBarFocused {
-                    Capsule().strokeBorder(.white.opacity(0.7), lineWidth: 1.5)
-                }
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(.white.opacity(isSelected ? 1 : 0.85))
+            .padding(.leading, 4)
+            .padding(.trailing, showsLabel ? 10 : 4)
+            .frame(height: 26)
+            // Seçili: çevresi beyaz. Klavyeyle sekme çubuğundayken (← → ile gezilir) içi de dolar.
+            .background {
+                Capsule()
+                    .fill(.white.opacity(isSelected ? (NotchKeyboard.shared.isTabBarFocused ? 0.3 : 0.08) : 0))
+                    .strokeBorder(.white.opacity(isSelected ? 0.85 : 0), lineWidth: 1.5)
             }
             .contentShape(Capsule())
         }
