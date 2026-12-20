@@ -15,6 +15,7 @@ enum CodexMessenger {
 
     static func send(_ text: String, toSession session: String, pid: pid_t) async -> SendOutcome {
         guard AXIsProcessTrusted() else { return .notTrusted }
+        guard !AppAX.isOutOfReach(AppAX.application(pid)) else { return .windowHidden }
         return await withWindowContent(pid: pid) {
             guard let page = await reach(session: session, pid: pid) else { return .conversationNotFound }
             guard let input = page.input else { return .failed }
@@ -24,6 +25,7 @@ enum CodexMessenger {
 
     static func stop(session: String, pid: pid_t) async -> SendOutcome {
         guard AXIsProcessTrusted() else { return .notTrusted }
+        guard !AppAX.isOutOfReach(AppAX.application(pid)) else { return .windowHidden }
         return await withWindowContent(pid: pid) {
             guard await reach(session: session, pid: pid) != nil else { return .conversationNotFound }
             for _ in 0..<4 {
@@ -37,6 +39,7 @@ enum CodexMessenger {
     /// Açık izin sorusunda "Reddet" ya da "Bir kez izin ver"e basar. `reason` soruda yazmıyorsa basılmaz.
     static func answerPrompt(allow: Bool, reason: String, session: String, pid: pid_t) async -> SendOutcome {
         guard AXIsProcessTrusted() else { return .notTrusted }
+        guard !AppAX.isOutOfReach(AppAX.application(pid)) else { return .windowHidden }
         return await withWindowContent(pid: pid) {
             guard await reach(session: session, pid: pid) != nil else { return .conversationNotFound }
             for _ in 0..<6 {
@@ -73,13 +76,13 @@ enum CodexMessenger {
         case wanted(Page)
     }
 
-    /// Sohbeti (gerekirse arka planda açarak) ekrana getirir. Başlığı bilinmeyen ya da başka bir
-    /// sohbetle aynı olan, kimliğini taşıyan adresle açılır; yanlış sohbete yazılmaz.
+    /// Sohbeti penceresinde açar, ChatGPT öne gelmez. Başlığı bilinmeyen ya da başka bir
+    /// sohbetle aynı olan, kimliğini taşıyan adresle açılır (sadece ChatGPT öndeyse); yanlış sohbete yazılmaz.
     private static func reach(session: String, pid: pid_t) async -> Page? {
         let title = await uniqueTitle(session: session)
         switch await waitForScreen(title: title, pid: pid, attempts: 40, acceptsOther: true) {
         case .wanted(let page): return page
-        case .loading: break // Pencere kapalı olabilir; adres açar.
+        case .loading: break
         case .other:
             if let title, await pressInSidebar(title: title, pid: pid),
                case .wanted(let page) = await waitForScreen(title: title, pid: pid, attempts: 25, acceptsOther: false) { return page }
@@ -88,8 +91,7 @@ enum CodexMessenger {
     }
 
     private static func openByLink(session: String, title: String?, pid: pid_t) async -> Page? {
-        guard let url = AgentInbox.codexLink(session: session) else { return nil }
-        await AppWindow.openInBackground(url, pid: pid)
+        guard let url = AgentInbox.codexLink(session: session), AppWindow.openIfInFront(url, pid: pid) else { return nil }
         guard let title else {
             // Başlıktan doğrulanamıyor: sayfanın değişmesi için beklenir.
             try? await Task.sleep(for: .seconds(1.5))
@@ -118,8 +120,10 @@ enum CodexMessenger {
     /// Açık sayfa (mesaj kutusu ya da izin sorusu görünüyorsa) ve aranan başlıkta olup olmadığı.
     @concurrent
     nonisolated private static func look(title: String?, pid: pid_t) async -> (page: Page?, isWanted: Bool) {
+        let app = AppAX.application(pid)
+        await AppAX.refresh(app)
         var other: Page?
-        for window in AppAX.windows(AppAX.application(pid)) {
+        for window in AppAX.windows(app) {
             var isWanted = false
             var page: Page?
             var budget = 12_000

@@ -17,6 +17,8 @@ enum GeminiApprovalPresser {
         case notFound
         /// Düğmelere basıldı ama soru ekrandan kalkmadı.
         case failed
+        /// Soru bulunamadı ama pencere alta alınmış ya da gizli; soru hâlâ duruyor olabilir.
+        case windowHidden
         case notTrusted
     }
 
@@ -53,7 +55,7 @@ enum GeminiApprovalPresser {
                 }
             }
         }
-        return .notFound
+        return AppAX.isOutOfReach(app) ? .windowHidden : .notFound
     }
 
     // MARK: - Basma

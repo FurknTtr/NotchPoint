@@ -7,7 +7,7 @@ import AppKit
 import ApplicationServices
 
 /// Çentikten Claude uygulamasındaki bir oturuma mesaj gönderir (Erişilebilirlik izni gerekir): oturum ekranda
-/// değilse kenar çubuğundan (olmazsa kendi adresiyle) açar, mesaj kutusuna klavye olaylarıyla yazar, ⏎ ile gönderir. Ölçülenler: açık oturumun kimliği web
+/// değilse kenar çubuğundan (olmazsa ve Claude öndeyse kendi adresiyle) açar, mesaj kutusuna klavye olaylarıyla yazar, ⏎ ile gönderir. Ölçülenler: açık oturumun kimliği web
 /// görünümünün adresinde (`…/local_…`), oturumda tek `AXTextArea` mesaj kutusu, yazı Claude arka plandayken de giriyor.
 enum ClaudeMessenger {
     static let bundleID = "com.anthropic.claudefordesktop"
@@ -21,6 +21,7 @@ enum ClaudeMessenger {
 
     static func send(_ text: String, toSession session: String, transcript: String?, pid: pid_t) async -> SendOutcome {
         guard AXIsProcessTrusted() else { return .notTrusted }
+        guard !AppAX.isOutOfReach(AppAX.application(pid)) else { return .windowHidden }
         guard let input = await reach(session: session, transcript: transcript, pid: pid) else { return .conversationNotFound }
         return await AppWindow.write(text, into: input, pid: pid)
     }
@@ -29,6 +30,7 @@ enum ClaudeMessenger {
     /// diline göre değişiyor, kısayolu (`Escape`) değişmiyor (ölçüldü).
     static func stop(session: String, transcript: String?, pid: pid_t) async -> SendOutcome {
         guard AXIsProcessTrusted() else { return .notTrusted }
+        guard !AppAX.isOutOfReach(AppAX.application(pid)) else { return .windowHidden }
         guard await reach(session: session, transcript: transcript, pid: pid) != nil else { return .conversationNotFound }
         // Oturum yeni açıldıysa düğme mesaj kutusundan biraz sonra gelebilir.
         for _ in 0..<4 {
@@ -41,6 +43,7 @@ enum ClaudeMessenger {
     @concurrent
     nonisolated private static func pressStop(session: String, pid: pid_t) async -> Bool {
         let app = AppAX.application(pid)
+        await AppAX.refresh(app)
         for window in AppAX.windows(app) {
             var isOpen = false
             var isPastInput = false
@@ -65,15 +68,14 @@ enum ClaudeMessenger {
         return false
     }
 
-    /// Oturumu (gerekirse arka planda açarak) ekrana getirir, mesaj kutusunu döner.
+    /// Oturumu Claude'un penceresinde açar (Claude öne gelmez), mesaj kutusunu döner.
     private static func reach(session: String, transcript: String?, pid: pid_t) async -> AXUIElement? {
         var input = await findInput(session: session, pid: pid, attempts: 4)
         if input == nil, let transcript, let title = await ClaudeTranscript.title(path: transcript),
            await openFromSidebar(session: session, title: title, pid: pid) {
             input = await findInput(session: session, pid: pid, attempts: 8)
         }
-        if input == nil, let url = link(session: session) {
-            await AppWindow.openInBackground(url, pid: pid)
+        if input == nil, let url = link(session: session), AppWindow.openIfInFront(url, pid: pid) {
             input = await findInput(session: session, pid: pid, attempts: 20)
         }
         return input
@@ -99,8 +101,8 @@ enum ClaudeMessenger {
         // En kısası başlığın kendisine en yakın olan (çatallanan oturum aynı başlıkla başlıyor).
         for row in rows.sorted(by: { $0.name.count < $1.name.count }).prefix(3) {
             AppAX.press(row.element)
-            for _ in 0..<10 {
-                try? await Task.sleep(for: .milliseconds(150))
+            for _ in 0..<15 {
+                await AppAX.refresh(app)
                 if isOpen(session, in: app) { return true }
             }
         }
@@ -120,6 +122,7 @@ enum ClaudeMessenger {
         let app = AppAX.application(pid)
         AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
         for _ in 0..<attempts {
+            await AppAX.refresh(app)
             for window in AppAX.windows(app) {
                 var isOpen = false
                 var input: AXUIElement?
@@ -133,8 +136,11 @@ enum ClaudeMessenger {
                     return false
                 }
                 if let input {
-                    // Klavye olayları uygulamanın ana penceresine gider; birden çok pencerede doğrusu ana olsun.
-                    AXUIElementSetAttributeValue(window, "AXMain" as CFString, kCFBooleanTrue)
+                    // Klavye olayları uygulamanın ana penceresine gider; birden çok pencerede doğrusu ana olsun. Zaten
+                    // anaysa dokunulmaz: pencereyi öbür uygulamaların önüne çıkarıyor (ölçüldü).
+                    if AppAX.attribute(window, "AXMain") as? Bool != true {
+                        AXUIElementSetAttributeValue(window, "AXMain" as CFString, kCFBooleanTrue)
+                    }
                     return input
                 }
             }

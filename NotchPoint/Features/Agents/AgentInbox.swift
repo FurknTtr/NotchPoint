@@ -229,11 +229,13 @@ final class AgentInbox {
                     if thread.replyDraft.trimmingCharacters(in: .whitespacesAndNewlines) == text { thread.replyDraft = "" }
                     Self.setPhase(.working, of: &thread)
                 case .conversationNotFound:
-                    thread.replyProblem = loc("Bu sohbet uygulamada açılamadı.")
+                    thread.replyProblem = loc("NotchPoint bu sohbeti bulamadı; mesaj simgesine basıp uygulamada açabilirsin.")
                 case .draftInBox:
-                    thread.replyProblem = loc("Uygulamanın mesaj kutusunda yazılmış bir taslak var; üzerine yazmadım.")
+                    thread.replyProblem = loc("Uygulamanın mesaj kutusunda yazılmış bir taslak var; NotchPoint üzerine yazmadı.")
                 case .failed:
                     thread.replyProblem = loc("Mesaj gönderilemedi, uygulamanın kendisinden gönder.")
+                case .windowHidden:
+                    thread.replyProblem = loc("Pencere küçültülmüş ya da gizli.")
                 case .notTrusted:
                     AccessibilityAccess.shared.refresh()
                 }
@@ -331,8 +333,9 @@ final class AgentInbox {
                 guard thread.phase == .working else { return }
                 switch outcome {
                 case .sent: Self.setPhase(.stopped, of: &thread)
-                case .conversationNotFound: thread.stopProblem = loc("Bu sohbet uygulamada açılamadı.")
+                case .conversationNotFound: thread.stopProblem = loc("NotchPoint bu sohbeti bulamadı; mesaj simgesine basıp uygulamada açabilirsin.")
                 case .failed, .draftInBox: thread.stopProblem = loc("Durdurulamadı, uygulamanın kendisinden durdur.")
+                case .windowHidden: thread.stopProblem = loc("Pencere küçültülmüş ya da gizli.")
                 case .notTrusted: AccessibilityAccess.shared.refresh()
                 }
             }

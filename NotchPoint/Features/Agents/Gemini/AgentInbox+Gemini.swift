@@ -66,6 +66,11 @@ extension AgentInbox {
                     $0.isAnswering = false
                     $0.problem = loc("Gemini'deki düğmeye basılamadı, onayı oradan ver.")
                 }
+            case .windowHidden:
+                updateStep(threadID, stepID) {
+                    $0.isAnswering = false
+                    $0.problem = loc("Pencere küçültülmüş ya da gizli.")
+                }
             case .notTrusted:
                 updateStep(threadID, stepID) { $0.isAnswering = false }
                 AccessibilityAccess.shared.refresh()
@@ -169,6 +174,11 @@ extension AgentInbox {
                 updateStep(threadID, step.id) {
                     $0.isAnswering = false
                     $0.problem = loc("Gemini'de cevaplanamadı, cevabı oradan ver.")
+                }
+            case .windowHidden:
+                updateStep(threadID, step.id) {
+                    $0.isAnswering = false
+                    $0.problem = loc("Pencere küçültülmüş ya da gizli.")
                 }
             case .notTrusted:
                 updateStep(threadID, step.id) { $0.isAnswering = false }

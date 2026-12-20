@@ -157,7 +157,11 @@ extension AgentInbox {
             if case .notTrusted = outcome { AccessibilityAccess.shared.refresh() }
             updateStep(threadID, stepID) {
                 $0.isAnswering = false
-                $0.problem = loc("Codex'teki düğmeye basılamadı, cevabını oradan ver.")
+                $0.problem = if case .windowHidden = outcome {
+                    loc("Pencere küçültülmüş ya da gizli.")
+                } else {
+                    loc("Codex'teki düğmeye basılamadı, cevabını oradan ver.")
+                }
             }
         }
     }

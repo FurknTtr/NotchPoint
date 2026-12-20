@@ -23,7 +23,10 @@ enum GeminiQuestionPresser {
             _ = await GeminiAX.openConversation(conversationID, in: app)
         }
         for (index, reply) in replies.enumerated() {
-            guard let form = await waitForForm(reply.question, in: app) else { return index == 0 ? .notFound : .failed }
+            guard let form = await waitForForm(reply.question, in: app) else {
+                if AppAX.isOutOfReach(app) { return .windowHidden }
+                return index == 0 ? .notFound : .failed
+            }
             guard await fill(form, with: reply, pid: pid), let proceed = form.proceed else { return .failed }
             AppAX.press(proceed)
             guard await waitUntilGone(reply.question, in: app) else { return .failed }

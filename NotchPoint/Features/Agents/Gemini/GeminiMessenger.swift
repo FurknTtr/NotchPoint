@@ -14,6 +14,7 @@ enum GeminiMessenger {
     nonisolated static func send(_ text: String, to conversationID: String, pid: pid_t) async -> SendOutcome {
         guard AXIsProcessTrusted() else { return .notTrusted }
         let app = AppAX.application(pid)
+        guard !AppAX.isOutOfReach(app) else { return .windowHidden }
         guard await GeminiAX.openConversation(conversationID, in: app) else { return .conversationNotFound }
 
         guard let input = await messageInput(in: app) else { return .failed }
@@ -62,6 +63,7 @@ enum GeminiMessenger {
     nonisolated static func stop(_ conversationID: String, pid: pid_t) async -> SendOutcome {
         guard AXIsProcessTrusted() else { return .notTrusted }
         let app = AppAX.application(pid)
+        guard !AppAX.isOutOfReach(app) else { return .windowHidden }
         guard await GeminiAX.openConversation(conversationID, in: app) else { return .conversationNotFound }
         // Sohbet yeni açıldıysa düğme biraz sonra gelebilir.
         for _ in 0..<4 {

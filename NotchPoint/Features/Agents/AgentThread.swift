@@ -80,6 +80,8 @@ enum SendOutcome: Sendable {
     case draftInBox
     /// Yazı kutuya tam girmedi ya da gönderilemedi.
     case failed
+    /// Pencere alta alınmış ya da uygulama gizli; öne getirmeden yazılamıyor.
+    case windowHidden
     case notTrusted
 }
 

@@ -20,8 +20,36 @@ nonisolated enum AppAX {
         return app
     }
 
+    /// `AXWindows` sadece o anki masaüstündeki pencereleri veriyor: kullanıcı başka bir uygulamada tam ekrandayken boş
+    /// dönüyor (ölçüldü). Ana ve odaktaki pencere o zaman da geliyor.
     static func windows(_ app: AXUIElement) -> [AXUIElement] {
-        elements(app, "AXWindows")
+        var windows = elements(app, "AXWindows")
+        for name in ["AXMainWindow", "AXFocusedWindow"] {
+            guard let value = attribute(app, name), CFGetTypeID(value) == AXUIElementGetTypeID() else { continue }
+            let window = value as! AXUIElement
+            if !windows.contains(where: { CFEqual($0, window) }) { windows.append(window) }
+        }
+        return windows
+    }
+
+    /// Penceresi görünmeyen (arkada, başka masaüstünde) Chromium uygulamaları içeriğin eski halini veriyor; sayfaya odak
+    /// verilince yenisi geliyor (ölçüldü: ~50 ms). Uygulama öne gelmez.
+    static func refresh(_ app: AXUIElement) async {
+        for window in windows(app) {
+            var budget = 300
+            visit(window, budget: &budget) { element in
+                guard role(element) == "AXWebArea" else { return false }
+                focus(element)
+                return true
+            }
+        }
+        try? await Task.sleep(for: .milliseconds(100))
+    }
+
+    /// Uygulama gizli (⌘H) ya da bütün pencereleri alta alınmış / kapalı: içine yazılan okunamıyor (ölçüldü).
+    static func isOutOfReach(_ app: AXUIElement) -> Bool {
+        attribute(app, "AXHidden") as? Bool == true
+            || windows(app).allSatisfy { attribute($0, "AXMinimized") as? Bool == true }
     }
 
     // MARK: - Okuma
