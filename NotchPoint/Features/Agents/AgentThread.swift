@@ -9,6 +9,8 @@ import Foundation
 enum AgentAttention {
     /// Yeni bildirim (onay bekliyor, işini bitirdi…): çentik ajanın renginde kısa süre yanıp söner.
     case notice(CodingAgent)
+    /// Ayarlarda ışık rengini denerken: sadece yanıp söner, bildirim sayılmaz.
+    case preview(CodingAgent)
 }
 
 /// Bir ajan sohbetinin çentikteki tek kartı: sadece son tur. Senin son mesajın, o anki durum, onay bekleyen

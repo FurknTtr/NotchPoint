@@ -34,6 +34,24 @@ final class FilesBrowser {
         forgetFolder()
     }
 
+    /// Yeni bir dosya inince çentik Dosyalar'dan açılır: Son indirilenler açık.
+    func showDownloads() {
+        show(.downloads)
+    }
+
+    /// Dışarıdan dosya sürüklenince: liste kapanır, ekranda sadece desk'ler.
+    func showDesksOnly() {
+        show(nil)
+    }
+
+    private func show(_ newSource: ListSource?) {
+        guard source != newSource else { return }
+        source = newSource
+        sourceBeforeSearch = nil
+        kind = .all
+        forgetFolder()
+    }
+
     /// Klasörler hep baştan (yerler listesinden) açılır, en son nerede kalındığı hatırlanmaz.
     func forgetFolder() {
         if source == .folder { kind = .all }

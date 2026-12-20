@@ -97,7 +97,7 @@ final class AgentInbox {
 
     /// Ayarlarda renk seçerken çentik ışığının önizlemesi (kart eklenmez).
     func previewGlow(for agent: CodingAgent) {
-        onAttention?(.notice(agent))
+        onAttention?(.preview(agent))
     }
 
     func update(_ id: AgentThread.ID, _ change: (inout AgentThread) -> Void) {

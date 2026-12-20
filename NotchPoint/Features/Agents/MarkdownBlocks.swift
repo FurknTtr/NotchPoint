@@ -144,6 +144,7 @@ private struct CodeBlockView: View {
                 Button(copied ? loc("Kopyalandı") : loc("Kopyala")) {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(code, forType: .string)
+                    ClipboardMonitor.shared.noteOwnCopy()
                     copied = true
                     Task {
                         try? await Task.sleep(for: .seconds(1.5))

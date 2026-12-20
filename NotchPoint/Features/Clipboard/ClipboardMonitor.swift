@@ -15,6 +15,11 @@ final class ClipboardMonitor {
     /// Uygulama açılırken panoda olan şey geçmişe eklenmez.
     private var lastChangeCount = NSPasteboard.general.changeCount
     private var task: Task<Void, Never>?
+    /// NotchPoint'un kendi yazdığı (ör. AI'daki "Kopyala") pano sayacı: geçmişe girer ama dışarıdan kopyalama sayılmaz.
+    private var ownChangeCount: Int?
+
+    /// Başka bir uygulamada bir şey kopyalanınca (çentik Pano'dan açılsın diye).
+    var onCopy: (() -> Void)?
 
     private let interval: Duration = .milliseconds(500)
 
@@ -35,6 +40,11 @@ final class ClipboardMonitor {
         lastChangeCount = pasteboard.changeCount
     }
 
+    /// NotchPoint panoya kendisi yazınca, yazdıktan hemen sonra çağrılır.
+    func noteOwnCopy() {
+        ownChangeCount = pasteboard.changeCount
+    }
+
     private func check() {
         let changeCount = pasteboard.changeCount
         guard changeCount != lastChangeCount else { return }
@@ -42,5 +52,6 @@ final class ClipboardMonitor {
 
         guard let snapshot = ClipboardCapture.snapshot(of: pasteboard) else { return }
         ClipboardStore.shared.capture(snapshot)
+        if changeCount != ownChangeCount { onCopy?() }
     }
 }

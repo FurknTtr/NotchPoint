@@ -62,6 +62,7 @@ struct MusicSettingsView: View {
                         Button(loc("Kopyala")) {
                             NSPasteboard.general.clearContents()
                             NSPasteboard.general.setString(SpotifyAuth.redirectURI, forType: .string)
+                            ClipboardMonitor.shared.noteOwnCopy()
                         }
                         .controlSize(.small)
                     }

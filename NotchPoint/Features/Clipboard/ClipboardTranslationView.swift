@@ -327,6 +327,7 @@ struct ClipboardTranslationView: View {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         pasteboard.setString(translatedText, forType: .string)
+        ClipboardMonitor.shared.noteOwnCopy()
         withAnimation(.easeOut(duration: 0.15)) { didCopyTranslation = true }
         Task {
             try? await Task.sleep(for: .seconds(1.2))

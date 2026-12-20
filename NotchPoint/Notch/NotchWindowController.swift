@@ -17,6 +17,8 @@ import SwiftUI
 final class NotchWindowController {
     private let viewModel = NotchViewModel()
     private let filesBrowser = FilesBrowser()
+    /// Panel kapalıyken en son olan olay; imleç gelince o sekmeden açılır.
+    private let latestEvent = LatestEvent()
     private var panel: NotchPanel?
     private var geometry: NotchGeometry?
 
@@ -70,6 +72,16 @@ final class NotchWindowController {
 
         AgentInbox.shared.onAttention = { [weak self] in self?.handleAgentAttention($0) }
         AgentInbox.shared.start()
+        watchLatestEvents()
+    }
+
+    /// Kopyalama sadece dışarıda yapıldıysa sayılır: panel açıkken ya da Ayarlar öndeyken değil.
+    private func watchLatestEvents() {
+        ClipboardMonitor.shared.onCopy = { [weak self] in
+            guard let self, !self.viewModel.isOpen, !NSApp.isActive else { return }
+            self.latestEvent.record(.copy)
+        }
+        filesBrowser.recents.onNewDownload = { [weak self] in self?.latestEvent.record(.download) }
     }
 
     // MARK: - Klavye ile açma (sekme kısayolları)
@@ -134,7 +146,7 @@ final class NotchWindowController {
         PanelHold.hold(Self.keyboardHoldReason)
         cancelOpen()
         cancelClose()
-        open()
+        open(showingLatestEvent: false)
         // Uygulamayı öne almadan panel klavyeyi alır (Spotlight gibi).
         panel?.makeKey()
         NotchKeyboard.shared.focusTabBar()
@@ -268,14 +280,20 @@ final class NotchWindowController {
         return pasteboard.changeCount != dragCountAtOutsidePress && pasteboard.types?.contains(.fileURL) == true
     }
 
-    /// Dosya bırakılabilen tek sekme Dosyalar: en son hangisi açık kalmış olursa olsun o gelir.
+    /// Dosya bırakılabilen tek sekme Dosyalar: en son hangisi açık kalmış olursa olsun o gelir,
+    /// liste kapanır ve ekranda sadece desk'ler kalır.
     private func showFilesForOutsideDrag() {
-        guard viewModel.selectedTab != .files, isDraggingFileFromOutside else { return }
-        if viewModel.isOpen {
-            withAnimation(NotchViewModel.tabAnimation) { viewModel.selectedTab = .files }
-        } else {
+        guard isDraggingFileFromOutside, viewModel.selectedTab != .files || filesBrowser.source != nil else { return }
+        withAnimation(viewModel.isOpen ? NotchViewModel.tabAnimation : nil) {
             viewModel.selectedTab = .files
+            filesBrowser.showDesksOnly()
         }
+    }
+
+    /// Panel açılırken (imleçle): en son olay varsa onun sekmesi gelir.
+    private func show(_ event: LatestEvent.Kind) {
+        viewModel.selectedTab = event.tab
+        if event == .download { filesBrowser.showDownloads() }
     }
 
     /// Pencere en büyük panel boyutunda sabit olduğu için, görünen şeklin dışındaki şeffaf
@@ -361,9 +379,15 @@ final class NotchWindowController {
         closeTask = nil
     }
 
-    private func open() {
+    private func open(showingLatestEvent: Bool = true) {
         guard !viewModel.isOpen else { return }
-        showFilesForOutsideDrag()
+        // Olay her açılışta görülmüş sayılır; sürükleme ve kısayol ondan önce gelir.
+        let event = latestEvent.take()
+        if isDraggingFileFromOutside {
+            showFilesForOutsideDrag()
+        } else if showingLatestEvent, let event {
+            show(event)
+        }
         panel?.ignoresMouseEvents = false
         withAnimation(openAnimation) {
             viewModel.isOpen = true
@@ -388,7 +412,11 @@ final class NotchWindowController {
     /// Ajan bildiriminde panel açılmaz (kullanıcı istedi); sadece çentik ajanın renginde yanıp söner.
     private func handleAgentAttention(_ attention: AgentAttention) {
         switch attention {
-        case .notice(let agent): viewModel.flashGlow(agent)
+        case .notice(let agent):
+            viewModel.flashGlow(agent)
+            latestEvent.record(.agent)
+        case .preview(let agent):
+            viewModel.flashGlow(agent)
         }
     }
 

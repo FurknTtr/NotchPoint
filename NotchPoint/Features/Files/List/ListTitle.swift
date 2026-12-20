@@ -132,6 +132,7 @@ private struct CopyPathButton: View {
         Button {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(url.normalizedPath, forType: .string)
+            ClipboardMonitor.shared.noteOwnCopy()
             isCopied = true
         } label: {
             Image(systemName: isCopied ? "checkmark" : "doc.on.doc")

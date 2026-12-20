@@ -34,6 +34,11 @@ final class RecentDownloads {
     @ObservationIgnored private var pendingResults: [NSMetadataItem]?
     @ObservationIgnored private var isVisible = false
     @ObservationIgnored private var updateTask: Task<Void, Never>?
+    /// Bilinen dosyalar; ilk sonuçlar doldurur, sonra gelen yeni yollar indirme adayıdır.
+    @ObservationIgnored private var knownURLs: Set<URL>?
+
+    /// Panel kapalıyken de yeni bir indirme bitince çağrılır (çentik Dosyalar'dan açılsın diye).
+    @ObservationIgnored var onNewDownload: (() -> Void)?
 
     private let maxItems = 40
     private let lookbackDays = 30
@@ -90,10 +95,38 @@ final class RecentDownloads {
     }
 
     private func receive(_ metadataItems: [NSMetadataItem]) {
+        detectNewDownloads(in: metadataItems)
         if isVisible {
             update(with: metadataItems)
         } else {
             pendingResults = metadataItems
+        }
+    }
+
+    /// Listeye yeni giren yollara bakar (genelde bir iki dosya; liste görünmese de ucuz).
+    /// Eski bir dosyanın buraya taşınması sayılmaz: indirme anı son 10 dakikada olmalı.
+    private func detectNewDownloads(in metadataItems: [NSMetadataItem]) {
+        let urls = Set(metadataItems.compactMap(\.fileURL))
+        defer { knownURLs = urls }
+        guard let known = knownURLs else { return }
+        let fresh = metadataItems
+            .filter { $0.fileURL.map { !known.contains($0) } ?? false }
+            .compactMap(Candidate.init(item:))
+        guard !fresh.isEmpty else { return }
+        Task {
+            if await Self.containsFreshDownload(fresh) { onNewDownload?() }
+        }
+    }
+
+    @concurrent
+    nonisolated private static func containsFreshDownload(_ candidates: [Candidate]) async -> Bool {
+        // Tarayıcıların inmekte olan yarım dosyaları (Chrome, Safari, Firefox).
+        let partial: Set<String> = ["crdownload", "download", "part"]
+        let recent = Date.now.addingTimeInterval(-10 * 60)
+        return candidates.contains { candidate in
+            guard !partial.contains(candidate.url.pathExtension.lowercased()),
+                  let date = candidate.downloadDate() else { return false }
+            return max(date, candidate.dateAdded ?? .distantPast) >= recent
         }
     }
 
