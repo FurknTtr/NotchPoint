@@ -44,7 +44,7 @@ struct ClipboardTab: View {
     private static let minCardWidth: CGFloat = 180
     static let gridSpacing: CGFloat = 8
     @State private var locator = ClipboardGridLocator()
-    @State private var preview = ClipboardPreview()
+    @State private var preview = QuickPreview()
 
     var body: some View {
         if let translatingItem {

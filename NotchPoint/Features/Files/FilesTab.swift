@@ -26,7 +26,7 @@ struct FilesTab: View {
     @State private var searchScope: FileSearchScope = .everywhere
     @State private var selection: URL?
     @State private var area: Area = .list
-    @State private var previewURL: URL?
+    @State private var preview = QuickPreview()
     @State private var width: CGFloat = 0
     @State private var bubbleDrag = BubbleDrag()
     @State private var renamingDesk: UUID?
@@ -92,9 +92,12 @@ struct FilesTab: View {
         .focused($focus, equals: .browser)
         .focusEffectDisabled()
         .onKeyPress(phases: .down, action: handleKey)
-        .quickLookPreview($previewURL, in: quickLookURLs)
-        .onChange(of: previewURL) { _, url in
-            if let url { browser.recents.markSeen(url) }
+        .quickLookPreview($preview.url, in: preview.urls)
+        .onChange(of: preview.url) { _, url in
+            guard let url else { return }
+            browser.recents.markSeen(url)
+            // Önizlemede ← → ile geçilen dosya panelde de seçili olsun.
+            selection = url
         }
         .onChange(of: settings.favoriteFolderPaths) { browser.places.refresh() }
         // Desk adı yazıldı: klavye sekmeye geri dönsün.
@@ -114,6 +117,7 @@ struct FilesTab: View {
             browser.places.refresh()
         }
         .onDisappear {
+            preview.close()
             browser.recents.setVisible(false)
             // Yazılan metin panel kapanınca gider; boş arama açık kalmasın.
             browser.closeSearch()
@@ -251,7 +255,7 @@ struct FilesTab: View {
             // Yerler listesinde tek tık yeter, dosya seçilmiyor.
             select: { browser.showsPlaces ? activate($0) : select($0, in: .list) },
             activate: activate,
-            preview: { previewURL = $0.url },
+            preview: { openPreview(of: $0, in: .list) },
             deskTargets: desks.desks,
             addToDesk: { item, deskID in
                 browser.recents.markSeen(item.url)
@@ -268,7 +272,7 @@ struct FilesTab: View {
         FileActions(
             select: { select($0, in: .desk(deskID)) },
             activate: activate,
-            preview: { previewURL = $0.url },
+            preview: { openPreview(of: $0, in: .desk(deskID)) },
             removeFromDesk: { desks.remove($0.url, from: deskID) }
         )
     }
@@ -303,12 +307,9 @@ struct FilesTab: View {
         }
     }
 
-    private var quickLookURLs: [URL] {
-        items(in: area).map(\.url)
-    }
-
-    private func togglePreview() {
-        previewURL = previewURL == nil ? selection : nil
+    private func openPreview(of item: FileItem, in area: Area) {
+        select(item, in: area)
+        preview.open(item.url, in: items(in: area).map(\.url))
     }
 
     // MARK: - Klavye
@@ -319,6 +320,7 @@ struct FilesTab: View {
     private func handleKey(_ press: KeyPress) -> KeyPress.Result {
         // Tuşlar odaktaki kutudan önce buraya geliyor; desk adı yazılırken hepsi kutuya kalsın.
         guard renamingDesk == nil else { return .ignored }
+        if preview.isOpen { return handlePreviewKey(press) }
         let command = press.modifiers.contains(.command)
 
         switch press.key {
@@ -349,7 +351,7 @@ struct FilesTab: View {
             move(by: rowStep)
         case .space:
             guard focus != .search else { return .ignored }
-            togglePreview()
+            if let item = selectedIndex.map({ items(in: area)[$0] }) { openPreview(of: item, in: area) }
         case .escape:
             if browser.source == .search {
                 cancelSearch()
@@ -363,6 +365,17 @@ struct FilesTab: View {
             focus = .browser
         default:
             return startSearchIfTyping(press)
+        }
+        return .handled
+    }
+
+    /// Önizleme açıkken: boşluk / Esc kapatır, oklar önceki ve sonraki dosyaya geçer.
+    private func handlePreviewKey(_ press: KeyPress) -> KeyPress.Result {
+        switch press.key {
+        case .space, .escape: preview.close()
+        case .leftArrow, .upArrow: preview.step(by: -1)
+        case .rightArrow, .downArrow: preview.step(by: 1)
+        default: break
         }
         return .handled
     }

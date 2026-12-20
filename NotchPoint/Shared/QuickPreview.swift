@@ -1,18 +1,18 @@
 //
-//  ClipboardPreview.swift
+//  QuickPreview.swift
 //  NotchPoint
 //
 
 import AppKit
 import Quartz
 
-/// Panonun Quick Look önizlemesi: açık dosya ve ← → ile gezilenler. Açıkken panel kapanmaz (önizlemeyi de götürürdü).
+/// Dosyalar'ın ve panonun Quick Look önizlemesi: açık dosya ve ← → ile gezilenler. Açıkken panel kapanmaz (önizlemeyi de götürürdü).
 ///
 /// Quick Look açılırken klavyeyi panelden alıyor, ama uygulama önde olmadığı için tuşlar ona da gelmiyor, arkadaki
-/// uygulamaya gidiyordu (ikinci boşluk kapatmıyordu). Bu yüzden klavye panelde tutulur, tuşları `ClipboardTab` işler.
+/// uygulamaya gidiyordu (ikinci boşluk kapatmıyordu). Bu yüzden klavye panelde tutulur, tuşları sekme işler.
 @Observable
-final class ClipboardPreview {
-    static let holdReason = "clipboard-preview"
+final class QuickPreview {
+    static let holdReason = "quick-preview"
 
     var url: URL? {
         didSet {

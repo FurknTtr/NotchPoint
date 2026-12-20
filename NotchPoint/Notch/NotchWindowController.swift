@@ -31,6 +31,9 @@ final class NotchWindowController {
     /// Sekme kısayolları, her yerden aç/kapat: ⌥ Space → AI, ⌃⌥F → Dosyalar, ⌃⌥V → Pano, ⌃⌥M → Müzik.
     /// (Sadece ⌃ + harf metin düzenleme kısayollarıyla çakışıyor; ⌃⌥ + harf sistemde boş.)
     private var hotKeys: [GlobalHotKey] = []
+    /// Fareye başka bir uygulamada basıldığı andaki sürükleme panosu sayacı; bizim panelde basıldıysa `nil`.
+    private var dragCountAtOutsidePress: Int?
+
     /// Klavyeyle açıldıysa imleç dışarıdayken kapanmaz; imleç panele girince normale döner.
     private var isOpenedByKeyboard = false
     private static let keyboardHoldReason = "keyboard-open"
@@ -211,18 +214,26 @@ final class NotchWindowController {
     // MARK: - Fare izleme
 
     private func installEventMonitors() {
-        let mask: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .leftMouseUp]
+        let mask: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDown, .leftMouseDragged, .leftMouseUp]
 
         // Diğer uygulamalara giden olaylar (panel kapalıyken imleç çentiğe gelince).
-        if let global = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { [weak self] _ in
-            MainActor.assumeIsolated { self?.handleMouseMovement() }
+        if let global = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { [weak self] event in
+            let isPress = event.type == .leftMouseDown
+            MainActor.assumeIsolated {
+                if isPress { self?.dragCountAtOutsidePress = NSPasteboard(name: .drag).changeCount }
+                self?.handleMouseMovement()
+            }
         }) {
             eventMonitors.append(global)
         }
 
         // Kendi panelimize gelen olaylar (panel açıkken).
         if let local = NSEvent.addLocalMonitorForEvents(matching: mask, handler: { [weak self] event in
-            MainActor.assumeIsolated { self?.handleMouseMovement() }
+            let isPress = event.type == .leftMouseDown
+            MainActor.assumeIsolated {
+                if isPress { self?.dragCountAtOutsidePress = nil }
+                self?.handleMouseMovement()
+            }
             return event
         }) {
             eventMonitors.append(local)
@@ -242,10 +253,28 @@ final class NotchWindowController {
 
         if isInside {
             cancelClose()
-            if !viewModel.isOpen { scheduleOpen() }
+            if viewModel.isOpen { showFilesForOutsideDrag() } else { scheduleOpen() }
         } else {
             cancelOpen()
             if viewModel.isOpen { scheduleClose() }
+        }
+    }
+
+    /// Başka bir uygulamadan dosya sürükleniyor mu? Basıldığından beri sürükleme panosuna dosya yazılmış olmalı:
+    /// eski sürüklemeden kalan dosya, yazı seçme veya pencere taşıma sayılmaz.
+    private var isDraggingFileFromOutside: Bool {
+        guard let dragCountAtOutsidePress, (NSEvent.pressedMouseButtons & 1) != 0 else { return false }
+        let pasteboard = NSPasteboard(name: .drag)
+        return pasteboard.changeCount != dragCountAtOutsidePress && pasteboard.types?.contains(.fileURL) == true
+    }
+
+    /// Dosya bırakılabilen tek sekme Dosyalar: en son hangisi açık kalmış olursa olsun o gelir.
+    private func showFilesForOutsideDrag() {
+        guard viewModel.selectedTab != .files, isDraggingFileFromOutside else { return }
+        if viewModel.isOpen {
+            withAnimation(NotchViewModel.tabAnimation) { viewModel.selectedTab = .files }
+        } else {
+            viewModel.selectedTab = .files
         }
     }
 
@@ -334,6 +363,7 @@ final class NotchWindowController {
 
     private func open() {
         guard !viewModel.isOpen else { return }
+        showFilesForOutsideDrag()
         panel?.ignoresMouseEvents = false
         withAnimation(openAnimation) {
             viewModel.isOpen = true
