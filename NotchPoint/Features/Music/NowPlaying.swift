@@ -78,16 +78,22 @@ final class NowPlaying {
     private var artworkTask: Task<Void, Never>?
     private var observers: [NSObjectProtocol] = []
 
+    /// Şarkıyı / çalmayı medya tuşlarıyla (F7 / F8 / F9) sen değiştirince (çentik Müzik'ten açılsın diye).
+    @ObservationIgnored var onUserChange: (() -> Void)?
+
     private init() {}
 
     func start() {
         guard observers.isEmpty else { return }
+        MediaKeys.shared.start()
         let center = DistributedNotificationCenter.default()
         let names = [SpotifyController.notificationName, AppleMusicController.notificationName]
         for name in names {
             observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] notification in
                 let info = notification.userInfo ?? [:]
                 MainActor.assumeIsolated {
+                    // Tuştan sonra Spotify 0,1–0,3 sn'de haber veriyor (ölçüldü); Müzik için pay bırakıldı.
+                    if MediaKeys.shared.wasPressed(within: 1) { self?.onUserChange?() }
                     if name == SpotifyController.notificationName {
                         // Spotify konumu bildirimle verir; hemen işlenir (sıra korunur).
                         self?.handle(SpotifyController.parse(info))

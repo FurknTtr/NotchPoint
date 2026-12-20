@@ -83,6 +83,7 @@ final class NotchWindowController {
         }
         filesBrowser.recents.onNewDownload = { [weak self] in self?.latestEvent.record(.download) }
         filesBrowser.captures.onNewCapture = { [weak self] in self?.latestEvent.record(.screenCapture) }
+        NowPlaying.shared.onUserChange = { [weak self] in self?.latestEvent.record(.music) }
     }
 
     // MARK: - Klavye ile açma (sekme kısayolları)
@@ -297,7 +298,7 @@ final class NotchWindowController {
         switch event {
         case .download: filesBrowser.showDownloads()
         case .screenCapture: filesBrowser.showRecent()
-        case .copy, .agent: break
+        case .copy, .agent, .music: break
         }
     }
 
