@@ -7,98 +7,84 @@ import AppKit
 import QuickLook
 import SwiftUI
 
-/// Dosyalar sekmesi: solda baloncuklar, sağında bir veya iki sayfa, altta son indirilenler.
-/// Dosyalar sürüklenip başka uygulamalara bırakılabilir.
+/// Dosyalar sekmesi: solda bir dosya listesi (son indirilenler, son kullanılanlar, klasörler), sağda desk'ler.
+/// Liste kapatılınca sekmenin tamamı desk'lere kalır. Dosyalar listeden desk'e, desk'ten desk'e ve başka uygulamalara sürüklenir.
 ///
-/// Klavye: ←→↑↓ seç · ⏎ / ⌘↓ aç · ⌫ / ⌘↑ üst klasör · boşluk Quick Look · Esc temizle ·
-/// harf yazmaya başlamak aramayı açar. En üst satırda ↑ (veya temizlenecek bir şey yokken Esc)
+/// Klavye: ↑↓ listede gez · → desk'lere, ← listeye geç · ⏎ / ⌘↓ aç · ⌫ / ⌘↑ geri · boşluk Quick Look ·
+/// Esc temizle · harf yazmaya başlamak aramayı açar. En üstte ↑ (veya temizlenecek bir şey yokken Esc)
 /// sekme çubuğuna çıkar (`NotchKeyboard`).
 struct FilesTab: View {
+    /// Seçimin durduğu yer (aynı dosya hem listede hem desk'te olabilir).
+    private enum Area: Hashable {
+        case list, desk(UUID)
+    }
+
     @Environment(FilesBrowser.self) private var browser
     private let settings = AppSettings.shared
 
     @State private var searchText = ""
-    @State private var searchScope: FileSearchScope = .currentFolder
+    @State private var searchScope: FileSearchScope = .everywhere
     @State private var selection: URL?
-    /// Seçimin hangi sayfada yapıldığı (aynı dosya iki yarıda da olabilir). Arama ve "Son" şeridinde `nil`.
-    @State private var selectedPane: FilesSource?
+    @State private var area: Area = .list
     @State private var previewURL: URL?
-    /// Sayfaların sütun sayıları: ↑↓ bir satır atlasın.
-    @State private var columns: [FilesSource: Int] = [:]
+    @State private var width: CGFloat = 0
     @State private var bubbleDrag = BubbleDrag()
+    @State private var renamingDesk: UUID?
     @FocusState private var focus: FilesFocus?
 
-    private var isSearching: Bool {
-        !searchText.trimmingCharacters(in: .whitespaces).isEmpty
-    }
+    private var desks: DeskStore { browser.desks }
+    private var isLarge: Bool { settings.panelSize(for: .files) == .large }
+    private var listWidth: CGFloat { isLarge ? 280 : 218 }
+    private static let listSpacing: CGFloat = 10
 
-    /// Klavyeyle gezinilen liste: arama sonuçları ya da etkin sayfanın içeriği.
-    private var activeItems: [FileItem] {
-        isSearching ? browser.search.results : browser.items(in: browser.activeSource)
-    }
-
-    private func actions(in source: FilesSource?) -> FileActions {
-        var actions = FileActions(
-            select: { item in
-                select(item, in: source)
-                if focus != .search { focus = .browser }
-            },
-            activate: { activate($0, from: source) },
-            preview: { previewURL = $0.url }
-        )
-        // Desk içindeki öğeler için: sağ tıkta "Desk'ten Kaldır" da var.
-        if let deskID = source?.deskID {
-            actions.removeFromDesk = { browser.desks.remove($0.url, from: deskID) }
-        }
-        return actions
-    }
-
-    private func select(_ item: FileItem, in source: FilesSource?) {
-        selection = item.url
-        selectedPane = source
-        if let source { browser.activate(source) }
-    }
-
-    private func clearSelection() {
-        selection = nil
-        selectedPane = nil
+    /// Bir desk'in (animasyon bitince) alacağı genişliğe göre ızgarası.
+    private var deskMetrics: DeskGridMetrics {
+        let area = width - (browser.source == nil ? 0 : listWidth + Self.listSpacing)
+        return DeskGridMetrics(paneWidth: DeskArea.paneWidth(in: area, count: desks.panes.shown.count))
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            FilesHeader(
-                searchText: $searchText,
-                searchScope: $searchScope,
-                focus: $focus,
-                isSearching: isSearching,
-                drag: bubbleDrag,
-                onSubmitSearch: activateSelectionOrFirst
-            )
-
+        VStack(spacing: 6) {
             HStack(spacing: 10) {
-                FilesBubbleColumn(drag: bubbleDrag)
+                ListBubbles(toggle: toggleList)
+                Spacer(minLength: 0)
+                DeskBubbles(drag: bubbleDrag, renamingID: $renamingDesk)
+            }
+            .frame(height: DeskBubbleFace.size)
+            // Desk adının etiketi aşağı taşıyor; desk'in altında kalmasın.
+            .zIndex(1)
 
-                FilesPaneArea(
-                    isSearching: isSearching,
-                    selection: { $0 == selectedPane ? selection : nil },
-                    actions: actions,
-                    columns: $columns
+            HStack(spacing: Self.listSpacing) {
+                if browser.source != nil {
+                    VStack(spacing: 4) {
+                        ListTitle(
+                            searchText: $searchText,
+                            searchScope: $searchScope,
+                            focus: $focus,
+                            onOpenSearch: openSearch,
+                            onSubmitSearch: activateSelectionOrFirst,
+                            onCancelSearch: cancelSearch
+                        )
+                        list
+                            .frame(maxHeight: .infinity)
+                    }
+                    .frame(width: listWidth)
+                    .transition(.opacity.combined(with: .move(edge: .leading)))
+                }
+
+                DeskArea(
+                    selection: { area == .desk($0) ? selection : nil },
+                    actions: actions(inDesk:),
+                    metrics: deskMetrics
                 )
-                .overlay { PaneDropHint(drag: bubbleDrag) }
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(BubbleDrag.space)) } action: {
-                    bubbleDrag.area = $0
+                    bubbleDrag.deskArea = $0
                 }
             }
             .frame(maxHeight: .infinity)
-
-            if !isSearching, !browser.recents.items.isEmpty {
-                RecentDownloadsStrip(
-                    items: browser.recents.items,
-                    selection: selectedPane == nil ? selection : nil,
-                    actions: actions(in: nil)
-                )
-            }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .overlay { DeskDropHint(drag: bubbleDrag) }
         .overlay { BubbleDragGhost(drag: bubbleDrag) }
         .coordinateSpace(.named(BubbleDrag.space))
         .focusable()
@@ -106,67 +92,217 @@ struct FilesTab: View {
         .focusEffectDisabled()
         .onKeyPress(phases: .down, action: handleKey)
         .quickLookPreview($previewURL, in: quickLookURLs)
-        .onChange(of: settings.filesFolderURL, initial: true) { _, url in
-            browser.setRoot(url)
+        .onChange(of: previewURL) { _, url in
+            if let url { browser.recents.markSeen(url) }
         }
-        .onChange(of: searchText) {
-            runSearch()
-        }
-        .onChange(of: searchScope) {
-            runSearch()
-        }
-        .onChange(of: browser.folder.currentURL) { if selectedPane == .folder { clearSelection() } }
-        .onChange(of: browser.downloads.currentURL) { if selectedPane == .downloads { clearSelection() } }
-        .onChange(of: browser.shownFolder?.currentURL) {
-            // "Bu klasör" ararken konum değişirse yeni klasörde ara.
-            if isSearching, searchScope == .currentFolder { runSearch() }
-        }
-        // "Son" şeridi sadece sekme görünürken güncellenir; kapalıyken biriken tek seferde işlenir.
+        .onChange(of: settings.favoriteFolderPaths) { browser.places.refresh() }
+        // Desk adı yazıldı: klavye sekmeye geri dönsün.
+        .onChange(of: renamingDesk) { if renamingDesk == nil, focus != .search { focus = .browser } }
+        .onChange(of: searchText) { runSearch() }
+        .onChange(of: searchScope) { runSearch() }
+        .onChange(of: browser.source) { clearListSelection() }
+        .onChange(of: browser.folder.currentURL) { clearListSelection() }
+        // Liste sadece sekme görünürken güncellenir; kapalıyken biriken tek seferde işlenir.
         // Sekme geçiş/panel açılış animasyonu bitsin diye kısa bir bekleme: bu işler ana iş
         // parçacığında anlık yük oluşturup animasyonu (sekme vurgusunu) takıltıyordu.
         .task {
             try? await Task.sleep(for: .milliseconds(350))
             guard !Task.isCancelled else { return }
             browser.recents.setVisible(true)
-            browser.locations.refresh()
+            browser.places.refresh()
         }
-        .onDisappear { browser.recents.setVisible(false) }
-        // Sekme çubuğundan ↓ / ⏎ ile inilince ızgara odak alır, seçili yoksa ilk öğe seçilir.
+        .onDisappear {
+            browser.recents.setVisible(false)
+            // Yazılan metin panel kapanınca gider; boş arama açık kalmasın.
+            browser.closeSearch()
+            browser.search.cancel()
+            browser.forgetFolder()
+        }
+        // Sekme çubuğundan ↓ / ⏎ ile inilince liste odak alır, seçili yoksa ilk öğe seçilir.
         .onChange(of: NotchKeyboard.shared.contentFocusRequest) {
             focus = .browser
-            if selection == nil { moveSelection(by: 0) }
+            if selection == nil { move(by: 0) }
         }
-        // Sayfalar değişince arama kapsamı da değişir.
-        .onChange(of: browser.panes) {
-            if isSearching { runSearch() } else { clearSelection() }
+    }
+
+    // MARK: - Liste
+
+    @ViewBuilder
+    private var list: some View {
+        let items = browser.listItems
+
+        Group {
+            switch browser.source {
+            case .downloads where items.isEmpty:
+                FilesEmptyState(symbol: "arrow.down", text: loc("Son 30 günde inen dosya yok"))
+            case .recent where items.isEmpty:
+                emptyList(isLoading: browser.opened.isLoading, "clock", loc("Son kullanılan dosya yok"))
+            case .folder where browser.folder.errorMessage != nil:
+                FilesEmptyState(symbol: "exclamationmark.triangle", text: browser.folder.errorMessage ?? "")
+            case .folder where items.isEmpty:
+                FilesEmptyState(symbol: "tray", text: loc("Klasör boş"))
+            case .search where items.isEmpty:
+                emptyList(
+                    isLoading: browser.search.isSearching, "magnifyingglass",
+                    isSearching ? loc("Sonuç yok") : loc("Dosya adı yaz")
+                )
+            default:
+                FileList(
+                    items: items,
+                    selection: area == .list ? selection : nil,
+                    actions: listActions,
+                    detail: detail(of:),
+                    isNew: { browser.source == .downloads && browser.recents.isNew($0) }
+                )
+                // Başka listeye veya klasöre geçince baştan başlasın, eski kaydırma yerinde kalmasın.
+                .id(browser.source == .folder ? browser.folder.currentURL : nil)
+                .id(browser.source)
+            }
         }
+        // Son açılanlar sorgusu sadece o liste ekrandayken çalışır.
+        .task(id: browser.source) {
+            guard browser.source == .recent else { return }
+            browser.opened.start()
+        }
+        .onChange(of: browser.source) { old, _ in
+            if old == .recent { browser.opened.stop() }
+        }
+        .onDisappear { browser.opened.stop() }
+    }
+
+    @ViewBuilder
+    private func emptyList(isLoading: Bool, _ symbol: String, _ text: String) -> some View {
+        if isLoading {
+            ProgressView()
+                .controlSize(.small)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            FilesEmptyState(symbol: symbol, text: text)
+        }
+    }
+
+    /// Satırın sağındaki kısa bilgi.
+    private func detail(of item: FileItem) -> String {
+        switch browser.source {
+        case .downloads: browser.recents.dates[item.url]?.shortAge() ?? ""
+        case .recent: browser.opened.dates[item.url]?.shortAge() ?? ""
+        case .folder: item.date.shortAge()
+        case nil: ""
+        case .search: FileManager.default.displayName(atPath: item.url.deletingLastPathComponent().normalizedPath)
+        }
+    }
+
+    private func toggleList(_ source: ListSource) {
+        searchText = ""
+        browser.toggle(source)
+        focus = .browser
+    }
+
+    // MARK: - Arama
+
+    private var isSearching: Bool {
+        browser.source == .search && !searchText.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    private func openSearch() {
+        withAnimation(.snappy) { browser.openSearch() }
+        searchScope = browser.canSearchFolder ? .currentFolder : .everywhere
+        focus = .search
     }
 
     private func runSearch() {
-        clearSelection()
-        let folder = searchScope == .everywhere ? nil : browser.shownFolder?.currentURL
+        clearListSelection()
+        let folder = browser.canSearchFolder && searchScope == .currentFolder ? browser.folder.currentURL : nil
         browser.search.search(searchText, in: folder)
     }
 
-    /// Seçilebilen bütün dosyalar (aranırken yanda açık duran desk'inkiler de).
-    private var selectableItems: [FileItem] {
-        let deskItems = isSearching ? browser.panes.sources.filter { $0.deskID != nil }.flatMap(browser.items(in:)) : []
-        return activeItems + deskItems + browser.recents.items
+    private func cancelSearch() {
+        searchText = ""
+        withAnimation(.snappy) { browser.closeSearch() }
+        focus = .browser
+    }
+
+    // MARK: - Dosya eylemleri
+
+    private var listActions: FileActions {
+        FileActions(
+            // Yerler listesinde tek tık yeter, dosya seçilmiyor.
+            select: { browser.showsPlaces ? activate($0) : select($0, in: .list) },
+            activate: activate,
+            preview: { previewURL = $0.url },
+            deskTargets: desks.desks,
+            addToDesk: { item, deskID in
+                browser.recents.markSeen(item.url)
+                desks.add([item], to: deskID)
+            },
+            dragProvider: { item in
+                browser.recents.markSeen(item.url)
+                return DeskDrag.provider(for: item)
+            }
+        )
+    }
+
+    private func actions(inDesk deskID: UUID) -> FileActions {
+        FileActions(
+            select: { select($0, in: .desk(deskID)) },
+            activate: activate,
+            preview: { previewURL = $0.url },
+            removeFromDesk: { desks.remove($0.url, from: deskID) }
+        )
+    }
+
+    private func select(_ item: FileItem, in area: Area) {
+        selection = item.url
+        self.area = area
+        if focus != .search { focus = .browser }
+    }
+
+    private func clearListSelection() {
+        if area == .list { selection = nil }
+    }
+
+    /// Çift tık / ⏎: klasöre gir (soldaki listede), dosyayı varsayılan uygulamayla aç.
+    private func activate(_ item: FileItem) {
+        if item.isDirectory {
+            searchText = ""
+            // Desk'teki klasöre girince kapalı liste açılabilir.
+            withAnimation(.snappy) { browser.enter(item.url) }
+            focus = .browser
+        } else {
+            browser.recents.markSeen(item.url)
+            NSWorkspace.shared.open(item.url)
+        }
+    }
+
+    private func activateSelectionOrFirst() {
+        let items = items(in: area)
+        if let target = items.first(where: { $0.url == selection }) ?? browser.listItems.first {
+            activate(target)
+        }
     }
 
     private var quickLookURLs: [URL] {
-        selectableItems.map(\.url)
+        items(in: area).map(\.url)
+    }
+
+    private func togglePreview() {
+        previewURL = previewURL == nil ? selection : nil
     }
 
     // MARK: - Klavye
 
+    /// Klavyedeki ⌫ tuşu 127 koduyla geliyor; `KeyEquivalent.delete` ise 8, o yüzden hiç eşleşmiyor.
+    private static let backspace = KeyEquivalent("\u{7F}")
+
     private func handleKey(_ press: KeyPress) -> KeyPress.Result {
+        // Tuşlar odaktaki kutudan önce buraya geliyor; desk adı yazılırken hepsi kutuya kalsın.
+        guard renamingDesk == nil else { return .ignored }
         let command = press.modifiers.contains(.command)
 
         switch press.key {
-        case .upArrow where command, .delete:
+        case .upArrow where command, Self.backspace:
             guard focus != .search else { return .ignored }
-            goBack()
+            browser.goBack()
         case .downArrow where command, .return:
             activateSelectionOrFirst()
         case .leftArrow:
@@ -176,25 +312,28 @@ struct FilesTab: View {
             guard focus != .search else { return .ignored }
             moveSideways(by: 1)
         case .upArrow:
-            let step = rowStep
             // Arama kutusunda veya en üst satırda: sekme çubuğuna çık.
-            if focus == .search || isAtTopRow(step: step) {
+            if focus == .search || isAtTopRow {
                 NotchKeyboard.shared.focusTabBar()
             } else {
-                moveSelection(by: -step)
+                move(by: -rowStep)
             }
         case .downArrow:
-            moveSelection(by: rowStep)
             // Arama kutusundan aşağı ok: sonuçlara geç.
-            if focus == .search { focus = .browser }
+            if focus == .search {
+                area = .list
+                focus = .browser
+            }
+            move(by: rowStep)
         case .space:
             guard focus != .search else { return .ignored }
             togglePreview()
         case .escape:
-            if isSearching {
-                searchText = ""
+            if browser.source == .search {
+                cancelSearch()
             } else if selection != nil {
-                clearSelection()
+                selection = nil
+                area = .list
             } else {
                 // Temizlenecek bir şey yok: bir kat yukarı, sekme çubuğuna.
                 NotchKeyboard.shared.focusTabBar()
@@ -206,7 +345,7 @@ struct FilesTab: View {
         return .handled
     }
 
-    /// Izgaradayken harf/rakam yazılırsa aramaya yönlendir.
+    /// Listedeyken harf/rakam yazılırsa aramaya yönlendir.
     private func startSearchIfTyping(_ press: KeyPress) -> KeyPress.Result {
         guard focus != .search,
               press.modifiers.subtracting(.shift).isEmpty,
@@ -214,79 +353,59 @@ struct FilesTab: View {
               character.isLetter || character.isNumber
         else { return .ignored }
 
+        openSearch()
         searchText += press.characters
-        focus = .search
         return .handled
     }
 
-    /// Seçim yok ya da ilk satırda: yukarıda başka öğe kalmadı.
-    private func isAtTopRow(step: Int) -> Bool {
-        guard let current = activeItems.firstIndex(where: { $0.url == selection }) else { return true }
-        return current < step
+    private func items(in area: Area) -> [FileItem] {
+        switch area {
+        case .list: browser.listItems
+        case .desk(let id): desks.files(in: id)
+        }
+    }
+
+    private var selectedIndex: Int? {
+        items(in: area).firstIndex { $0.url == selection }
     }
 
     /// ↑↓ ile atlanan öğe sayısı.
     private var rowStep: Int {
-        isSearching ? 1 : columns[browser.activeSource] ?? 1
+        area == .list ? 1 : deskMetrics.columns
     }
 
-    private func moveSelection(by delta: Int) {
-        let source = isSearching ? nil : browser.activeSource
-        let items = activeItems
-        guard let current = items.firstIndex(where: { $0.url == selection }), selectedPane == source else {
-            if let first = items.first { select(first, in: source) }
-            return
+    /// Seçim yok ya da ilk satırda: yukarıda başka öğe kalmadı.
+    private var isAtTopRow: Bool {
+        selectedIndex.map { $0 < rowStep } ?? true
+    }
+
+    private func move(by delta: Int) {
+        let items = items(in: area)
+        if let current = selectedIndex {
+            select(items[min(max(current + delta, 0), items.count - 1)], in: area)
+        } else if let area = filledAreas.first {
+            select(self.items(in: area)[0], in: area)
         }
-
-        select(items[min(max(current + delta, 0), items.count - 1)], in: source)
     }
 
-    /// ← →: iki sayfa açıkken sonuncudan sağdakine, ilkten soldakine geçer.
+    /// ← →: desk'in içinde yan hücreye; satır bitince yandaki desk'e, en soldan listeye geçer.
     private func moveSideways(by delta: Int) {
-        let sources = browser.panes.sources
-        if !isSearching, sources.count == 2, browser.activeSource == (delta > 0 ? sources[0] : sources[1]) {
-            let items = activeItems
-            let other = delta > 0 ? sources[1] : sources[0]
-            let isAtEdge = items.isEmpty || selection == (delta > 0 ? items.last : items.first)?.url
-            if isAtEdge, let target = delta > 0 ? browser.items(in: other).first : browser.items(in: other).last {
-                select(target, in: other)
-                return
-            }
+        if area != .list, let current = selectedIndex {
+            let column = current % rowStep
+            let isInside = delta > 0
+                ? column < rowStep - 1 && current + 1 < items(in: area).count
+                : column > 0
+            if isInside { return move(by: delta) }
         }
-        moveSelection(by: delta)
+
+        let areas = filledAreas
+        guard selection != nil, let index = areas.firstIndex(of: area) else { return move(by: 0) }
+        guard areas.indices.contains(index + delta) else { return }
+        select(items(in: areas[index + delta])[0], in: areas[index + delta])
     }
 
-    // MARK: - Eylemler
-
-    /// Çift tık / ⏎: klasöre gir, dosyayı varsayılan uygulamayla aç.
-    private func activate(_ item: FileItem, from source: FilesSource?) {
-        if item.isDirectory {
-            searchText = ""
-            browser.enter(item.url, from: source)
-            focus = .browser
-        } else {
-            NSWorkspace.shared.open(item.url)
-        }
-    }
-
-    private func activateSelectionOrFirst() {
-        let source = isSearching ? nil : browser.activeSource
-        if let selected = selectableItems.first(where: { $0.url == selection }) {
-            activate(selected, from: source)
-        } else if let first = activeItems.first {
-            activate(first, from: source)
-        }
-    }
-
-    private func goBack() {
-        if isSearching {
-            searchText = ""
-        } else {
-            browser.shownFolder?.goBack()
-        }
-    }
-
-    private func togglePreview() {
-        previewURL = previewURL == nil ? selection : nil
+    /// İçinde dosya olan alanlar, soldan sağa (kapalı liste boş sayılır).
+    private var filledAreas: [Area] {
+        ([Area.list] + desks.panes.shown.map(Area.desk)).filter { !items(in: $0).isEmpty }
     }
 }

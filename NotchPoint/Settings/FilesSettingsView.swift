@@ -10,38 +10,8 @@ struct FilesSettingsView: View {
     private let settings = AppSettings.shared
 
     var body: some View {
-        let folder = settings.filesFolderURL
-
         Form {
             PanelSizeSection(tab: .files)
-
-            Section {
-                LabeledContent(loc("Klasör")) {
-                    HStack(spacing: 6) {
-                        Image(nsImage: NSWorkspace.shared.icon(forFile: folder.path(percentEncoded: false)))
-                            .resizable()
-                            .frame(width: 16, height: 16)
-                        Text(displayPath(folder))
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                    }
-                }
-
-                HStack {
-                    Spacer()
-                    Button(loc("Varsayılana Dön")) {
-                        settings.filesFolderPath = nil
-                    }
-                    .disabled(settings.filesFolderPath == nil)
-
-                    Button(loc("Klasör Seç…"), action: chooseFolder)
-                }
-            } header: {
-                Text(loc("Başlangıç klasörü"))
-            } footer: {
-                Text(loc("Varsayılan klasör İndirilenler. Alt klasörlere çentikteki panelden çift tıklayarak girebilirsin."))
-                    .foregroundStyle(.secondary)
-            }
 
             favoritesSection
         }
@@ -50,7 +20,7 @@ struct FilesSettingsView: View {
 
     // MARK: - Favoriler
 
-    /// Konum menüsündeki favoriler: ekle, sil, sırala.
+    /// Klasörler listesindeki favoriler: ekle, sil, sırala.
     private var favoritesSection: some View {
         let paths = settings.favoriteFolderPaths
 
@@ -76,7 +46,7 @@ struct FilesSettingsView: View {
         } header: {
             Text(loc("Favori klasörler"))
         } footer: {
-            Text(loc("Çentikteki üç nokta menüsünde bu sırayla görünür. Macintosh HD her zaman Konumlar altında yer alır."))
+            Text(loc("Çentikteki Klasörler listesinde bu sırayla görünür. Macintosh HD ve takılı diskler her zaman en altta yer alır."))
                 .foregroundStyle(.secondary)
         }
     }
@@ -155,19 +125,6 @@ struct FilesSettingsView: View {
             .map(\.normalizedPath)
             .filter { !settings.favoriteFolderPaths.contains($0) }
         settings.favoriteFolderPaths.append(contentsOf: newPaths)
-    }
-
-    private func chooseFolder() {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.allowsMultipleSelection = false
-        panel.directoryURL = settings.filesFolderURL
-        panel.prompt = loc("Seç")
-
-        if panel.runModal() == .OK, let url = panel.url {
-            settings.filesFolderPath = url.path(percentEncoded: false)
-        }
     }
 
     /// Ev klasörünü "~" ile kısaltır.

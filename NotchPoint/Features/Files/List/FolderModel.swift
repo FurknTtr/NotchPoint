@@ -5,10 +5,10 @@
 
 import Foundation
 
-/// Gezilebilen bir klasör: içinde bulunulan yer ve öğeleri. Klasör değişince kendiliğinden yenilenir.
-/// Klasörler ve İndirilenler sayfalarının her birinin kendi konumu var; yan yana ayrı ayrı gezilir.
+/// İçinde gezilen klasör ve öğeleri. Klasör değişince kendiliğinden yenilenir.
 @Observable
 final class FolderModel {
+    /// `nil` ise klasörde değiliz, yerler listesi görünür.
     private(set) var currentURL: URL?
     private(set) var items: [FileItem] = []
     private(set) var errorMessage: String?
@@ -20,27 +20,8 @@ final class FolderModel {
         watcher.onChange = { [weak self] in self?.reload() }
     }
 
-    /// Başlangıç klasöründe durulmaz; diskin köküne (/) kadar yukarı çıkılabilir.
-    var canGoBack: Bool {
-        guard let currentURL else { return false }
-        return currentURL.normalizedPath != "/"
-    }
-
-    /// Yol çubuğu: ev klasörünün içindeysek ev klasöründen, değilsek diskin kökünden başlar.
-    var breadcrumb: [URL] {
-        guard var url = currentURL else { return [] }
-        let home = FileLocations.home.normalizedPath
-        var trail = [url]
-        while url.normalizedPath != "/", url.normalizedPath != home {
-            url = url.deletingLastPathComponent()
-            trail.insert(url, at: 0)
-        }
-        return trail
-    }
-
     // MARK: - Gezinme
 
-    /// Yol çubuğundan, menüden veya çift tıkla doğrudan bir klasöre git.
     func go(to url: URL) {
         guard url.normalizedPath != currentURL?.normalizedPath else { return }
         currentURL = url
@@ -50,9 +31,13 @@ final class FolderModel {
         reload()
     }
 
-    func goBack() {
-        guard canGoBack, let currentURL else { return }
-        go(to: currentURL.deletingLastPathComponent())
+    /// Klasörden çık: yerler listesine dönülür.
+    func close() {
+        currentURL = nil
+        items = []
+        errorMessage = nil
+        loadTask?.cancel()
+        watcher.stop()
     }
 
     // MARK: - Yükleme

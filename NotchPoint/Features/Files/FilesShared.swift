@@ -11,11 +11,14 @@ enum FilesFocus: Hashable {
     case browser, search
 }
 
-/// Izgara, arama sonuçları ve son indirilenler için ortak dosya eylemleri.
+/// Soldaki liste ve desk'ler için ortak dosya eylemleri.
 struct FileActions {
     var select: (FileItem) -> Void
     var activate: (FileItem) -> Void
     var preview: (FileItem) -> Void
+    /// Sadece listede dolu: sağ tıkta sürüklemeden desk'e ekleme.
+    var deskTargets: [Desk] = []
+    var addToDesk: (FileItem, UUID) -> Void = { _, _ in }
     /// Sadece desk içindeki öğelerde dolu: sağ tık menüsüne "Desk'ten Kaldır" ekler.
     var removeFromDesk: ((FileItem) -> Void)? = nil
     /// Sürüklenen veri. Varsayılan: gerçek dosya URL'si (kopya oluşturulmaz) + panel içi işareti.
@@ -38,6 +41,14 @@ extension View {
                 }
                 Divider()
                 Button("Quick Look") { actions.preview(item) }
+                if !actions.deskTargets.isEmpty {
+                    Divider()
+                    Menu(loc("Desk'e ekle")) {
+                        ForEach(actions.deskTargets) { desk in
+                            Button(desk.name) { actions.addToDesk(item, desk.id) }
+                        }
+                    }
+                }
                 if let removeFromDesk = actions.removeFromDesk {
                     Divider()
                     Button(loc("Desk'ten Kaldır")) { removeFromDesk(item) }

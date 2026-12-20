@@ -60,9 +60,6 @@ final class NotchWindowController {
         layoutPanel()
         panel.orderFrontRegardless()
 
-        // Panel ilk açıldığında dosyalar hazır olsun.
-        filesBrowser.setRoot(AppSettings.shared.filesFolderURL)
-
         installEventMonitors()
         observeScreenChanges()
         observeMenuTracking()

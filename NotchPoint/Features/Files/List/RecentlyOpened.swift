@@ -7,12 +7,14 @@ import Foundation
 
 /// Son açılan dosyalar: Finder'ın "Son Kullanılanlar"ıyla aynı Spotlight kuralı (son kullanım tarihi dolu
 /// belge, görsel, video, arşiv…). Nereden geldiği ve hangi klasörde durduğu önemli değil.
-/// İndirilip hiç açılmamış dosya burada çıkmaz; onlar için "Son" şeridi var.
+/// İndirilip hiç açılmamış dosya burada çıkmaz; onlar için İnenler listesi var.
 ///
-/// Sorgu sadece sayfa ekrandayken çalışır; kapanınca son liste bellekte kalır.
+/// Sorgu sadece bu liste ekrandayken çalışır; kapanınca son liste bellekte kalır.
 @Observable
 final class RecentlyOpened {
     private(set) var items: [FileItem] = []
+    /// Dosyaların son açılma anları.
+    private(set) var dates: [URL: Date] = [:]
     private(set) var isLoading = false
 
     @ObservationIgnored private let query = SpotlightQuery()
@@ -55,14 +57,17 @@ final class RecentlyOpened {
 
     /// Yollar ana iş parçacığında (ucuz) alınır; dosya bilgisi diskten arka planda okunur.
     private func update(with metadataItems: [NSMetadataItem]) {
-        let urls = metadataItems.compactMap(\.fileURL)
+        let opened = metadataItems.compactMap { item in
+            item.fileURL.map { ($0, item.value(forAttribute: "kMDItemLastUsedDate") as? Date) }
+        }
         let maxItems = maxItems
 
         updateTask?.cancel()
         updateTask = Task {
-            let resolved = await Self.resolve(urls, maxItems: maxItems)
+            let resolved = await Self.resolve(opened.map(\.0), maxItems: maxItems)
             guard !Task.isCancelled else { return }
             items = resolved
+            dates = Dictionary(opened.compactMap { url, date in date.map { (url, $0) } }) { first, _ in first }
             isLoading = false
         }
     }

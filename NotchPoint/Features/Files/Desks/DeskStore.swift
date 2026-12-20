@@ -43,9 +43,11 @@ nonisolated private struct ResolvedEntry: Sendable {
 /// bookmark oluşturma, bookmark çözme ve diske yazma ana iş parçacığı dışında yapılır.
 @Observable
 final class DeskStore {
-    static let maxDesks = 2
+    static let maxDesks = 8
 
     private(set) var desks: [Desk] = []
+    /// Ekranda duran desk'ler; uygulama kapansa da hatırlanır.
+    private(set) var panes = DeskPanes()
     private(set) var resolvedItems: [UUID: [DeskItem]] = [:]
 
     @ObservationIgnored private let fileURL = AppSupport.directory.appending(path: "desks.json")
@@ -58,6 +60,10 @@ final class DeskStore {
     }
 
     var canCreateDesk: Bool { desks.count < Self.maxDesks }
+
+    func desk(_ id: UUID) -> Desk? {
+        desks.first { $0.id == id }
+    }
 
     func items(in deskID: UUID) -> [DeskItem] {
         resolvedItems[deskID] ?? []
@@ -72,17 +78,25 @@ final class DeskStore {
         return desks.first { $0.id == deskID }?.entries.contains { $0.lastKnownPath == path } ?? false
     }
 
+    // MARK: - Ekrandaki desk'ler
+
+    func arrange(_ change: (inout DeskPanes) -> Void) {
+        let old = panes
+        change(&panes)
+        if panes != old { scheduleSave() }
+    }
+
     // MARK: - Desk yönetimi
 
-    /// Yeni desk oluşturur. İsim verilmezse "Desk 1", "Desk 2"…
-    @discardableResult
-    func createDesk() -> UUID? {
+    /// Yeni desk oluşturup en sağda açar (yer yoksa sağdakinin yerine). Adı "Desk 1", "Desk 2"…
+    func createDesk() -> Desk? {
         guard canCreateDesk else { return nil }
         let desk = Desk(id: UUID(), name: nextDefaultName, entries: [])
         desks.append(desk)
         resolvedItems[desk.id] = []
+        panes.open(desk.id, at: .right)
         scheduleSave()
-        return desk.id
+        return desk
     }
 
     /// Kullanılmayan en küçük numara: Desk 1 silinip Desk 2 kaldıysa yeni desk "Desk 1" olur.
@@ -103,6 +117,7 @@ final class DeskStore {
         desks.removeAll { $0.id == deskID }
         resolvedItems[deskID] = nil
         refreshTasks[deskID]?.cancel()
+        panes.reconcile(with: desks.map(\.id))
         scheduleSave()
     }
 
@@ -294,13 +309,16 @@ final class DeskStore {
         /// Artık kullanılmıyor. Uygulamanın eski sürümü bu alanı bulamazsa dosyayı okuyamaz ve desk'leri
         /// boş sanıp üzerine yazardı; o yüzden yazılmaya devam ediyor.
         var layout: String? = "deskOnly"
+        var shown: [UUID]?
     }
 
     private func load() {
         guard let data = try? Data(contentsOf: fileURL),
               let stored = try? JSONDecoder().decode(Stored.self, from: data)
         else { return }
-        desks = Array(stored.desks.prefix(Self.maxDesks))
+        desks = stored.desks
+        panes = DeskPanes(shown: stored.shown ?? [])
+        panes.reconcile(with: desks.map(\.id))
     }
 
     /// Arka arkaya gelen değişiklikleri birleştirip tek seferde, ana iş parçacığı dışında yazar.
@@ -312,7 +330,7 @@ final class DeskStore {
 
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-            guard let data = try? encoder.encode(Stored(desks: desks)) else { return }
+            guard let data = try? encoder.encode(Stored(desks: desks, shown: panes.shown)) else { return }
             await Self.write(data, to: fileURL)
         }
     }

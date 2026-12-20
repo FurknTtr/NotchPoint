@@ -25,6 +25,9 @@ import Foundation
 @Observable
 final class RecentDownloads {
     private(set) var items: [FileItem] = []
+    /// Dosyaların gerçek indirilme anları.
+    private(set) var dates: [URL: Date] = [:]
+    let seen = SeenDownloads()
 
     @ObservationIgnored private let query = SpotlightQuery()
     /// Görünmezken gelen son sonuçlar; görünür olunca işlenir.
@@ -32,7 +35,7 @@ final class RecentDownloads {
     @ObservationIgnored private var isVisible = false
     @ObservationIgnored private var updateTask: Task<Void, Never>?
 
-    private let maxItems = 15
+    private let maxItems = 40
     private let lookbackDays = 30
 
     init() {
@@ -56,12 +59,25 @@ final class RecentDownloads {
         // adayları toplayıp aşağıda kendimiz sıralıyoruz.
         query.start(
             predicate: predicate,
-            scopes: [AppSettings.defaultFilesFolder],
+            scopes: [FileLocations.downloads],
             sortedBy: "kMDItemDateAdded",
             limit: 1000,
             live: true,
             updateDelay: .seconds(1.5)
         )
+    }
+
+    // MARK: - Yeni inenler
+
+    func isNew(_ item: FileItem) -> Bool {
+        dates[item.url].map(seen.isNew) ?? false
+    }
+
+    var newCount: Int { items.count(where: isNew) }
+
+    /// Dosya açıldı, sürüklendi veya önizlendi. Hangi listeden olursa olsun; inen bir dosya değilse etkisiz.
+    func markSeen(_ url: URL) {
+        if let date = dates[url] { seen.markSeen(date) }
     }
 
     /// Dosyalar sekmesi görünür olunca `true`, kaybolunca `false`.
@@ -92,12 +108,13 @@ final class RecentDownloads {
         updateTask = Task {
             let resolved = await Self.resolve(candidates, since: since, maxItems: maxItems)
             guard !Task.isCancelled else { return }
-            items = resolved
+            items = resolved.map(\.file)
+            dates = Dictionary(resolved.map { ($0.file.url, $0.date) }) { first, _ in first }
         }
     }
 
     @concurrent
-    nonisolated private static func resolve(_ candidates: [Candidate], since: Date, maxItems: Int) async -> [FileItem] {
+    nonisolated private static func resolve(_ candidates: [Candidate], since: Date, maxItems: Int) async -> [(file: FileItem, date: Date)] {
         candidates
             .compactMap { candidate -> (url: URL, date: Date)? in
                 guard let date = candidate.downloadDate(), date >= since else { return nil }
@@ -105,8 +122,8 @@ final class RecentDownloads {
             }
             .sorted { $0.date > $1.date }
             .lazy
-            .compactMap { FileItem(url: $0.url) }
-            .filter { !$0.isDirectory }
+            .compactMap { entry in FileItem(url: entry.url).map { (file: $0, date: entry.date) } }
+            .filter { !$0.file.isDirectory }
             .prefix(maxItems)
             .map { $0 }
     }

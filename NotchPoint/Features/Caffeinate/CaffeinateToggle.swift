@@ -12,11 +12,6 @@ struct CaffeinateToggle: View {
     private let caffeinate = Caffeinate.shared
     /// Dişliyle aynı boyut (`NotchSettingsButton`).
     private let size: CGFloat = 24
-    /// Sistemin ipucu (`.help`) ~1–2 sn sonra çıkıyordu, kullanıcıya çok uzun geldi.
-    private static let hintDelay: Duration = .milliseconds(300)
-
-    @State private var isHovering = false
-    @State private var showsHint = false
 
     private var hint: String { caffeinate.isOn ? loc("Açık Tut: On") : loc("Açık Tut: Off") }
 
@@ -33,30 +28,6 @@ struct CaffeinateToggle: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(hint)
-        .onHover { isHovering = $0 }
-        // İmleç çıkınca iş iptal olur, yazı hemen kalkar.
-        .task(id: isHovering) {
-            guard isHovering else {
-                showsHint = false
-                return
-            }
-            try? await Task.sleep(for: Self.hintDelay)
-            if !Task.isCancelled { showsHint = true }
-        }
-        .overlay(alignment: .top) {
-            if showsHint {
-                Text(hint)
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(.white)
-                    .fixedSize()
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background(Capsule().fill(Color(white: 0.2)))
-                    .offset(y: size + 4)
-                    .transition(.opacity)
-                    .allowsHitTesting(false)
-            }
-        }
-        .animation(.easeOut(duration: 0.12), value: showsHint)
+        .quickHint(hint)
     }
 }

@@ -25,20 +25,7 @@ final class AppSettings {
         }
     }
 
-    /// Dosyalar sekmesinde gösterilecek klasör. `nil` ise İndirilenler.
-    var filesFolderPath: String? = nil {
-        didSet { save() }
-    }
-
-    var filesFolderURL: URL {
-        filesFolderPath.map { URL(filePath: $0, directoryHint: .isDirectory) } ?? Self.defaultFilesFolder
-    }
-
-    static var defaultFilesFolder: URL {
-        FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
-    }
-
-    /// Konum menüsündeki favori klasörler, kullanıcının belirlediği sırayla.
+    /// Dosyalar sekmesindeki Klasörler listesinin favorileri, kullanıcının belirlediği sırayla.
     var favoriteFolderPaths: [String] = AppSettings.defaultFavoritePaths {
         didSet { save() }
     }
@@ -127,7 +114,6 @@ final class AppSettings {
 
     /// Diske yazılan biçim. Yeni ayarlar eklendikçe buraya opsiyonel alan olarak eklenir.
     private struct Stored: Codable {
-        var filesFolderPath: String?
         var favoriteFolderPaths: [String]?
         var panelSizes: [String: PanelSize]?
         var clipboardWordLimit: Int?
@@ -149,7 +135,6 @@ final class AppSettings {
     private init() {
         if let data = try? Data(contentsOf: fileURL),
            let stored = try? JSONDecoder().decode(Stored.self, from: data) {
-            filesFolderPath = stored.filesFolderPath
             favoriteFolderPaths = stored.favoriteFolderPaths ?? Self.defaultFavoritePaths
             panelSizes = stored.panelSizes ?? [:]
             clipboardWordLimit = stored.clipboardWordLimit ?? Self.defaultClipboardWordLimit
@@ -169,7 +154,6 @@ final class AppSettings {
 
     private func save() {
         let stored = Stored(
-            filesFolderPath: filesFolderPath,
             favoriteFolderPaths: favoriteFolderPaths,
             panelSizes: panelSizes,
             clipboardWordLimit: clipboardWordLimit,

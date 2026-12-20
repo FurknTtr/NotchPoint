@@ -17,7 +17,7 @@ struct DeskPane: View {
     let selection: URL?
     let actions: FileActions
     let emptyHint: String
-    let onColumnsChange: (Int) -> Void
+    let metrics: DeskGridMetrics
 
     @State private var isDropTargeted = false
     /// Bırakılan öğenin yerine uçan küçük resmi ("hayalet"). Uçuş bitene kadar asıl hücre gizli.
@@ -25,9 +25,8 @@ struct DeskPane: View {
     /// Hayaletin ineceği hücrenin çerçevesi. Sadece inen öğe için yazılır (kaydırırken her
     /// hücre için durum güncellenip görünüm baştan çizilmesin).
     @State private var landingTarget: CGRect?
-    @State private var paneSize: CGSize = .zero
-
-    private let spacing: CGFloat = 6
+    /// Desk'in yüksekliği. Durum değil, kutu: daralma animasyonunda her karede değişip desk'i baştan çizdirmesin.
+    @State private var paneHeight = Box(CGFloat.zero)
 
     /// Sistem sürükleme simgesini bırakmadan biraz sonra kaldırıyor; hayalet o arada simgenin
     /// üstünde bekler, simge gidince uçar (yoksa bir an iki kopya görünüyordu).
@@ -35,9 +34,8 @@ struct DeskPane: View {
     private static let landingPause: Duration = .milliseconds(50)
     /// Uçuş: 0,35 sn fazla hızlıydı, animasyon gibi hissettirmiyordu.
     private static let landingAnimation = Animation.spring(duration: 0.55, bounce: 0.12)
-    /// `FileCell` içindeki küçük resim: üstten 4 pt dolgu, 46 pt boyut.
-    private static let thumbnailInset: CGFloat = 4
-    private static let thumbnailSize: CGFloat = 46
+    private static let thumbnailInset = FileCell.inset
+    private static let thumbnailSize = FileCell.thumbnailSize
 
     private var coordinateSpaceName: String { "desk-\(deskID)" }
 
@@ -49,15 +47,14 @@ struct DeskPane: View {
                 FilesEmptyState(symbol: "tray", text: emptyHint)
             } else {
                 ScrollView {
-                    LazyVGrid(
-                        columns: [GridItem(.adaptive(minimum: FileCell.size.width), spacing: spacing)],
-                        spacing: spacing
-                    ) {
+                    LazyVGrid(columns: metrics.gridItems, alignment: .leading, spacing: DeskGridMetrics.spacing) {
                         ForEach(items) { item in
                             cell(for: item)
                         }
                     }
-                    .padding(4)
+                    .padding(DeskGridMetrics.padding)
+                    // Çerçeve henüz daralırken/genişlerken ızgara sığmayabilir: sola yaslı kalsın.
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .scrollIndicators(.never)
             }
@@ -65,10 +62,7 @@ struct DeskPane: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // Bırakma noktası da hücre çerçeveleri de bu koordinat düzleminde.
         .coordinateSpace(.named(coordinateSpaceName))
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
-            paneSize = size
-            onColumnsChange(FileCell.columns(in: size.width - 8, spacing: spacing))
-        }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { paneHeight.value = $0.height }
         .background(
             RoundedRectangle(cornerRadius: 10)
                 .fill(.white.opacity(isDropTargeted ? 0.08 : 0.03))
@@ -133,7 +127,7 @@ struct DeskPane: View {
             guard landing?.entryID == entryID else { return }
 
             // Hücre görünür alanda değilse (desk kaydırılmış) uçacak yer yok: sadece solarak eklenir.
-            guard let target = landingTarget, target.minY >= 0, target.maxY <= paneSize.height else {
+            guard let target = landingTarget, target.minY >= 0, target.maxY <= paneHeight.value else {
                 withAnimation(.snappy(duration: 0.2)) { landing = nil }
                 return
             }
@@ -161,19 +155,20 @@ struct DeskPane: View {
 
     /// Asıl dosya silinmiş: soluk gösterilir, sadece kısayol kaldırılabilir.
     private func missingCell(_ item: DeskItem) -> some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 2) {
             Image(systemName: "questionmark.folder")
-                .font(.system(size: 28, weight: .light))
-                .frame(width: 46, height: 46)
+                .font(.system(size: 22, weight: .light))
+                .frame(width: Self.thumbnailSize, height: Self.thumbnailSize)
             Text(item.name)
-                .font(.system(size: 10))
+                .font(.system(size: 9))
                 .lineLimit(1)
                 .truncationMode(.middle)
             Text(loc("bulunamadı"))
-                .font(.system(size: 9))
+                .font(.system(size: 8))
+                .lineLimit(1)
         }
         .foregroundStyle(.white.opacity(0.35))
-        .padding(4)
+        .padding(Self.thumbnailInset)
         .frame(width: FileCell.size.width, height: FileCell.size.height)
         .contentShape(RoundedRectangle(cornerRadius: 8))
         .contextMenu {
@@ -189,4 +184,9 @@ private struct DeskLanding {
     let entryID: UUID
     let file: FileItem
     var position: CGPoint
+}
+
+private final class Box<Value> {
+    var value: Value
+    init(_ value: Value) { self.value = value }
 }

@@ -5,71 +5,55 @@
 
 import SwiftUI
 
-/// Izgaradaki tek dosya hücresi: küçük resim + isim.
+/// Desk'teki tek dosya hücresi: küçük resim + isim. Yarım desk'e yan yana üç tane sığacak kadar küçük.
 struct FileCell: View {
     let item: FileItem
     let isSelected: Bool
 
-    static let size = CGSize(width: 78, height: 84)
-
-    /// Bu genişliğe sığan sütun sayısı (uyarlanan ızgarayla aynı hesap; klavyede ↑↓ için).
-    static func columns(in width: CGFloat, spacing: CGFloat) -> Int {
-        max(1, Int((width + spacing) / (size.width + spacing)))
-    }
+    static let size = CGSize(width: 51, height: 66)
+    static let thumbnailSize: CGFloat = 34
+    static let inset: CGFloat = 3
 
     var body: some View {
-        VStack(spacing: 4) {
-            FileThumbnail(item: item, size: 46)
+        VStack(spacing: 3) {
+            FileThumbnail(item: item, size: Self.thumbnailSize)
 
             Text(item.name)
-                .font(.system(size: 10))
+                .font(.system(size: 9))
                 .foregroundStyle(.white.opacity(0.9))
                 .lineLimit(2)
                 .truncationMode(.middle)
                 .multilineTextAlignment(.center)
                 .frame(maxHeight: .infinity, alignment: .top)
         }
-        .padding(4)
+        .padding(Self.inset)
         .frame(width: Self.size.width, height: Self.size.height)
         .background(
             RoundedRectangle(cornerRadius: 8)
                 .fill(isSelected ? .white.opacity(0.16) : .clear)
         )
         .contentShape(RoundedRectangle(cornerRadius: 8))
+        .help(item.name)
     }
 }
 
-/// Klasör içeriği ızgarası. Klavye ile gezinme için sütun sayısını dışarı bildirir.
-struct FileGrid: View {
-    let items: [FileItem]
-    let selection: URL?
-    let actions: FileActions
-    let onColumnsChange: (Int) -> Void
+/// Desk ızgarasının ölçüsü: desk'in açılıp daralma animasyonu bitince alacağı genişlikten hesaplanır.
+/// Genişliğe uyan ızgara (`.adaptive`) animasyon boyunca her karede yeniden diziliyor, sütun her düştüğünde
+/// hücreler geri sıçrıyordu (titreme). Böyle bir kez dizilir, sonra sadece çerçeve kayar.
+struct DeskGridMetrics: Equatable {
+    static let spacing: CGFloat = 4
+    static let padding: CGFloat = 4
 
-    private let spacing: CGFloat = 6
+    let columns: Int
+    let cellWidth: CGFloat
 
-    var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: FileCell.size.width), spacing: spacing)],
-                    spacing: spacing
-                ) {
-                    ForEach(items) { item in
-                        FileCell(item: item, isSelected: selection == item.url)
-                            .id(item.url)
-                            .fileInteractions(item, actions: actions)
-                    }
-                }
-            }
-            .scrollIndicators(.never)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-                onColumnsChange(FileCell.columns(in: width, spacing: spacing))
-            }
-            .onChange(of: selection) { _, url in
-                guard let url, items.contains(where: { $0.url == url }) else { return }
-                withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo(url) }
-            }
-        }
+    init(paneWidth: CGFloat) {
+        let width = max(paneWidth - Self.padding * 2, FileCell.size.width)
+        columns = max(1, Int((width + Self.spacing) / (FileCell.size.width + Self.spacing)))
+        cellWidth = (width + Self.spacing) / CGFloat(columns) - Self.spacing
+    }
+
+    var gridItems: [GridItem] {
+        Array(repeating: GridItem(.fixed(cellWidth), spacing: Self.spacing), count: columns)
     }
 }
