@@ -28,9 +28,23 @@ final class LatestEvent {
 
     private var latest: (kind: Kind, date: Date)?
     private let lifetime: TimeInterval = 10 * 60
+    /// Pano en son görüldüğünden beri yapılan kopyalamalar (son 10 dakika).
+    private var copies: [Date] = []
 
     func record(_ kind: Kind) {
         latest = (kind, .now)
+    }
+
+    /// Kopyalama, ayardaki sayıya 10 dakika içinde ulaşınca olay olur; ulaşmazsa hiç olmamış sayılır
+    /// (önceki olay geçerli kalır). Sayaç çentiği açıp kapatınca değil, Pano görülünce sıfırlanır.
+    func recordCopy(needed: Int) {
+        guard needed > 0 else { return }
+        copies = copies.filter { Date.now.timeIntervalSince($0) < lifetime } + [.now]
+        if copies.count >= needed { record(.copy) }
+    }
+
+    func clipboardSeen() {
+        copies = []
     }
 
     /// Panel açılırken: geçerli bir olay varsa onu verir. Her durumda olayı siler.

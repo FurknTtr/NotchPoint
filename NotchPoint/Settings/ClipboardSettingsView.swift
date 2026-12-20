@@ -36,6 +36,19 @@ struct ClipboardSettingsView: View {
             }
 
             Section {
+                Picker(loc("İmleç gelince Pano'dan aç"), selection: $settings.clipboardOpenCopies) {
+                    Text(loc("Her kopyalamada")).tag(1)
+                    Text(loc("2 veya daha fazla kopyalamada")).tag(2)
+                    Text(loc("Hiç")).tag(0)
+                }
+            } header: {
+                Text(loc("Çentiği açma"))
+            } footer: {
+                Text(loc("Başka bir uygulamada kopyaladıktan sonra imleci çentiğe getirince Pano'dan açılır. \"2 veya daha fazla\" seçiliyse 10 dakika içinde en az iki kopyalama gerekir; tek kopyalama sayılmaz. Sayım Pano'yu görünce sıfırlanır."))
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
                 Stepper(value: $settings.clipboardWordLimit, in: 10...2000, step: 10) {
                     LabeledContent(loc("Kelime sınırı"), value: loc("\(settings.clipboardWordLimit) kelime"))
                 }

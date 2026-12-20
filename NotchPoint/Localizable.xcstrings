@@ -200,6 +200,16 @@
         }
       }
     },
+    "2 veya daha fazla kopyalamada" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After 2 or more copies"
+          }
+        }
+      }
+    },
     "2. Redirect URI olarak birebir şunu ekle:" : {
       "localizations" : {
         "en" : {
@@ -446,6 +456,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not connected"
+          }
+        }
+      }
+    },
+    "Başka bir uygulamada kopyaladıktan sonra imleci çentiğe getirince Pano'dan açılır. \"2 veya daha fazla\" seçiliyse 10 dakika içinde en az iki kopyalama gerekir; tek kopyalama sayılmaz. Sayım Pano'yu görünce sıfırlanır." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After you copy in another app, the notch opens on Clipboard when you move the pointer to it. With \"2 or more\", at least two copies within 10 minutes are needed; a single copy doesn't count. The count resets once you see Clipboard."
           }
         }
       }
@@ -1448,6 +1468,16 @@
         }
       }
     },
+    "Her kopyalamada" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After every copy"
+          }
+        }
+      }
+    },
     "Her yer" : {
       "localizations" : {
         "en" : {
@@ -1474,6 +1504,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Always allow"
+          }
+        }
+      }
+    },
+    "Hiç" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never"
           }
         }
       }
@@ -2874,6 +2914,16 @@
         }
       }
     },
+    "Çentiği açma" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opening the notch"
+          }
+        }
+      }
+    },
     "Çevir" : {
       "localizations" : {
         "en" : {
@@ -2960,6 +3010,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Next"
+          }
+        }
+      }
+    },
+    "İmleç gelince Pano'dan aç" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Clipboard when the pointer arrives"
           }
         }
       }

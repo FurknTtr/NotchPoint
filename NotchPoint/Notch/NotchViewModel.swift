@@ -96,8 +96,19 @@ final class NotchViewModel {
         }
     }
 
-    var isOpen = false
-    var selectedTab: NotchTab = .files
+    var isOpen = false {
+        didSet { noteClipboardSeen() }
+    }
+    var selectedTab: NotchTab = .files {
+        didSet { noteClipboardSeen() }
+    }
+
+    /// Panel Pano sekmesinde açıkken (açılınca ya da Pano'ya geçince) çağrılır.
+    @ObservationIgnored var onClipboardSeen: (() -> Void)?
+
+    private func noteClipboardSeen() {
+        if isOpen, selectedTab == .clipboard { onClipboardSeen?() }
+    }
 
     var hasNotch = true
     var closedSize = CGSize(width: 185, height: 32)

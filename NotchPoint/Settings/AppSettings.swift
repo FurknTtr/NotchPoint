@@ -61,6 +61,14 @@ final class AppSettings {
 
     static let defaultClipboardWordLimit = 150
 
+    /// İmleç gelince Pano'dan açılması için 10 dakika içinde kaç kopyalama gerekir (0: hiç, 1: her kopyalamada).
+    /// Tek kopyalama genelde hemen yapıştırılır; Pano asıl birden çok kopyalamada gerekir.
+    var clipboardOpenCopies: Int = AppSettings.defaultClipboardOpenCopies {
+        didSet { save() }
+    }
+
+    static let defaultClipboardOpenCopies = 2
+
     /// Pano çevirisinin varsayılan hedef dili (BCP-47, ör. "tr").
     /// Metin zaten bu dildeyse İngilizceye (hedef İngilizceyse Türkçeye) çevrilir.
     /// Ayar hiç kaydedilmemişse (ilk açılış) sistemin dili.
@@ -117,6 +125,7 @@ final class AppSettings {
         var favoriteFolderPaths: [String]?
         var panelSizes: [String: PanelSize]?
         var clipboardWordLimit: Int?
+        var clipboardOpenCopies: Int?
         var translationTargetLanguage: String?
         var musicShowsLyrics: Bool?
         var spotifyClientID: String?
@@ -138,6 +147,7 @@ final class AppSettings {
             favoriteFolderPaths = stored.favoriteFolderPaths ?? Self.defaultFavoritePaths
             panelSizes = stored.panelSizes ?? [:]
             clipboardWordLimit = stored.clipboardWordLimit ?? Self.defaultClipboardWordLimit
+            clipboardOpenCopies = stored.clipboardOpenCopies ?? Self.defaultClipboardOpenCopies
             translationTargetLanguage = stored.translationTargetLanguage ?? AppLanguage.system.rawValue
             musicShowsLyrics = stored.musicShowsLyrics ?? false
             spotifyClientID = stored.spotifyClientID ?? ""
@@ -157,6 +167,7 @@ final class AppSettings {
             favoriteFolderPaths: favoriteFolderPaths,
             panelSizes: panelSizes,
             clipboardWordLimit: clipboardWordLimit,
+            clipboardOpenCopies: clipboardOpenCopies,
             translationTargetLanguage: translationTargetLanguage,
             musicShowsLyrics: musicShowsLyrics,
             spotifyClientID: spotifyClientID,

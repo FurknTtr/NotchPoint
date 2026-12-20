@@ -75,15 +75,21 @@ final class NotchWindowController {
         watchLatestEvents()
     }
 
-    /// Kopyalama sadece dışarıda yapıldıysa sayılır: panel açıkken ya da Ayarlar öndeyken değil.
+    /// Olaylar sadece panel kapalıyken sayılır: açıkken zaten oradasın. Kopyalama Ayarlar öndeyken de sayılmaz.
     private func watchLatestEvents() {
         ClipboardMonitor.shared.onCopy = { [weak self] in
-            guard let self, !self.viewModel.isOpen, !NSApp.isActive else { return }
-            self.latestEvent.record(.copy)
+            guard let self, !NSApp.isActive, !self.viewModel.isOpen else { return }
+            self.latestEvent.recordCopy(needed: AppSettings.shared.clipboardOpenCopies)
         }
-        filesBrowser.recents.onNewDownload = { [weak self] in self?.latestEvent.record(.download) }
-        filesBrowser.captures.onNewCapture = { [weak self] in self?.latestEvent.record(.screenCapture) }
-        NowPlaying.shared.onUserChange = { [weak self] in self?.latestEvent.record(.music) }
+        viewModel.onClipboardSeen = { [weak self] in self?.latestEvent.clipboardSeen() }
+        filesBrowser.recents.onNewDownload = { [weak self] in self?.recordWhileClosed(.download) }
+        filesBrowser.captures.onNewCapture = { [weak self] in self?.recordWhileClosed(.screenCapture) }
+        NowPlaying.shared.onUserChange = { [weak self] in self?.recordWhileClosed(.music) }
+    }
+
+    private func recordWhileClosed(_ event: LatestEvent.Kind) {
+        guard !viewModel.isOpen else { return }
+        latestEvent.record(event)
     }
 
     // MARK: - Klavye ile açma (sekme kısayolları)
@@ -420,7 +426,7 @@ final class NotchWindowController {
         switch attention {
         case .notice(let agent):
             viewModel.flashGlow(agent)
-            latestEvent.record(.agent)
+            recordWhileClosed(.agent)
         case .preview(let agent):
             viewModel.flashGlow(agent)
         }
