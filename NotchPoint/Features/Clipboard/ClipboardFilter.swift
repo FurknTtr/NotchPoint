@@ -5,10 +5,11 @@
 
 import SwiftUI
 
-/// Panoda hangi kartların görüneceği: tür ve iğne, ikisi birlikte de seçilebilir (iğneli görseller gibi). Hatırlanmaz:
+/// Panoda hangi kartların görüneceği: tür (görsel, metin, bağlantı) ve iğne, ikisi birlikte de seçilebilir (iğneli
+/// görseller gibi). Bağlantılar metin de sayılır, Metinler'de de görünür. Hatırlanmaz:
 /// paneli açınca yeni kopyalanan hep görünsün.
 struct ClipboardFilter: Equatable {
-    enum Kind { case image, text }
+    enum Kind { case image, text, link }
 
     var kind: Kind?
     var pinnedOnly = false
@@ -18,10 +19,19 @@ struct ClipboardFilter: Equatable {
     /// İğneliler görünümünde sıra iğnelenme sırası (yeni iğnelenen sonda): yeni kopyalar kartların yerini oynatmaz.
     func apply(to items: [ClipboardItem]) -> [ClipboardItem] {
         let shown = items.filter { item in
-            (kind == nil || kind == (item.kind == .image ? .image : .text)) && (!pinnedOnly || item.isPinned)
+            matches(item) && (!pinnedOnly || item.isPinned)
         }
         guard pinnedOnly else { return shown }
         return shown.sorted { ($0.pinnedAt ?? .distantPast) < ($1.pinnedAt ?? .distantPast) }
+    }
+
+    private func matches(_ item: ClipboardItem) -> Bool {
+        switch kind {
+        case nil: true
+        case .image: item.kind == .image
+        case .text: item.kind != .image
+        case .link: item.isLink
+        }
     }
 }
 
@@ -38,6 +48,9 @@ struct ClipboardFilterBar: View {
             }
             bubble("textformat", Color(white: 0.8), loc("Metinler"), isActive: filter.kind == .text) {
                 filter.kind = filter.kind == .text ? nil : .text
+            }
+            bubble("link", .softBlue, loc("Bağlantılar"), isActive: filter.kind == .link) {
+                filter.kind = filter.kind == .link ? nil : .link
             }
             bubble("pin.fill", .orange, loc("İğneliler"), isActive: filter.pinnedOnly) {
                 filter.pinnedOnly.toggle()

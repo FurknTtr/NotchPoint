@@ -10,7 +10,7 @@ import SwiftUI
 /// Pano geçmişi, kart ızgarası. Tıkla: tekrar panoya kopyala. Sürükle: dosya olarak bırakılır
 /// (görsel, uzun/görselli metin kendi dosyasıyla; kısa metin o anda yazılan .txt ile).
 /// Sağ tık: Kopyala / İğnele / Çevir / Finder'da Göster / Sil. "Çevir" paneli ikiye böler.
-/// Başlıktaki baloncuklar görselleri, metinleri ya da iğnelileri süzer (`ClipboardFilter`). İğneliler
+/// Başlıktaki baloncuklar görselleri, metinleri, bağlantıları ya da iğnelileri süzer (`ClipboardFilter`). İğneliler
 /// süzülüyken kartlar birbirinin üstüne sürüklenip sıralanır.
 /// "Seç" (veya ⌘-tık): kartlar seçilir; seçilenlerden birini sürükleyince hepsi birlikte gider, "Sil" seçilenleri siler.
 ///
@@ -251,6 +251,7 @@ struct ClipboardTab: View {
         switch filter.kind {
         case .image: return loc("\(bulkDeletable.count) görseli sil?")
         case .text: return loc("\(bulkDeletable.count) metni sil?")
+        case .link: return loc("\(bulkDeletable.count) bağlantıyı sil?")
         case nil: return loc("Tümünü sil?")
         }
     }

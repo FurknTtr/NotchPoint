@@ -47,4 +47,14 @@ nonisolated struct ClipboardItem: Codable, Identifiable, Hashable, Sendable {
     var name: String? = nil
 
     var isPinned: Bool { pinnedAt != nil }
+
+    /// Bağlantı mı: tarayıcının adres çubuğundan kopyalananlar panoya "bağlantı" türüyle gelir; düz metin olarak
+    /// kopyalanmış tek bir adres (http(s):// ya da www. ile başlayan, boşluksuz) da sayılır.
+    var isLink: Bool {
+        if representations["public.url"] != nil { return true }
+        guard let text = previewText?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty,
+              !text.contains(where: \.isWhitespace) else { return false }
+        let lowered = text.lowercased()
+        return lowered.hasPrefix("http://") || lowered.hasPrefix("https://") || lowered.hasPrefix("www.")
+    }
 }

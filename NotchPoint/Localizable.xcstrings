@@ -62,6 +62,16 @@
       }
     },
     "%lld" : {},
+    "%lld bağlantıyı sil?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete %lld links?"
+          }
+        }
+      }
+    },
     "%lld dk" : {
       "localizations" : {
         "en" : {
@@ -416,6 +426,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connect"
+          }
+        }
+      }
+    },
+    "Bağlantılar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links"
           }
         }
       }
