@@ -12,14 +12,15 @@ import Foundation
 /// oluşan dosyalara bakar, sonuç listesi küçük kalır. Uygulama verileri (`~/Library`, ör. WhatsApp'ın
 /// geçici kopyaları) sayılmaz. Panoya alınan ekran görüntüsü dosya olmaz; o zaten kopyalama sayılıyor.
 ///
-/// Yeni olanlar, indirilenlerdeki gibi açılana / sürüklenene / önizlenene kadar "görülmedi" sayılır (yeşil nokta).
+/// Yeni olanlar, indirilenlerdeki gibi açılana / sürüklenene / önizlenene kadar ya da 20 dk "görülmedi" sayılır (yeşil nokta).
 /// Bu sadece uygulama açıkken tutulur; sorgu zaten uygulama açıldıktan sonrakilere bakıyor.
 @Observable
 final class ScreenCaptures {
     @ObservationIgnored var onNewCapture: (() -> Void)?
 
-    /// Henüz açılmamış / sürüklenmemiş / önizlenmemiş yeni çekimler.
-    private(set) var unseen: Set<URL> = []
+    /// Henüz açılmamış / sürüklenmemiş / önizlenmemiş yeni çekimler ve geldikleri an (20 dk sonra kalkar).
+    private var unseen: [URL: Date] = [:]
+    @ObservationIgnored private let expiryTimer = NewMark.Timer()
 
     @ObservationIgnored private let query = SpotlightQuery()
     @ObservationIgnored private var knownURLs: Set<URL> = []
@@ -52,13 +53,26 @@ final class ScreenCaptures {
         let fresh = urls.subtracting(knownURLs)
         knownURLs = urls
         // Silinen ya da taşınanlar listeden düşer.
-        unseen = unseen.intersection(urls).union(fresh)
+        unseen = unseen.filter { urls.contains($0.key) }
+        for url in fresh { unseen[url] = .now }
+        scheduleExpiry()
         if !fresh.isEmpty { onNewCapture?() }
     }
 
-    func isNew(_ url: URL) -> Bool { unseen.contains(url) }
+    var hasNew: Bool { !unseen.isEmpty }
+
+    func isNew(_ url: URL) -> Bool { unseen[url] != nil }
 
     func markSeen(_ url: URL) {
-        unseen.remove(url)
+        unseen[url] = nil
+    }
+
+    /// Süresi dolanlar listeden çıkar.
+    private func scheduleExpiry() {
+        expiryTimer.schedule(earliest: unseen.values) { [weak self] in
+            guard let self else { return }
+            self.unseen = self.unseen.filter { NewMark.isFresh(since: $0.value) }
+            self.scheduleExpiry()
+        }
     }
 }

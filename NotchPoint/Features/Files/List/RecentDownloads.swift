@@ -34,6 +34,9 @@ final class RecentDownloads {
     @ObservationIgnored private var pendingResults: [NSMetadataItem]?
     @ObservationIgnored private var isVisible = false
     @ObservationIgnored private var updateTask: Task<Void, Never>?
+    /// Yeşil noktaların 20 dk süresi dolunca artar (görünüm yenilensin).
+    private var expiryTick = 0
+    @ObservationIgnored private let expiryTimer = NewMark.Timer()
     /// Bilinen dosyalar; ilk sonuçlar doldurur, sonra gelen yeni yollar indirme adayıdır.
     @ObservationIgnored private var knownURLs: Set<URL>?
 
@@ -75,7 +78,16 @@ final class RecentDownloads {
     // MARK: - Yeni inenler
 
     func isNew(_ item: FileItem) -> Bool {
-        dates[item.url].map(seen.isNew) ?? false
+        _ = expiryTick
+        guard let date = dates[item.url] else { return false }
+        return seen.isNew(date) && NewMark.isFresh(since: date)
+    }
+
+    private func scheduleExpiry() {
+        expiryTimer.schedule(earliest: dates.values.filter(seen.isNew)) { [weak self] in
+            self?.expiryTick += 1
+            self?.scheduleExpiry()
+        }
     }
 
     var newCount: Int { items.count(where: isNew) }
@@ -143,6 +155,7 @@ final class RecentDownloads {
             guard !Task.isCancelled else { return }
             items = resolved.map(\.file)
             dates = Dictionary(resolved.map { ($0.file.url, $0.date) }) { first, _ in first }
+            scheduleExpiry()
         }
     }
 

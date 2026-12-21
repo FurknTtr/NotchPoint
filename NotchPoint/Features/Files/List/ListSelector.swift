@@ -45,7 +45,7 @@ struct ListSelector: View {
     private func button(_ source: ListSource, _ symbol: String, _ tint: Color) -> some View {
         let isActive = browser.selectedList == source
         let hasNew = !isActive && (source == .downloads && browser.recents.newCount > 0
-            || source == .recent && !browser.captures.unseen.isEmpty)
+            || source == .recent && browser.captures.hasNew)
 
         return Button { toggle(source) } label: {
             Image(systemName: symbol)
