@@ -63,9 +63,18 @@ final class MusicBackdropView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
+    /// Koyu kapak renkleri siyah çentikte sönük kalıyordu (ör. Currents #3D3955): parlaklık en az bu değere çekilir,
+    /// ton ve doygunluk aynı kalır. Aydınlatılmamış hâli `2169452`.
+    private static let minimumBrightness = 0.65
+
+    private static func lifted(_ tint: ArtworkColor.RGB) -> NSColor {
+        let (hue, saturation, brightness) = tint.hsb
+        return NSColor(hue: hue, saturation: saturation, brightness: max(brightness, minimumBrightness), alpha: 1)
+    }
+
     func setColors(main mainTint: ArtworkColor.RGB, soft softTint: ArtworkColor.RGB) {
-        let mainColor = NSColor(red: mainTint.red, green: mainTint.green, blue: mainTint.blue, alpha: 1)
-        let softColor = NSColor(red: softTint.red, green: softTint.green, blue: softTint.blue, alpha: 1)
+        let mainColor = Self.lifted(mainTint)
+        let softColor = Self.lifted(softTint)
         // Renk değişimi yumuşak geçsin (katmanın kendi geçişi; 0,8 sn).
         CATransaction.begin()
         CATransaction.setAnimationDuration(0.8)
