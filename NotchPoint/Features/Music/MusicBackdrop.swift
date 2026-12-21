@@ -15,6 +15,8 @@ import SwiftUI
 /// (ışık sıçramaz).
 struct MusicBackdrop: NSViewRepresentable {
     let tint: ArtworkColor.RGB
+    /// Kapağın ikinci rengi: soluk ışık bu renkte; yoksa iki ışık da aynı renk.
+    let accent: ArtworkColor.RGB?
     let isPlaying: Bool
     /// Ayarlar › Müzik › Hareketli görünüm.
     let isAnimated: Bool
@@ -24,7 +26,7 @@ struct MusicBackdrop: NSViewRepresentable {
     func makeNSView(context: Context) -> MusicBackdropView { MusicBackdropView() }
 
     func updateNSView(_ view: MusicBackdropView, context: Context) {
-        view.setTint(tint)
+        view.setColors(main: tint, soft: accent ?? tint)
         view.setAnimated(isAnimated)
         view.setClock(moving: isPlaying, rate: rate)
     }
@@ -61,13 +63,14 @@ final class MusicBackdropView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    func setTint(_ tint: ArtworkColor.RGB) {
-        let color = NSColor(red: tint.red, green: tint.green, blue: tint.blue, alpha: 1)
+    func setColors(main mainTint: ArtworkColor.RGB, soft softTint: ArtworkColor.RGB) {
+        let mainColor = NSColor(red: mainTint.red, green: mainTint.green, blue: mainTint.blue, alpha: 1)
+        let softColor = NSColor(red: softTint.red, green: softTint.green, blue: softTint.blue, alpha: 1)
         // Renk değişimi yumuşak geçsin (katmanın kendi geçişi; 0,8 sn).
         CATransaction.begin()
         CATransaction.setAnimationDuration(0.8)
-        main.colors = [color.withAlphaComponent(0.42).cgColor, color.withAlphaComponent(0).cgColor]
-        soft.colors = [color.withAlphaComponent(0.2).cgColor, color.withAlphaComponent(0).cgColor]
+        main.colors = [mainColor.withAlphaComponent(0.42).cgColor, mainColor.withAlphaComponent(0).cgColor]
+        soft.colors = [softColor.withAlphaComponent(0.2).cgColor, softColor.withAlphaComponent(0).cgColor]
         CATransaction.commit()
     }
 

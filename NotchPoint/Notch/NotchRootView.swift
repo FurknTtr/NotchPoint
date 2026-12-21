@@ -60,7 +60,7 @@ struct NotchRootView: View {
             // Kapağın renginden soluk bir arka plan: Müzik sekmesinde; şarkı çalarken (ayar açıksa) diğer
             // sekmelerde de, aynı güçte (%35'e kısılmış hâli fazla sönük bulundu).
             if viewModel.isOpen, let tint = NowPlaying.shared.artworkTint, showsMusicBackdrop {
-                MusicBackdrop(tint: tint, isPlaying: NowPlaying.shared.isPlaying, isAnimated: AppSettings.shared.musicMotion,
+                MusicBackdrop(tint: tint, accent: NowPlaying.shared.artworkAccent, isPlaying: NowPlaying.shared.isPlaying, isAnimated: AppSettings.shared.musicMotion,
                               rate: MusicTempo.shared.rate)
                     // Hedef boyut (şeklinki değil): sekme geçişinde şekil büyüyüp küçülürken ışıklar her karede
                     // baştan kurulmasın, geçiş başına bir kez kurulsun.
