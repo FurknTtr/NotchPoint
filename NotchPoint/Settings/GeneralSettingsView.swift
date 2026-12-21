@@ -23,6 +23,15 @@ struct GeneralSettingsView: View {
             }
 
             Section {
+                Toggle(loc("Kapak rengini bütün sekmelerde göster"), isOn: $settings.musicBackdropEverywhere)
+            } header: {
+                Text(loc("Müzik"))
+            } footer: {
+                Text(loc("Şarkı çalarken Müzik sekmesinin arkasındaki kapak renginde ışık diğer sekmelerde de görünür. Işığın hareketi Ayarlar › Müzik'ten açılıp kapanır."))
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
                 Toggle(loc("Panelde Caffeinate düğmesini göster"), isOn: $settings.showsCaffeinateToggle)
             } header: {
                 Text("Caffeinate")

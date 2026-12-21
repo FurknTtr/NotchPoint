@@ -93,6 +93,11 @@ final class AppSettings {
         didSet { save() }
     }
 
+    /// Şarkı çalarken kapak renginde arka plan diğer sekmelerde de görünsün mü (Müzik'tekinden soluk).
+    var musicBackdropEverywhere: Bool = true {
+        didSet { save() }
+    }
+
     /// Spotify Web API: kullanıcının developer.spotify.com'da açtığı uygulamanın Client ID'si (gizli değil).
     var spotifyClientID: String = "" {
         didSet { save() }
@@ -141,6 +146,7 @@ final class AppSettings {
         var translationTargetLanguage: String?
         var musicShowsLyrics: Bool?
         var musicMotion: Bool?
+        var musicBackdropEverywhere: Bool?
         var spotifyClientID: String?
         var showsCaffeinateToggle: Bool?
         var agentGlowColors: [String: String]?
@@ -164,6 +170,7 @@ final class AppSettings {
             translationTargetLanguage = stored.translationTargetLanguage ?? AppLanguage.system.rawValue
             musicShowsLyrics = stored.musicShowsLyrics ?? false
             chosenMusicMotion = stored.musicMotion
+            musicBackdropEverywhere = stored.musicBackdropEverywhere ?? true
             spotifyClientID = stored.spotifyClientID ?? ""
             showsCaffeinateToggle = stored.showsCaffeinateToggle ?? true
             agentGlowColors = stored.agentGlowColors ?? [:]
@@ -185,6 +192,7 @@ final class AppSettings {
             translationTargetLanguage: translationTargetLanguage,
             musicShowsLyrics: musicShowsLyrics,
             musicMotion: chosenMusicMotion,
+            musicBackdropEverywhere: musicBackdropEverywhere,
             spotifyClientID: spotifyClientID,
             showsCaffeinateToggle: showsCaffeinateToggle,
             agentGlowColors: agentGlowColors,

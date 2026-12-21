@@ -48,15 +48,22 @@ struct NotchRootView: View {
         .environment(\.colorScheme, .dark)
     }
 
+    private var showsMusicBackdrop: Bool {
+        viewModel.selectedTab == .music
+            || (AppSettings.shared.musicBackdropEverywhere && NowPlaying.shared.isPlaying)
+    }
+
     private func panelBody(shape: NotchShape) -> some View {
         ZStack(alignment: .top) {
             shape.fill(.black)
 
-            // Müzik sekmesinde kapağın renginden soluk bir arka plan.
-            if viewModel.isOpen, viewModel.selectedTab == .music, let tint = NowPlaying.shared.artworkTint {
+            // Kapağın renginden soluk bir arka plan: Müzik sekmesinde; şarkı çalarken (ayar açıksa) diğer
+            // sekmelerde de, aynı güçte (%35'e kısılmış hâli fazla sönük bulundu).
+            if viewModel.isOpen, let tint = NowPlaying.shared.artworkTint, showsMusicBackdrop {
                 MusicBackdrop(tint: tint, isPlaying: NowPlaying.shared.isPlaying, isAnimated: AppSettings.shared.musicMotion)
-                    // Müzik paneli sabit boyutlu; sekme geçişinde şekil büyüyüp küçülürken ışıklar baştan kurulmasın.
-                    .frame(width: PanelSize.musicDimensions.width, height: PanelSize.musicDimensions.height)
+                    // Hedef boyut (şeklinki değil): sekme geçişinde şekil büyüyüp küçülürken ışıklar her karede
+                    // baştan kurulmasın, geçiş başına bir kez kurulsun.
+                    .frame(width: viewModel.openSize.width, height: viewModel.openSize.height)
                     .transition(.opacity)
             }
 

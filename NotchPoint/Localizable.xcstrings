@@ -1548,6 +1548,16 @@
         }
       }
     },
+    "Kapak rengini bütün sekmelerde göster" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show the cover color on every tab"
+          }
+        }
+      }
+    },
     "Kapat" : {
       "localizations" : {
         "en" : {
@@ -3170,6 +3180,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Finished"
+          }
+        }
+      }
+    },
+    "Şarkı çalarken Müzik sekmesinin arkasındaki kapak renginde ışık diğer sekmelerde de görünür. Işığın hareketi Ayarlar › Müzik'ten açılıp kapanır." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "While a song plays, the light in the cover's color behind the Music tab also shows on the other tabs. Its motion is turned on or off in Settings › Music."
           }
         }
       }
