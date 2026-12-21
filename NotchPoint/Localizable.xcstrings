@@ -3234,12 +3234,12 @@
         }
       }
     },
-    "Şarkı çalarken Müzik sekmesinin arkasındaki kapak renginde ışık kayar, sekme çubuğundaki Müzik düğmesinin çevresi kapak renginde titreşir (Müzik seçiliyken beyazla birlikte). Kapalıyken ikisi de sabit durur. Varsayılan olarak macOS'un \"Hareketi azalt\" ayarına uyar. Dinamik: zamanlı sözü olan şarkılarda sözler sıklaştıkça ışık hızlanır, seyrekleşince yavaşlar; bunun için sözler arka planda yüklenir. Sözü yoksa Orta hızda akar." : {
+    "Şarkı çalarken Müzik sekmesinin arkasındaki kapak renginde ışık kayar, sekme çubuğundaki Müzik düğmesinin çevresi kapak renginde titreşir (Müzik seçiliyken beyazla birlikte). Kapalıyken ikisi de sabit durur. Varsayılan olarak macOS'un \"Hareketi azalt\" ayarına uyar. Dinamik: genel hız şarkının temposundan (BPM), şarkı içindeki dalgalanma zamanlı sözlerden gelir; bunun için sözler arka planda yüklenir, şarkının adı ve sanatçısı tempo için Deezer'a sorulur. Tempo bulunamazsa sadece sözlere, söz de yoksa Orta hıza göre akar." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "While a song plays, the light in the cover's color drifts behind the Music tab and the Music button in the tab bar vibrates in the cover's color (along with white when Music is selected). When off, both stay still. By default it follows macOS's \"Reduce motion\" setting. Dynamic: in songs with timed lyrics the light speeds up as the lines come faster and slows down as they thin out; lyrics load in the background for this. Without lyrics it moves at Medium."
+            "value" : "While a song plays, the light in the cover's color drifts behind the Music tab and the Music button in the tab bar vibrates in the cover's color (along with white when Music is selected). When off, both stay still. By default it follows macOS's \"Reduce motion\" setting. Dynamic: the overall speed comes from the song's tempo (BPM) and the movement within the song from its timed lyrics; for this, lyrics load in the background and the song's title and artist are looked up on Deezer for the tempo. Without a tempo it follows the lyrics alone, and without lyrics it moves at Medium."
           }
         }
       }
