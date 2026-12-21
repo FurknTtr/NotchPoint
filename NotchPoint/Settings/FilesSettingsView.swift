@@ -55,7 +55,7 @@ struct FilesSettingsView: View {
         } header: {
             Text(loc("Favori klasörler"))
         } footer: {
-            Text(loc("Çentikteki Klasörler listesinde bu sırayla görünür. Macintosh HD ve takılı diskler her zaman en altta yer alır."))
+            Text(loc("Çentikteki Klasörler listesinde bu sırayla görünür. Takılı diskler her zaman en altta yer alır."))
                 .foregroundStyle(.secondary)
         }
     }

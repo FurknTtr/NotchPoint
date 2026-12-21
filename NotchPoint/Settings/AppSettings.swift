@@ -34,9 +34,10 @@ final class AppSettings {
         favoriteFolderPaths.map { URL(filePath: $0, directoryHint: .isDirectory) }
     }
 
-    /// İlk açılışta favoriler boş kalmasın diye.
+    /// İlk açılışta favoriler boş kalmasın diye: ev klasörü, Masaüstü, İndirilenler (Belgeler kullanıcı isterse eklenir).
+    /// Klasörü listede göstermek izin istemez; Masaüstü / İndirilenler'in içi ilk açılınca macOS kendisi sorar.
     static var defaultFavoritePaths: [String] {
-        [FileLocations.home, FileLocations.desktop, FileLocations.documents, FileLocations.downloads]
+        [FileLocations.home, FileLocations.desktop, FileLocations.downloads]
             .map(\.normalizedPath)
     }
 

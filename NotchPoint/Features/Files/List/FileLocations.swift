@@ -82,13 +82,13 @@ nonisolated enum FileLocations {
         return FileLocation(name: name, symbol: symbol)
     }
 
-    /// Takılı diskler. Dahili disk (Macintosh HD) her zaman ilk sırada ve her zaman listede.
+    /// Takılı diskler (harici, USB, ağ). Dahili disk (Macintosh HD) listede gösterilmez (kullanıcının isteği).
     static var volumes: [URL] {
         let mounted = FileManager.default.mountedVolumeURLs(
             includingResourceValuesForKeys: [],
             options: [.skipHiddenVolumes]
         ) ?? []
-        return [URL(filePath: "/", directoryHint: .isDirectory)] + mounted.filter { $0.normalizedPath != "/" }
+        return mounted.filter { $0.normalizedPath != "/" }
     }
 
     private static func userDirectory(_ directory: FileManager.SearchPathDirectory) -> URL {

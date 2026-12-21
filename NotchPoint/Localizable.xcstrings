@@ -3084,12 +3084,12 @@
         }
       }
     },
-    "Çentikteki Klasörler listesinde bu sırayla görünür. Macintosh HD ve takılı diskler her zaman en altta yer alır." : {
+    "Çentikteki Klasörler listesinde bu sırayla görünür. Takılı diskler her zaman en altta yer alır." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "They appear in this order in the notch's Folders list. Macintosh HD and connected disks are always at the bottom."
+            "value" : "Shown in the notch's Folders list in this order. Mounted disks always come last."
           }
         }
       }
