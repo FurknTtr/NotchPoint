@@ -1,43 +1,49 @@
 # NotchPoint
 
 MacBook'un çentiğini (notch) küçük bir kontrol merkezine çeviren, menü çubuğunda yaşayan bir macOS uygulaması.
-İmleci çentiğe götürünce panel açılır; dosyalar, pano geçmişi, AI ve çalan müzik tek yerde.
+İmleci çentiğe götürünce panel açılır: dosyaların, pano geçmişin, kodlama ajanlarının bildirimleri ve çalan müzik tek yerde.
 
-> Kişisel proje. SwiftUI ile yazıldı, Dock'ta görünmez (menü çubuğu uygulaması).
+> SwiftUI ile yazıldı, Dock'ta görünmez (menü çubuğu uygulaması). Açık kaynak, kişisel proje.
 
 ---
 
 ## Gereksinimler
 
-- macOS 27 veya üstü, Apple Silicon Mac
-- Çentikli ekranda en iyi görünür; çentiksiz ekranlarda üstte ortada küçük bir hap şekli çıkar
-- Xcode (derlemek için)
+- **macOS 15 veya üstü** desteklenecek şekilde yazıldı, ama şimdiye kadar **yalnızca macOS 27'de kullanıldı ve denendi.**
+  Eski sürümlerde sorun çıkarsa bildirmen yeter.
+- Çentikli ekranda en iyi görünür; çentiksiz ekranda üstte ortada küçük bir hap şekli çıkar.
+- **Xcode** (derlemek için).
 - İsteğe bağlı:
-  - **AI sekmesi** için [Claude Code CLI](https://docs.claude.com/en/docs/claude-code) (`claude`) ve/veya Google Antigravity CLI (`agy`). İkisi de kendi hesabınla giriş yapmış olmalı.
-  - **Müzik sekmesi** için Spotify veya Apple Music
+  - **Müzik:** Spotify ve/veya Apple Music. Spotify'da arama, sıraya ekleme, çalma listeleri ve beğenme için
+    kendi Spotify geliştirici uygulamanın Client ID'si (adımlar Ayarlar › Müzik'te). Spotify'ın kuralı gereği bunun için
+    Spotify Premium gerekir; Premium olmadan da çalma, kapak, sözler ve karıştırma çalışır.
+  - **AI:** Claude (Claude Code), Gemini (Antigravity) ya da ChatGPT (Codex) uygulaması.
 
 ## Kurulum
 
-1. `NotchPoint.xcodeproj` dosyasını Xcode'da aç.
-2. `NotchPoint` şemasını seçip çalıştır (⌘R).
-3. Menü çubuğunda NotchPoint simgesi belirir. Ayarlar ve Çıkış oradan açılır.
+1. `NotchPoint.xcodeproj`'u Xcode'da aç, `NotchPoint` şemasını çalıştır (⌘R).
+2. Menü çubuğunda NotchPoint simgesi belirir; Ayarlar ve Çıkış oradan.
+3. İstersen Ayarlar › Genel › **"Mac açılınca NotchPoint'i başlat"**.
 
-İlk kullanımda macOS bazı izinler ister:
+İzinler (her biri ilk gerektiğinde sorulur, sonradan Sistem Ayarları › Gizlilik ve Güvenlik'ten değiştirilir):
 
-| İzin | Ne zaman | Neden |
-|---|---|---|
-| Masaüstü / Belgeler / İndirilenler / harici diskler | Dosyalar sekmesi ilk açıldığında | Dosyaları göstermek ve sürüklemek için |
-| Otomasyon → Spotify / Müzik | İlk müzik komutunda | Çalan şarkıyı okumak ve kontrol etmek için |
-
-İzni sonradan değiştirmek için: Sistem Ayarları › Gizlilik ve Güvenlik.
+| İzin | Ne için |
+|---|---|
+| Masaüstü / Belgeler / İndirilenler / harici diskler | Dosyalar sekmesinde dosyaları göstermek ve sürüklemek |
+| Otomasyon → Spotify / Müzik | Çalan şarkıyı okumak ve kontrol etmek |
+| Erişilebilirlik *(isteğe bağlı)* | Ajan uygulamalarına çentikten mesaj yazmak, izin/seçenek düğmelerine basmak |
 
 ## Nasıl kullanılır
 
-- **Aç:** İmleci çentiğin üzerine getir. Panel kısa bir gecikmeyle açılır.
-- **Kapat:** İmleci panelden çıkar. Sürükleme ya da menü sürerken panel kapanmaz.
-- **Klavyeyle aç:** **⌥ Space** paneli AI sekmesiyle açar ve soru kutusuna odaklanır. **Esc** kapatır.
-- **Sekmeler:** Çentiğin iki yanında durur: Dosyalar, Pano, AI, Müzik. Sağ üstteki dişli Ayarlar'ı açar.
-- **Kapalıyken:** Müzik çalıyorsa çentik iki yana hafifçe genişler. Solda küçük albüm kapağı, sağda zıplayan çubuklar görünür.
+- **Aç / kapat:** İmleci çentiğe getir; çıkınca kapanır. Sürükleme ya da menü sürerken kapanmaz.
+- **Hangi sekmeden açılır:** Panel kapalıyken en son ne olduysa ondan:
+  bir dosya indiyse Dosyalar (Son indirilenler), ekran görüntüsü/kaydı aldıysan Dosyalar (Son kullanılanlar),
+  bir şey kopyaladıysan Pano (ayara göre), bir ajan bildirimi geldiyse AI, medya tuşlarıyla (F7/F8/F9) şarkı
+  değiştirdiysen Müzik. Hiçbiri yoksa son açık sekmeden. Dışarıdan dosya sürükleyince Dosyalar açılır.
+- **Klavye:** ⌥ Space → AI, ⌃⌥F → Dosyalar, ⌃⌥V → Pano, ⌃⌥M → Müzik. Sekme çubuğunda ← → gez, ↓ içeri, Esc kapat.
+- **Kapalı çentik:** Müzik çalarken iki yana genişler (solda kapak, sağda zıplayan çubuklar). Ajan seni beklerken
+  çentik o ajanın renginde yanıp söner.
+- **Caffeinate:** Dişlinin yanındaki fincan, Mac'in ve ekranın uyumasını engeller.
 
 ---
 
@@ -45,105 +51,104 @@ MacBook'un çentiğini (notch) küçük bir kontrol merkezine çeviren, menü ç
 
 ### 📁 Dosyalar
 
-- Seçtiğin klasörü (varsayılan İndirilenler) ızgara halinde, küçük resimleriyle gösterir. Klasör değişince liste kendiliğinden yenilenir.
-- **Konum menüsü:** Macintosh HD, favori klasörler ve bağlı diskler arasında geçiş. Favoriler Ayarlar'dan düzenlenir.
-- **Arama:** Spotlight ile bütün Mac'te ya da sadece bulunduğun klasörde ara.
-- **"Son" şeridi:** İnternetten son indirdiğin dosyalar.
-- **Desk'ler:** Dosyaları taşımadan kısayol olarak topladığın sanal klasörler.
-  - En fazla 2 tane olabilir, yan yana açılabilir.
-  - Dosyaları desk'ler arasında taşıyabilir, dışarıdan içeri bırakabilir, içinden dışarı sürükleyebilirsin.
-  - Görünüm modu seçilebilir.
-- **Sürükle-bırak:** Dosyayı panelden doğrudan Finder'a, Mail'e ya da başka bir uygulamaya sürükle.
-- **Klavyeyle gezinme** ve hızlı önizleme.
-- **Sağ tık › AI'a sor:** Dosyayı AI'a soru olarak ekler.
+- **Solda üç liste:** Son indirilenler, Son kullanılanlar, Klasörler (favori klasörler ve diskler). Başlıkta arama
+  (Spotlight). Yeni inen dosyalar ve yeni ekran görüntüleri yeşil noktayla işaretlenir.
+- **Desk'ler:** Dosyaları taşımadan, kısayol olarak topladığın kalıcı alanlar. 8'e kadar, renkli; en fazla 2'si yan yana.
+  - Listeden ya da Finder'dan desk'e sürükle, desk'ler arasında taşı, dışarı sürükle.
+  - Bütün desk'i tek hamlede sürükle, zip'le, çöpe bırakarak dosyayı desk'ten çıkar.
+  - Dosyalar kopyalanmaz ve taşınmaz; desk sadece yerlerini hatırlar.
+- Tür filtresi, Quick Look (boşluk), klavyeyle gezinme, dosyayı panelden başka uygulamaya sürükleme.
 
 ### 📋 Pano
 
-- Kopyaladığın her şeyi saklar: metin, biçimli metin, görsel, görselli metin. En fazla 50 öğe.
-- **Gizlilik:** Şifre yöneticilerinin gizli ya da geçici olarak işaretlediği kopyaları kaydetmez. Aynı içerik iki kez kaydedilmez.
-- Biçimli metinde biçim korunur. Uzun metinler ve görselli metinler dosya olarak da sürüklenebilir (.txt/.rtf/.rtfd/.png).
-- Web'den kopyalanan metindeki görseller indirilip metne gömülür (sınırlı sayıda ve boyutta).
-- **Görseldeki yazı:** Görsellerdeki metin cihaz içinde okunur (OCR).
-- **Çeviri:** Sağ tık › Çevir. Cihaz içinde çalışır, dil paketi indirildiyse internet gerekmez. Hedef dil Ayarlar'dan seçilir.
-- **Düzenleme:** Sağ tık › Düzenle… Notlar benzeri ayrı bir pencerede açılır.
-- **Sağ tık menüsü:** Kopyala, Düzenle, Çevir, AI'a sor, Finder'da Göster, Sil.
-- **Sınırlar:** Kopyalama başına 20 MB, toplam 200 MB. Daha büyük kopyalarda metin yine kurtarılır.
+- Kopyaladığın her şeyi saklar: metin, biçimli metin, görsel, görselli metin, bağlantı. 50 öğe / 200 MB.
+- **Gizlilik:** Şifre yöneticilerinin gizli işaretlediği kopyalar kaydedilmez; aynı içerik iki kez kaydedilmez.
+- **İğne** (20'ye kadar, sınıra sayılmaz) ve isim; iğnelileri sürükleyerek sırala.
+- **Filtreler:** Görseller, Metinler, Bağlantılar, İğneliler.
+- **Seç:** Birden çok kartı birlikte sürükle ya da sil. Quick Look ile önizle.
+- Görseldeki yazıyı oku (OCR), cihaz içinde **çevir**, ayrı pencerede **düzenle**.
+- Uzun ve görselli metinler dosya olarak da sürüklenebilir (.txt / .rtf / .rtfd / .png).
 
-### ✨ AI
+### ✨ AI — kodlama ajanları paneli
 
-Bilgisayarındaki **resmi AI komut satırı araçlarını** kendi hesabınla çalıştırır. NotchPoint giriş bilgilerine dokunmaz.
+Claude Code, Gemini (Antigravity) ve Codex'in bildirimleri çentikte kart olarak görünür:
 
-- **Claude** (Claude Code CLI):
-  - Modeller: Fable, Opus, Sonnet, Haiku.
-  - Düşünme seviyesi: low, medium, high, xhigh, max.
-- **Gemini** (Antigravity CLI): Model listesi CLI'dan gelir.
-- Cevap kelime kelime akar. Her cevabın altında ilk kelimenin ve cevabın tamamının ne kadar sürdüğü yazar, yanında da kopyala düğmesi vardır.
-- **Sohbet geçmişi:** Sadece bu Mac'te tutulur, en fazla 20 sohbet. Önceki sohbete kaldığın yerden devam edebilirsin. Silinen sohbetin CLI'daki kaydı da silinir.
-- **Dosya ekleme:** Soru alanına dosya sürükle (en fazla 5 dosya, dosya başına 30 MB). AI sadece o sohbetin eklerini okuyabilir.
-- **Güvenlik:** Hızlı soru için AI'ın araçları kapalıdır, dosya yazamaz ve komut çalıştıramaz. İnternet erişimi sadece Müzik'teki şarkı sorularında açılır.
-- **Her yerden sor:** Dosyalar ve Pano'da sağ tık › "Claude'a sor" / "Gemini'ye sor".
+- **İzin istekleri:** İzin ver / Reddet. **Sorular:** seçenekleri çentikten seç. **Bitti:** son cevabı oku.
+- Çentikten **mesaj gönder**, çalışan işi **durdur**. Ajanın uygulaması öne gelmez, tam ekrandaysan yerinde kalırsın.
+- Kartlarda iğne, isim, filtreler (sürenler, bitenler, ajan ajan); sola kaydırınca kart kalkar.
+- Her ajanın kendi ışık rengi (Ayarlar › AI'dan değiştirilir).
+- **Bağlantı:** Ayarlar › AI › "Bağla", ajanın kendi hook ayarına NotchPoint'i ekler. Bildirimler izinsiz gelir;
+  çentikten yazmak ve düğmelere basmak için Erişilebilirlik izni gerekir (hangi ajan neyi ister, Ayarlar'da yazar).
 
 ### 🎵 Müzik
 
-- Spotify ve Apple Music'te çalan şarkıyı gösterir: kapak, şarkı adı, sanatçı. Hangisi çalıyorsa o görünür.
-- Önceki, oynat/duraklat ve sonraki düğmeleri var.
-- **Sözler:** "Sözler" baloncuğuyla açılıp kapanır.
-  - Zamanlı sözlerde o an söylenen satır vurgulanır ve şarkıyla birlikte akar.
-  - **Bir satıra tıklarsan şarkı o yere atlar.**
-  - Sözler [LRCLIB](https://lrclib.net)'den alınır ve bir kez indirildikten sonra bilgisayarda saklanır.
-- **AI baloncukları:** "Bu şarkı ne anlatıyor?" ve "Sözleriyle yorumla".
-  - Soruya şarkının sözleri eklenir, AI ek bilgi için internete de bakabilir.
-  - Bütün şarkı soruları AI'daki **"Şarkılar"** sohbetinde toplanır.
-  - Baloncuğun üzerine gelince gidecek sorunun önizlemesi çıkar.
-- **Pil dostu:** Çentikteki animasyonu macOS kendisi çizer, müzik çalarken işlemci yükü neredeyse sıfırdır.
+- Spotify ve Apple Music; hangisi çalıyorsa o görünür. Karıştır, önceki, oynat/duraklat, sonraki, tekrarla, beğen
+  (Apple Music'te favori yıldızı).
+- **Sözler** ([LRCLIB](https://lrclib.net)): zamanlı sözler şarkıyla akar, **satıra tıklayınca şarkı oraya atlar**.
+- **Spotify (kendi Client ID'nle):** arama, sıraya ekleme (iki parmakla kaydır), çalma listeleri, albümü baştan çal,
+  Spotify'ı öne getirmeden çalma.
+- **Görünüm:** Kapağın renginden, yavaşça kayan bir ışık panelin arkasını boyar (istenirse bütün sekmelerde).
+  Sekme çubuğundaki Müzik düğmesi müzik çalarken hoparlör zarı gibi titreşir.
+  - Ayarlar › Müzik: Hareketli görünüm ve ışığın hızı (Sakin / Orta / Hızlı / **Dinamik**).
+  - **Dinamik:** genel hız şarkının temposundan (BPM, Deezer), şarkı içindeki dalgalanma zamanlı sözlerin
+    akışından gelir; sözsüz bölümlerde şarkının kendi hızında akar.
+- **Pil dostu:** Bütün sürekli animasyonları macOS'un çizim sunucusu çizer (Core Animation); uygulama her karede çalışmaz.
 
 ### ⚙️ Ayarlar
 
-- **Dosyalar:** Gösterilecek klasör, favori klasörler ve sıraları.
-- **Pano:** Kaç kelimeden uzun metinlerin dosya olarak da kaydedileceği (varsayılan 150) ve çeviri hedef dili.
-- **AI:** Varsayılan sağlayıcı, model ve düşünme seviyesi.
-- **Panel boyutu:** Her sekme için Orta veya Büyük. Müzik sekmesi sabit boyuttadır.
+- **Genel:** Açılışta başlat, dil, kapak rengini bütün sekmelerde göster, Caffeinate düğmesi.
+- **Dosyalar:** Favori klasörler ve sıraları, panel boyutu.
+- **Pano:** İmleç gelince Pano'dan açılma (her kopyalamada / 2+ kopyalamada / hiç), çeviri dili, uzun metin sınırı,
+  geçmişi temizle.
+- **AI:** Ajanları bağla, Erişilebilirlik izni, ışık renkleri.
+- **Müzik:** Görünüm ve hız, Spotify bağlantısı.
+- Panel boyutu her sekme için Orta veya Büyük (Müzik sabit).
 
 ---
 
 ## Veriler nerede?
 
-Her şey bu Mac'te, `~/Library/Application Support/NotchPoint/` içinde tutulur:
+Her şey bu Mac'te, `~/Library/Application Support/NotchPoint/` içinde:
 
 | Dosya / klasör | İçerik |
 |---|---|
 | `settings.json` | Ayarlar |
 | `desks.json` | Desk'ler ve içlerindeki kısayollar |
+| `seen-downloads.json` | Görülen indirmeler (yeşil nokta için) |
 | `Clipboard/` | Pano geçmişi ve kopyaların dosyaları |
-| `AI/history.json` | AI sohbet geçmişi |
-| `AI/attachments/` | AI'a eklenen dosyaların kopyaları ve sohbet klasörleri |
-| `Lyrics/` | İndirilmiş şarkı sözleri |
+| `Lyrics/`, `BPM/` | İndirilmiş sözler ve tempolar (önbellek) |
+| `*-hook.sh`, `agents.sock` | Ajanlardan bildirim almak için |
 
-İnternete çıkan özellikler:
-- AI soruları: kullandığın CLI'nın kendi sunucusuna gider.
-- Şarkı sözü araması: lrclib.net'e sadece şarkı adı, sanatçı ve süre gönderilir.
-- Spotify kapak resimleri indirilir.
-- Pano'da web görselleri indirilir.
+Spotify girişi macOS Anahtar Zinciri'nde saklanır.
+
+**İnternete çıkan özellikler** (sadece gerekeni gönderir):
+- **Sözler:** lrclib.net'e şarkı adı, sanatçı ve süre.
+- **Dinamik ışık hızı:** Deezer'a şarkı adı ve sanatçı (sadece Dinamik seçiliyken).
+- **Apple Music kapağı** bulunamazsa iTunes aramasına şarkı, sanatçı ve albüm.
+- **Spotify:** kapak resimleri ve (bağlıysan) Spotify Web API.
+- **Pano:** web'den kopyalanan metindeki görseller indirilir.
 
 ## Proje yapısı
 
 ```
 NotchPoint/
-├── App/                 Uygulama girişi, menü çubuğu
-├── Notch/               Çentik paneli, şekil, sekme çubuğu, açma/kapama
+├── App/            Uygulama girişi, menü çubuğu
+├── Notch/          Çentik paneli, şekil, sekme çubuğu, açılış sekmesi (LatestEvent), klavye
 ├── Features/
-│   ├── Files/           Dosyalar
-│   ├── Clipboard/       Pano
-│   ├── AI/              AI (Claude CLI, Antigravity CLI)
-│   └── Music/           Müzik ve sözler
-├── Settings/            Ayarlar penceresi ve kayıt
-└── Shared/              Ortak yardımcılar
+│   ├── Files/      Dosyalar (Desks/, List/)
+│   ├── Clipboard/  Pano (Drag/: macOS 26+ ve 15–25 için toplu sürükleme)
+│   ├── Agents/     AI ajan paneli (Claude/, Codex/, Gemini/)
+│   ├── Music/      Müzik, sözler, görünüm (Spotify/, Deezer/)
+│   └── Caffeinate/
+├── Settings/       Ayarlar penceresi ve kayıt
+└── Shared/         Ortak yardımcılar
 ```
 
 ## Bilinen sınırlamalar
 
-- AI sekmesi CLI'lar kurulu ve giriş yapılmış değilse çalışmaz.
-- Gemini CLI'da araçlar tamamen kapatılamıyor ve her soru görece yavaş (~6 sn ilk kelime).
-- Bazı şarkıların sözleri LRCLIB'de bulunmayabilir.
-- Spotify'ın kendi penceresinden ileri sarınca sözler birkaç saniye geriden gelebilir.
-- Açılışta otomatik başlatma henüz yok.
+- Hazır derlenmiş `.app` başka bir Mac'e verilirse macOS'un güvenlik kontrolü (Gatekeeper) ilk açılışta uyarır, çünkü
+  uygulama Apple'ın ücretli geliştirici imzasını taşımıyor: Sistem Ayarları › Gizlilik ve Güvenlik › "Yine de Aç".
+  Kaynaktan Xcode ile derleyince bu uyarı çıkmaz.
+- Ajanlar: penceresi Dock'a küçültülmüş ya da gizlenmiş uygulamaya çentikten yazılamaz.
+- Sözü LRCLIB'de olmayan şarkılarda sözler çıkmaz; Deezer bazı şarkılarda tempoyu vermez ya da iki katı verir.
+- Pano'nun macOS 15–25 için toplu sürükleme yolu henüz gerçek bir eski sürümde denenmedi.
