@@ -94,7 +94,7 @@ final class AppSettings {
     }
 
     /// Hareketli görünümde ışığın hızı. Dinamik: zamanlı sözlere göre (`MusicTempo`).
-    var musicMotionSpeed: MusicMotionSpeed = .medium {
+    var musicMotionSpeed: MusicMotionSpeed = .dynamic {
         didSet { save() }
     }
 
@@ -177,7 +177,7 @@ final class AppSettings {
             musicShowsLyrics = stored.musicShowsLyrics ?? false
             chosenMusicMotion = stored.musicMotion
             musicBackdropEverywhere = stored.musicBackdropEverywhere ?? true
-            musicMotionSpeed = stored.musicMotionSpeed ?? .medium
+            musicMotionSpeed = stored.musicMotionSpeed ?? .dynamic
             spotifyClientID = stored.spotifyClientID ?? ""
             showsCaffeinateToggle = stored.showsCaffeinateToggle ?? true
             agentGlowColors = stored.agentGlowColors ?? [:]
