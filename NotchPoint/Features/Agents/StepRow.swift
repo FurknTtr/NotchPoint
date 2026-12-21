@@ -48,8 +48,9 @@ struct StepRow: View {
             } else if trusted {
                 buttons
             } else {
-                Text(loc("Onayı Gemini uygulamasında ver."))
-                Text(loc("Buradan onay/ret vermek için Ayarlar › AI'dan NotchPoint'e izin verebilirsin."))
+                Text(loc("Onayı Gemini uygulamasında ver ya da buradan vermek için NotchPoint'e izin ver."))
+                Button(loc("İzin ver")) { AccessibilityAccess.shared.request() }
+                    .controlSize(.small)
             }
         }
         .font(.system(size: 10))

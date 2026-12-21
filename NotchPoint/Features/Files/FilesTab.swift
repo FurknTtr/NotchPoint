@@ -113,6 +113,7 @@ struct FilesTab: View {
         .task {
             try? await Task.sleep(for: .milliseconds(350))
             guard !Task.isCancelled else { return }
+            browser.startDownloadsIfNeeded()
             browser.recents.setVisible(true)
             browser.places.refresh()
         }
@@ -148,7 +149,12 @@ struct FilesTab: View {
             case .recent where items.isEmpty:
                 emptyList(isLoading: browser.opened.isLoading, "clock", loc("Son kullanılan dosya yok"))
             case .folder where browser.folder.errorMessage != nil:
-                FilesEmptyState(symbol: "exclamationmark.triangle", text: browser.folder.errorMessage ?? "")
+                if browser.folder.isAccessDenied {
+                    FilesEmptyState(symbol: "lock", text: browser.folder.errorMessage ?? "",
+                                    action: (loc("Sistem Ayarları'nda izin ver"), browser.folder.openPrivacySettings))
+                } else {
+                    FilesEmptyState(symbol: "exclamationmark.triangle", text: browser.folder.errorMessage ?? "")
+                }
             case .folder where items.isEmpty:
                 FilesEmptyState(symbol: "tray", text: loc("Klasör boş"))
             case .search where items.isEmpty:
@@ -289,10 +295,10 @@ struct FilesTab: View {
 
     /// Çift tık / ⏎: klasöre gir (soldaki listede), dosyayı varsayılan uygulamayla aç.
     private func activate(_ item: FileItem) {
-        if item.isDirectory {
+        if let directory = item.resolvedDirectory() {
             searchText = ""
             // Desk'teki klasöre girince kapalı liste açılabilir.
-            withAnimation(.snappy) { browser.enter(item.url) }
+            withAnimation(.snappy) { browser.enter(directory) }
             focus = .browser
         } else {
             browser.markSeen(item.url)

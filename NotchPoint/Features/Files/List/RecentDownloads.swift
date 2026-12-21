@@ -52,7 +52,13 @@ final class RecentDownloads {
         }
     }
 
+    /// İlk kez başlatılması İndirilenler izni penceresini açar (sorgunun kapsamı İndirilenler; ölçüldü, açılışı da
+    /// cevap gelene kadar bekletiyordu). Bu yüzden ilk seferde Dosyalar açılınca başlar (`FilesBrowser`).
+    private(set) var isStarted = false
+
     func start() {
+        guard !isStarted else { return }
+        isStarted = true
         let since = Calendar.current.date(byAdding: .day, value: -lookbackDays, to: .now) ?? .distantPast
 
         let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [

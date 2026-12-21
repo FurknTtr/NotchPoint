@@ -72,7 +72,7 @@ struct SpotifySearchPane: View {
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
             Button(loc("Ayarlar › Müzik")) {
-                openSettings.openInFront()
+                openSettings.openInFront(.music)
             }
             .controlSize(.small)
         }

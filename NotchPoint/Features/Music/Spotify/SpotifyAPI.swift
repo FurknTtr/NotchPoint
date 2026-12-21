@@ -27,8 +27,18 @@ enum SpotifyAPI {
             switch self {
             case .notConnected:
                 loc("Spotify'a bağlı değil (Ayarlar › Müzik).")
-            case .http(403, _):
-                loc("Spotify izin vermedi. Uygulamanın \"User Management\" listesinde hesabın ekli mi?")
+            // 403'ün sebebi mesajda: hesap geliştirici uygulamasının listesinde değil / Premium yok / o an kısıtlı
+            // (ör. çalınan yer tekrarlamaya izin vermiyor). Hepsine "listede misin" demek yanıltıyordu (2026-12-21).
+            case .http(403, let message):
+                if message.localizedCaseInsensitiveContains("registered") || message.localizedCaseInsensitiveContains("dashboard") {
+                    loc("Spotify izin vermedi. Uygulamanın \"User Management\" listesinde hesabın ekli mi?")
+                } else if message.localizedCaseInsensitiveContains("premium") {
+                    loc("Bunun için Spotify Premium gerekiyor.")
+                } else if message.localizedCaseInsensitiveContains("restriction") {
+                    loc("Spotify şu an buna izin vermiyor (çalınan yer ya da cihaz desteklemiyor olabilir).")
+                } else {
+                    loc("Spotify izin vermedi: \(message)")
+                }
             case .http(404, _):
                 loc("Spotify'da etkin bir oynatıcı bulunamadı.")
             case .http(429, _):

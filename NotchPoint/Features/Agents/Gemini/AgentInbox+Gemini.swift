@@ -131,6 +131,10 @@ extension AgentInbox {
         upsert(threadID, agent: .antigravity) { thread in
             // Yeni tur başladıysa önceki cevap bu turun değil.
             if thread.phase != .working { thread.response = nil }
+            // Gemini'de reddedilen iş bize haber vermiyor (PostToolUse gelmez), adım "onay bekliyor" diye kalıyordu.
+            // Yeni bir mesaj geldiyse önceki turun adımları bitmiştir; aynı iş yeniden sorulduysa eskisi atılır.
+            if let message, message != thread.userMessage { Self.release(&thread.steps) }
+            thread.steps.removeAll { $0.title == step.title && $0.target == step.target && $0.request == nil }
             if let message { thread.userMessage = message }
             thread.steps.append(step)
             Self.setPhase(.working, of: &thread)

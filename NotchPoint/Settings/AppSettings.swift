@@ -42,13 +42,13 @@ final class AppSettings {
     }
 
     /// Sekme başına panel boyutu (NotchTab.rawValue → boyut).
-    /// Seçilmemişse Dosyalar ve AI Büyük, diğerleri Orta.
+    /// Seçilmemişse hepsi Orta (ilk kullanıcıda panel ekranı kaplamasın).
     var panelSizes: [String: PanelSize] = [:] {
         didSet { save() }
     }
 
     func panelSize(for tab: NotchTab) -> PanelSize {
-        panelSizes[tab.rawValue] ?? (tab == .files || tab == .ai ? .large : .medium)
+        panelSizes[tab.rawValue] ?? .medium
     }
 
     func setPanelSize(_ size: PanelSize, for tab: NotchTab) {

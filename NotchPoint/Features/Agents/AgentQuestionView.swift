@@ -106,10 +106,14 @@ struct AgentQuestionView: View {
                     .foregroundStyle(.orange)
                     .padding(.horizontal, 6)
             } else if !canAnswer {
-                Text(loc("Cevabını Gemini'de ver. Buradan cevaplamak için Ayarlar › AI'dan NotchPoint'e izin verebilirsin."))
-                    .font(.system(size: 10))
-                    .foregroundStyle(.white.opacity(0.5))
-                    .padding(.horizontal, 6)
+                HStack(spacing: 6) {
+                    Text(loc("Cevabını Gemini'de ver ya da buradan cevaplamak için NotchPoint'e izin ver."))
+                        .font(.system(size: 10))
+                        .foregroundStyle(.white.opacity(0.5))
+                    Button(loc("İzin ver")) { AccessibilityAccess.shared.request() }
+                        .controlSize(.small)
+                }
+                .padding(.horizontal, 6)
             }
         }
         .disabled(step.isAnswering)

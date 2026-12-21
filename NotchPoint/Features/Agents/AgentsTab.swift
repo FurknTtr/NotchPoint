@@ -8,6 +8,7 @@ import SwiftUI
 /// AI sekmesi: bağlı ajanların onay istekleri ve bildirimleri. Ajanları bulma ve bağlama Ayarlar › AI'da.
 struct AgentsTab: View {
     private let inbox = AgentInbox.shared
+    @Environment(\.openSettings) private var openSettings
     @State private var scroller = CardScroller()
     /// Kartı sola kaydırınca kaldırır.
     @State private var swipe = RowSwipeTracker<AgentThread.ID>(threshold: 60, maxOffset: 90, leftOnly: true)
@@ -24,6 +25,15 @@ struct AgentsTab: View {
             }
         }
         .onAppear { swipe.start { dismiss($0) } }
+        // Erişilebilirlik izni Sistem Ayarları'nda verilince kartlar kendini güncellesin: sekme açıkken ve izin
+        // yokken 2 sn'de bir bakılır (tek bir sistem sorusu, maliyetsiz). Eskiden sadece kart oluşurken bakılıyordu.
+        .task {
+            while !Task.isCancelled {
+                AccessibilityAccess.shared.refresh()
+                if AccessibilityAccess.shared.isTrusted { break }
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
         .onDisappear { swipe.stop() }
         // Sekme açılınca ve açıkken yeni iş gelince: görüldü, çentik yanıp sönmeyi bırakır.
         .onChange(of: inbox.unseenWaitingAgents, initial: true) { _, agents in
@@ -74,16 +84,25 @@ struct AgentsTab: View {
         withAnimation(.snappy) { inbox.dismissThread(id) }
     }
 
+    /// Hiç ajan bağlı değilse kurulum yönlendirmesi; bağlıysa sadece "bildirim yok".
     private var emptyState: some View {
-        VStack(spacing: 6) {
+        let hasConnection = !inbox.connected.isEmpty
+        return VStack(spacing: 6) {
             Image(systemName: "sparkles")
                 .font(.system(size: 26, weight: .light))
-            Text(loc("Bildirim yok"))
+            Text(hasConnection ? loc("Bildirim yok") : loc("Henüz bağlı ajan yok"))
                 .font(.headline)
-            Text(loc("Bağlı ajanlar onay isteyince ya da işini bitirince burada görünür. Ajanları Ayarlar › AI'dan bağlarsın."))
+            Text(hasConnection
+                 ? loc("Bağlı ajanlar onay isteyince ya da işini bitirince burada görünür.")
+                 : loc("Claude, Gemini (Antigravity) ya da ChatGPT (Codex) ile çalışıyorsan bağla; izin istekleri ve bitti bildirimleri burada çıksın."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
+            if !hasConnection {
+                Button(loc("Ajanları bağla")) { openSettings.openInFront(.ai) }
+                    .controlSize(.small)
+                    .padding(.top, 4)
+            }
         }
         .foregroundStyle(.white.opacity(0.8))
         .frame(maxWidth: .infinity, maxHeight: .infinity)

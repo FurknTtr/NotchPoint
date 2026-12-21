@@ -43,8 +43,20 @@ enum AntigravityBridge {
 
     private static var scriptURL: URL { AppSupport.directory.appending(path: "antigravity-hook.sh") }
 
+    /// Kayıt bu uygulamanın betiğini çağırıyorsa bağlı (deneme kopyası gerçek kurulumun kaydını kendisinin sanmaz).
     static var isInstalled: Bool {
-        (try? readHooks())?[hookKey] != nil
+        guard let current = (try? readHooks())?[hookKey] else { return false }
+        return callsOurScript(current)
+    }
+
+    /// Kaydın içindeki komutlardan biri bu uygulamanın betik yolunu içeriyor mu.
+    private static func callsOurScript(_ value: Any) -> Bool {
+        switch value {
+        case let text as String: text.contains(scriptURL.path)
+        case let dictionary as [String: Any]: dictionary.values.contains { callsOurScript($0) }
+        case let array as [Any]: array.contains { callsOurScript($0) }
+        default: false
+        }
     }
 
     static func install() throws {
@@ -67,8 +79,10 @@ enum AntigravityBridge {
     }
 
     /// Kuruluysa betiği ve kendi kaydımızı tazeler (NotchPoint'in yeri ya da dinlediği araçlar değişmiş olabilir).
+    /// Kayıt başka bir NotchPoint'e (ör. deneme kopyası ya da gerçek kurulum) aitse dokunulmaz; sadece "Bağla" ile alınır.
     static func refreshIfInstalled() {
-        guard var hooks = try? readHooks(), let current = hooks[hookKey] as? [String: Any] else { return }
+        guard var hooks = try? readHooks(), let current = hooks[hookKey] as? [String: Any],
+              callsOurScript(current) else { return }
         try? writeScript()
         if !NSDictionary(dictionary: current).isEqual(to: entry) {
             hooks[hookKey] = entry

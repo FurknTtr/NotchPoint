@@ -5,6 +5,7 @@
 
 import AppKit
 import QuickLookThumbnailing
+import UniformTypeIdentifiers
 
 /// `QLThumbnailGenerator` ile küçük resim üretir ve bellekte önbelleğe alır.
 ///
@@ -33,7 +34,11 @@ final class ThumbnailLoader {
         thumbnails.object(forKey: cacheKey(for: item, size: size))
     }
 
+    /// Klasörlerde Quick Look'a hiç gidilmez, sistem ikonu yeter: Quick Look klasörün içine baktığı için korumalı
+    /// klasörlerde (Masaüstü, Belgeler, OneDrive…) kullanıcı tıklamadan izin penceresi açıyordu (ölçüldü, 2026-12-21;
+    /// ikon ve klasör bilgisi izin istemiyor).
     func thumbnail(for item: FileItem, size: CGSize) async -> NSImage? {
+        guard !item.isDirectory, !item.isSymbolicLink else { return nil }
         let key = cacheKey(for: item, size: size)
         if let cached = thumbnails.object(forKey: key) { return cached }
 
@@ -58,7 +63,10 @@ final class ThumbnailLoader {
     func icon(for item: FileItem) -> NSImage {
         let key = item.url.normalizedPath as NSString
         if let cached = icons.object(forKey: key) { return cached }
-        let icon = NSWorkspace.shared.icon(forFile: item.url.path(percentEncoded: false))
+        // Kısayolun kendi ikonu bile hedefe bakmayı gerektirebilir; genel kısayol ikonu yeter.
+        let icon = item.isSymbolicLink
+            ? NSWorkspace.shared.icon(for: .symbolicLink)
+            : NSWorkspace.shared.icon(forFile: item.url.path(percentEncoded: false))
         icons.setObject(icon, forKey: key)
         return icon
     }

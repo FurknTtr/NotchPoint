@@ -75,31 +75,48 @@ struct MusicSettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
-            Section(loc("Bir kerelik kurulum")) {
+            Section {
                 VStack(alignment: .leading, spacing: 6) {
-                    // `LocalizedStringKey`: **kalın** işaretleri işlensin (düz `String`'te işlenmiyor).
-                    Text(LocalizedStringKey(loc("1. developer.spotify.com/dashboard › **Create app**")))
+                    Text(Self.markdown(loc("1. Spotify'ın geliştirici sayfasını aç, **Create app** de:")))
+                    copyRow(SpotifyAuth.dashboardAddress)
                     Text(loc("2. Redirect URI olarak birebir şunu ekle:"))
-                    HStack {
-                        Text(SpotifyAuth.redirectURI)
-                            .font(.system(.body, design: .monospaced))
-                            .textSelection(.enabled)
-                        Button(loc("Kopyala")) {
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(SpotifyAuth.redirectURI, forType: .string)
-                            ClipboardMonitor.shared.noteOwnCopy()
-                        }
-                        .controlSize(.small)
-                    }
-                    Text(LocalizedStringKey(loc("3. \"Which API/SDKs are you planning to use?\" › **Web API** işaretle, kaydet.")))
-                    Text(LocalizedStringKey(loc("4. Uygulamanın **Settings** sayfasındaki Client ID'yi yukarı yapıştır, **Spotify'a bağlan**.")))
-                    Text(loc("Spotify kuralı: uygulamanın sahibi Premium olmalı."))
-                        .foregroundStyle(.secondary)
+                    copyRow(SpotifyAuth.redirectURI)
+                    Text(Self.markdown(loc("3. \"Which API/SDKs are you planning to use?\" › **Web API** işaretle, kaydet.")))
+                    Text(Self.markdown(loc("4. Uygulamanın **Settings** sayfasındaki Client ID'yi yukarı yapıştır, **Spotify'a bağlan**.")))
                 }
                 .font(.callout)
+            } header: {
+                HStack {
+                    Text(loc("Bir kerelik kurulum"))
+                    Spacer()
+                    Label(loc("Spotify Premium gerekli"), systemImage: "exclamationmark.triangle.fill")
+                        .font(.callout)
+                        .foregroundStyle(.yellow)
+                }
             }
         }
         .formStyle(.grouped)
+    }
+
+    /// Tek tıkla kopyalanan satır (adres, Redirect URI).
+    private func copyRow(_ text: String) -> some View {
+        HStack {
+            Text(text)
+                .font(.system(.body, design: .monospaced))
+                .textSelection(.enabled)
+            Button(loc("Kopyala")) {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(text, forType: .string)
+                ClipboardMonitor.shared.noteOwnCopy()
+            }
+            .controlSize(.small)
+        }
+    }
+
+    /// **kalın** işaretli metin. `LocalizedStringKey` kullanılmaz: zaten çevrilmiş metni sistemin diline göre bir
+    /// kez daha çeviriyordu (Türkçe arayüzde 3. ve 4. adım İngilizce çıkıyordu).
+    private static func markdown(_ text: String) -> AttributedString {
+        (try? AttributedString(markdown: text)) ?? AttributedString(text)
     }
 
     private func connect() {

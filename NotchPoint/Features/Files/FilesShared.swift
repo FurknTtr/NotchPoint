@@ -92,6 +92,8 @@ struct FileThumbnail: View {
 struct FilesEmptyState: View {
     let symbol: String
     let text: String
+    /// İsteğe bağlı düğme (ör. izin verilmeyen klasörde "Sistem Ayarları").
+    var action: (title: String, run: () -> Void)? = nil
 
     var body: some View {
         VStack(spacing: 6) {
@@ -99,6 +101,12 @@ struct FilesEmptyState: View {
                 .font(.system(size: 22, weight: .light))
             Text(text)
                 .font(.system(size: 12))
+                .multilineTextAlignment(.center)
+            if let action {
+                Button(action.title, action: action.run)
+                    .controlSize(.small)
+                    .padding(.top, 4)
+            }
         }
         .foregroundStyle(.white.opacity(0.5))
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -65,6 +65,11 @@ final class NowPlaying {
     private(set) var duration: Double = 0
     /// Kullanıcı Otomasyon iznini vermediyse kontroller çalışmaz; sekmede bilgi gösterilir.
     private(set) var isAutomationDenied = false
+    /// Otomasyon izni henüz sorulmadı: Müzik sekmesi açılınca sorulur (`requestAutomationPermission`).
+    private(set) var needsAutomationPermission = false
+    /// İzin bekleyen / reddedilen uygulamanın görünen adı (Spotify, Müzik).
+    private(set) var automationAppName = "Spotify"
+    @ObservationIgnored private var automationApp: String?
 
     var isPlaying: Bool { state == .playing }
     var hasTrack: Bool { source != nil && state != .stopped && !title.isEmpty }
@@ -311,6 +316,26 @@ final class NowPlaying {
     }
 
     private func updateAutomationStatus() {
-        isAutomationDenied = AppleScriptRunner.lastFailure == .notAuthorized
+        let failure = AppleScriptRunner.lastFailure
+        isAutomationDenied = failure == .notAuthorized
+        needsAutomationPermission = failure == .needsPermission
+        if isAutomationDenied || needsAutomationPermission, let app = AppleScriptRunner.lastFailureApp {
+            automationApp = app
+            automationAppName = app == "Music" ? loc("Müzik") : app
+        }
+    }
+
+    /// İzin penceresini açar (cevap gelene kadar bekler), sonra durumu yeniden okur.
+    func requestAutomationPermission() async {
+        guard needsAutomationPermission, let app = automationApp else { return }
+        _ = await AppleScriptRunner.requestPermission(app: app)
+        await refresh()
+    }
+
+    /// Reddedildiyse izin sadece Sistem Ayarları'ndan geri açılabilir (macOS bir daha sormaz).
+    func openAutomationSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation") {
+            NSWorkspace.shared.open(url)
+        }
     }
 }

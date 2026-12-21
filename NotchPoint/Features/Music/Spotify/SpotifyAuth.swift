@@ -15,6 +15,8 @@ final class SpotifyAuth {
     static let shared = SpotifyAuth()
 
     /// developer.spotify.com'da uygulamanın "Redirect URIs" listesine birebir bu yazılmalı.
+    /// Spotify geliştirici sayfası (Ayarlar › Müzik kurulum tarifinde kopyalanır).
+    static let dashboardAddress = "developer.spotify.com/dashboard"
     static let redirectURI = "notchpoint://spotify-callback"
     static let callbackScheme = "notchpoint"
 
@@ -202,7 +204,9 @@ private extension Data {
 
 /// Spotify anahtarlarının Keychain kaydı (tek kayıt).
 private enum Keychain {
-    private static let service = "com.furkn.NotchPoint.spotify"
+    /// Uygulamanın kimliğine bağlı (gerçek kurulumda `com.furkn.NotchPoint.spotify`): başka kimlikle derlenen deneme
+    /// kopyası gerçek kurulumun Spotify girişini görmez, Anahtar Zinciri de ona şifre sormaz.
+    private static let service = (Bundle.main.bundleIdentifier ?? AppSupport.mainBundleID) + ".spotify"
     private static let account = "tokens"
 
     private static var query: [String: Any] {

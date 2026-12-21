@@ -9,6 +9,7 @@ import SwiftUI
 /// Sağda baloncuklar ("Sözler", Spotify'da arama); sözler açıkken sağ taraf söz alanı olur,
 /// baloncuklar en sağda küçük ikonlara iner.
 struct MusicTab: View {
+    @Environment(\.openSettings) private var openSettings
     private let nowPlaying = NowPlaying.shared
     private let settings = AppSettings.shared
     private let spotify = SpotifyFeatures.shared
@@ -49,6 +50,10 @@ struct MusicTab: View {
         // Panel her açıldığında (sekme kapanınca görünüm kaldırılıyor): beğeni sorulur, telefondan
         // vb. değiştirilmiş olabilecek karıştırma / tekrar modu tazelenir.
         .onAppear {
+            // İlk kez: Otomasyon izni burada, zaman sınırı olmadan sorulur (pencere kendiliğinden kapanmaz).
+            if nowPlaying.needsAutomationPermission {
+                Task { await nowPlaying.requestAutomationPermission() }
+            }
             spotify.panelDidAppear()
             AppleMusicFeatures.shared.panelDidAppear()
         }
@@ -115,6 +120,8 @@ struct MusicTab: View {
                     .buttonStyle(.plain)
                     .keyFocusRing(keyFocus == .like)
                     .help(modes.likeHelp(isLiked: isLiked))
+                } else if showsLockedSpotifyButtons {
+                    lockedButton(symbol: "heart", size: 14)
                 }
             }
             Text(nowPlaying.artist)
@@ -126,18 +133,21 @@ struct MusicTab: View {
 
             controls
 
-            if nowPlaying.isAutomationDenied {
-                Text(loc("Kontrol için izin gerekiyor: Sistem Ayarları › Gizlilik ve Güvenlik › Otomasyon › NotchPoint"))
-                    .font(.system(size: 10))
-                    .foregroundStyle(.orange)
-                    .lineLimit(2)
+            if nowPlaying.isAutomationDenied || nowPlaying.needsAutomationPermission {
+                automationNotice
             } else if isSpotify, let notice = spotify.notice {
                 // Spotify'dan kısa bilgi/hata (ör. "Sıraya eklendi"); birkaç saniye sonra kaybolur.
-                Text(notice)
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .transition(.opacity)
+                HStack(spacing: 6) {
+                    Text(notice)
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                    if spotify.noticeOffersConnect {
+                        Button(loc("Bağlan")) { openSettings.openInFront(.music) }
+                            .controlSize(.mini)
+                    }
+                }
+                .transition(.opacity)
             }
         }
         .animation(.snappy, value: spotify.notice)
@@ -174,22 +184,40 @@ struct MusicTab: View {
         .keyFocusRing(keyFocus == .search)
     }
 
+    /// Otomasyon izni yoksa (sorulmadı ya da reddedildi) oynatma düğmeleri çalışmaz: soluk görünür, basınca izin
+    /// istenir ya da reddedildiyse Sistem Ayarları açılır.
+    private var hasControlPermission: Bool {
+        !nowPlaying.needsAutomationPermission && !nowPlaying.isAutomationDenied
+    }
+
+    private func controlAction(_ action: @escaping () -> Void) -> () -> Void {
+        {
+            if hasControlPermission {
+                action()
+            } else if nowPlaying.needsAutomationPermission {
+                Task { await nowPlaying.requestAutomationPermission() }
+            } else {
+                nowPlaying.openAutomationSettings()
+            }
+        }
+    }
+
     private var controls: some View {
         // Sağ alan doluyken bilgi sütunu dar (170 pt); düğmeler sıkışır.
         // Karıştır/tekrarla yoksa sadece üç düğme kalır, aralık açılır.
         let hasModeButtons = modes.isShuffling != nil || modes.repeatMode != nil
         return HStack(spacing: hasModeButtons ? (showsRightPane ? 0 : 8) : 22) {
             if let isShuffling = modes.isShuffling {
-                ControlButton(symbol: "shuffle", size: 13, isActive: isShuffling, width: 28, action: modes.toggleShuffle)
+                ControlButton(symbol: "shuffle", size: 13, isActive: isShuffling, width: 28, action: controlAction(modes.toggleShuffle))
                     .keyFocusRing(keyFocus == .shuffle)
                     .help(isShuffling ? loc("Karıştırmayı kapat") : loc("Karıştır"))
             }
-            ControlButton(symbol: "backward.fill", size: 16, action: nowPlaying.previous)
+            ControlButton(symbol: "backward.fill", size: 16, action: controlAction(nowPlaying.previous))
                 .keyFocusRing(keyFocus == .previous)
-            ControlButton(symbol: nowPlaying.isPlaying ? "pause.fill" : "play.fill", size: 22, action: nowPlaying.playPause)
+            ControlButton(symbol: nowPlaying.isPlaying ? "pause.fill" : "play.fill", size: 22, action: controlAction(nowPlaying.playPause))
                 .contentTransition(.symbolEffect(.replace))
                 .keyFocusRing(keyFocus == .playPause)
-            ControlButton(symbol: "forward.fill", size: 16, action: nowPlaying.next)
+            ControlButton(symbol: "forward.fill", size: 16, action: controlAction(nowPlaying.next))
                 .keyFocusRing(keyFocus == .next)
             if let repeatMode = modes.repeatMode {
                 ControlButton(
@@ -197,12 +225,34 @@ struct MusicTab: View {
                     size: 13,
                     isActive: repeatMode != .off,
                     width: 28,
-                    action: modes.cycleRepeatMode
+                    action: controlAction(modes.cycleRepeatMode)
                 )
                 .keyFocusRing(keyFocus == .repeatMode)
                 .help(repeatMode == .off ? loc("Tekrarla") : repeatMode == .context ? loc("Sadece bu şarkıyı tekrarla") : loc("Tekrarı kapat"))
+            } else if showsLockedSpotifyButtons {
+                lockedButton(symbol: "repeat", size: 13)
+                    .frame(width: 28, height: 32)
             }
         }
+        .opacity(hasControlPermission ? 1 : 0.35)
+    }
+
+    /// Spotify çalıyor ama Spotify'a bağlanılmamış: beğen ve tekrarla soluk görünür, ne gerektiğini hissettirsin.
+    private var showsLockedSpotifyButtons: Bool { isSpotify && !spotify.isConnected }
+
+    /// Basınca ne gerektiğini söyler; yanındaki "Bağlan" Ayarlar › Müzik'i açar (Ayarlar kendiliğinden açılmaz).
+    private func lockedButton(symbol: String, size: CGFloat) -> some View {
+        Button {
+            spotify.explainLocked()
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: size))
+                .foregroundStyle(.white.opacity(0.25))
+                .padding(3)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .help(loc("Spotify'a bağlanınca açılır"))
     }
 
     // MARK: - Klavye
@@ -300,11 +350,11 @@ struct MusicTab: View {
 
     private func perform(_ key: MusicKey) {
         switch key {
-        case .shuffle: modes.toggleShuffle()
-        case .previous: nowPlaying.previous()
-        case .playPause: nowPlaying.playPause()
-        case .next: nowPlaying.next()
-        case .repeatMode: modes.cycleRepeatMode()
+        case .shuffle: controlAction(modes.toggleShuffle)()
+        case .previous: controlAction(nowPlaying.previous)()
+        case .playPause: controlAction(nowPlaying.playPause)()
+        case .next: controlAction(nowPlaying.next)()
+        case .repeatMode: controlAction(modes.cycleRepeatMode)()
         case .like: modes.toggleLike()
         case .lyrics:
             spotify.showsSearch = false
@@ -315,8 +365,32 @@ struct MusicTab: View {
         }
     }
 
+    /// Otomasyon izni: sorulmadıysa "İzin ver" (sekme açılınca kendiliğinden de sorulur), reddedildiyse Sistem Ayarları.
+    private var automationNotice: some View {
+        HStack(spacing: 6) {
+            Text(nowPlaying.needsAutomationPermission
+                 ? loc("Kontrol için \(nowPlaying.automationAppName) izni gerekiyor.")
+                 : loc("\(nowPlaying.automationAppName) kontrolüne izin verilmedi."))
+                .font(.system(size: 10))
+                .foregroundStyle(.orange)
+                .lineLimit(2)
+            Button(nowPlaying.needsAutomationPermission ? loc("İzin ver") : loc("Sistem Ayarları")) {
+                if nowPlaying.needsAutomationPermission {
+                    Task { await nowPlaying.requestAutomationPermission() }
+                } else {
+                    nowPlaying.openAutomationSettings()
+                }
+            }
+            .controlSize(.mini)
+        }
+    }
+
     private var emptyState: some View {
         VStack(spacing: 6) {
+            if nowPlaying.isAutomationDenied || nowPlaying.needsAutomationPermission {
+                automationNotice
+                    .padding(.bottom, 6)
+            }
             Image(systemName: "music.note")
                 .font(.system(size: 26))
                 .foregroundStyle(.tertiary)

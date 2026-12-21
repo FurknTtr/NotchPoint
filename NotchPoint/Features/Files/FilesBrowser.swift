@@ -24,9 +24,20 @@ final class FilesBrowser {
     let desks = DeskStore()
     let captures = ScreenCaptures()
 
+    /// İndirilenler izni bir kez sorulduysa (cevabı ne olursa olsun) sorgu açılışta başlar, pencere bir daha çıkmaz.
+    /// İlk kurulumda ise kullanıcı Dosyalar'ı açana kadar beklenir: izin, açılışta değil anlamlı bir anda sorulsun.
+    private static let downloadsAskedKey = "downloadsAccessAsked"
+
     init() {
-        recents.start()
+        if UserDefaults.standard.bool(forKey: Self.downloadsAskedKey) { recents.start() }
         captures.start()
+    }
+
+    /// Dosyalar sekmesi görünür olunca.
+    func startDownloadsIfNeeded() {
+        guard !recents.isStarted else { return }
+        UserDefaults.standard.set(true, forKey: Self.downloadsAskedKey)
+        recents.start()
     }
 
     /// Baloncuğa basma: listeyi açar, zaten açıksa kapatır.

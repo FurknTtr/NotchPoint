@@ -37,6 +37,8 @@ final class SpotifyFeatures {
 
     /// Kısa bilgi veya hata (ör. "Sıraya eklendi"); birkaç saniye görünür.
     private(set) var notice: String?
+    /// Bildirimin yanında "Bağlan" düğmesi gösterilsin mi (bağlı değilken kilitli düğmeye basıldı).
+    private(set) var noticeOffersConnect = false
 
     @ObservationIgnored private var currentURI: String?
     @ObservationIgnored private var likeTask: Task<Void, Never>?
@@ -294,13 +296,20 @@ final class SpotifyFeatures {
         showMessage(error.localizedDescription)
     }
 
-    private func showMessage(_ message: String) {
+    /// Bağlı değilken soluk gösterilen düğmeye (beğen, tekrarla) basılınca: ne gerektiğini söyler.
+    func explainLocked() {
+        showMessage(loc("Beğenme ve tekrarlama için Spotify'a bağlan."), offersConnect: true)
+    }
+
+    private func showMessage(_ message: String, offersConnect: Bool = false) {
         notice = message
+        noticeOffersConnect = offersConnect
         noticeTask?.cancel()
         noticeTask = Task {
-            try? await Task.sleep(for: .seconds(4))
+            try? await Task.sleep(for: .seconds(offersConnect ? 6 : 4))
             guard !Task.isCancelled else { return }
             notice = nil
+            noticeOffersConnect = false
         }
     }
 }

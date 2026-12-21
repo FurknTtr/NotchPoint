@@ -3,7 +3,7 @@
 //  NotchPoint
 //
 
-import Foundation
+import AppKit
 
 /// İçinde gezilen klasör ve öğeleri. Klasör değişince kendiliğinden yenilenir.
 @Observable
@@ -12,6 +12,8 @@ final class FolderModel {
     private(set) var currentURL: URL?
     private(set) var items: [FileItem] = []
     private(set) var errorMessage: String?
+    /// Okunamamasının sebebi macOS izni (kullanıcı "İzin Verme" demiş): Sistem Ayarları'na yönlendirilir.
+    private(set) var isAccessDenied = false
 
     @ObservationIgnored private let watcher = FolderWatcher()
     @ObservationIgnored private var loadTask: Task<Void, Never>?
@@ -53,10 +55,27 @@ final class FolderModel {
             case .success(let items):
                 self.items = items
                 errorMessage = nil
-            case .failure:
+                isAccessDenied = false
+            case .failure(let error):
                 items = []
-                errorMessage = loc("Klasör okunamadı")
+                isAccessDenied = Self.isPermissionError(error)
+                errorMessage = isAccessDenied ? loc("Bu klasöre erişim izni verilmedi.") : loc("Klasör okunamadı")
             }
+        }
+    }
+
+    /// macOS izni yüzünden okunamadı mı (Cocoa "izin yok" ya da alttaki EPERM / EACCES).
+    nonisolated private static func isPermissionError(_ error: Error) -> Bool {
+        let nsError = error as NSError
+        if nsError.domain == NSCocoaErrorDomain, nsError.code == NSFileReadNoPermissionError { return true }
+        let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? NSError
+        return underlying?.domain == NSPOSIXErrorDomain && [Int(EPERM), Int(EACCES)].contains(underlying?.code ?? 0)
+    }
+
+    /// Reddedilen izin sadece Sistem Ayarları › Gizlilik ve Güvenlik › Dosyalar ve Klasörler'den açılır (macOS bir daha sormaz).
+    func openPrivacySettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders") {
+            NSWorkspace.shared.open(url)
         }
     }
 

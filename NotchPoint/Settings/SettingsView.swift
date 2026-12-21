@@ -5,27 +5,41 @@
 
 import SwiftUI
 
+/// Ayarlar penceresinde açık olan sekme; çentikteki yönlendirmeler (ör. "Ajanları bağla") doğrudan ilgili sekmeyi açar.
+@Observable
+final class SettingsRouter {
+    static let shared = SettingsRouter()
+
+    enum Page: Hashable { case general, files, clipboard, ai, music }
+
+    var page: Page = .general
+
+    private init() {}
+}
+
 /// Ayarlar penceresi: çentikteki her sekme için ayrı bir sekme.
 struct SettingsView: View {
+    @Bindable private var router = SettingsRouter.shared
+
     var body: some View {
-        TabView {
-            Tab(loc("Genel"), systemImage: "gearshape") {
+        TabView(selection: $router.page) {
+            Tab(loc("Genel"), systemImage: "gearshape", value: SettingsRouter.Page.general) {
                 GeneralSettingsView()
             }
 
-            Tab(NotchTab.files.title, systemImage: NotchTab.files.symbol) {
+            Tab(NotchTab.files.title, systemImage: NotchTab.files.symbol, value: SettingsRouter.Page.files) {
                 FilesSettingsView()
             }
 
-            Tab(NotchTab.clipboard.title, systemImage: NotchTab.clipboard.symbol) {
+            Tab(NotchTab.clipboard.title, systemImage: NotchTab.clipboard.symbol, value: SettingsRouter.Page.clipboard) {
                 ClipboardSettingsView()
             }
 
-            Tab(NotchTab.ai.title, systemImage: NotchTab.ai.symbol) {
+            Tab(NotchTab.ai.title, systemImage: NotchTab.ai.symbol, value: SettingsRouter.Page.ai) {
                 AISettingsView()
             }
 
-            Tab(NotchTab.music.title, systemImage: NotchTab.music.symbol) {
+            Tab(NotchTab.music.title, systemImage: NotchTab.music.symbol, value: SettingsRouter.Page.music) {
                 MusicSettingsView()
             }
         }
@@ -37,7 +51,9 @@ extension OpenSettingsAction {
     /// Ayarlar'ı açar ve her durumda öne getirir.
     /// Ajan uygulama olduğumuz ve tıklama etkin olmayan panelden geldiği için pencere zaten
     /// açıksa `openSettings()` onu öne getirmiyordu; arkada kalıyor, açılmamış gibi görünüyordu.
-    func openInFront() {
+    /// `page` verilirse Ayarlar o sekmede açılır.
+    func openInFront(_ page: SettingsRouter.Page? = nil) {
+        if let page { SettingsRouter.shared.page = page }
         NSApp.activate()
         self()
         // Yeni açılan pencere bir sonraki turda oluşur; ondan sonra öne alınır.
@@ -48,6 +64,8 @@ extension OpenSettingsAction {
             }) else { return }
             window.makeKeyAndOrderFront(nil)
             window.orderFrontRegardless()
+            // Açılınca klavye odağı ilk sekmeye (Genel'in dişlisi) düşüp mavi vurgu bırakıyordu; odak kimsede kalmasın.
+            window.makeFirstResponder(nil)
         }
     }
 }

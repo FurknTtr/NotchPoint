@@ -84,8 +84,10 @@ struct HookSettingsFile {
         (group["hooks"] as? [[String: Any]] ?? []).contains { isOurHook($0) }
     }
 
+    /// Sadece **bu** uygulamanın betiğini çağıran kayıt bizimdir: başka kimlikle derlenmiş bir deneme kopyası
+    /// (`NotchPoint-firstrun/…`) gerçek kurulumun kaydını kendisinin sanmaz, "bağlı" görünmez ve ona dokunmaz.
     private func isOurHook(_ hook: [String: Any]) -> Bool {
-        (hook["command"] as? String ?? "").contains("NotchPoint/" + scriptName)
+        (hook["command"] as? String ?? "").contains(scriptURL.path)
     }
 
     /// Bizim kayıtlarımız çıkarılmış `hooks` bölümü. Tanımadığımız biçimdeki kayıtlar olduğu gibi kalır;
