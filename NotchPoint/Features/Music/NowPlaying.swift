@@ -247,6 +247,10 @@ final class NowPlaying {
         if trackChanged, update.source == .spotify, update.state != .stopped {
             SpotifyFeatures.shared.trackDidChange(uri: update.trackID)
         }
+        // Dinamik ışık hızı için sözler panel kapalıyken de yüklenir (sadece o seçiliyse).
+        if trackChanged, update.state != .stopped {
+            MusicTempo.shared.trackDidChange()
+        }
         // Apple Music'te de karıştırma / tekrar / favori yeni şarkıya göre okunur.
         if trackChanged, update.source == .appleMusic, update.state != .stopped {
             AppleMusicFeatures.shared.trackDidChange()

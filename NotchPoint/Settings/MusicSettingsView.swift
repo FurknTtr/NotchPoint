@@ -19,10 +19,17 @@ struct MusicSettingsView: View {
         Form {
             Section {
                 Toggle(loc("Hareketli görünüm"), isOn: $settings.musicMotion)
+                if settings.musicMotion {
+                    Picker(loc("Işığın hızı"), selection: $settings.musicMotionSpeed) {
+                        ForEach(MusicMotionSpeed.allCases) { speed in
+                            Text(speed.title).tag(speed)
+                        }
+                    }
+                }
             } header: {
                 Text(loc("Görünüm"))
             } footer: {
-                Text(loc("Şarkı çalarken Müzik sekmesinin arkasındaki kapak renginde ışık kayar, sekme çubuğundaki Müzik düğmesinin çevresi kapak renginde titreşir (Müzik seçiliyken beyazla birlikte). Kapalıyken ikisi de sabit durur. Varsayılan olarak macOS'un \"Hareketi azalt\" ayarına uyar."))
+                Text(loc("Şarkı çalarken Müzik sekmesinin arkasındaki kapak renginde ışık kayar, sekme çubuğundaki Müzik düğmesinin çevresi kapak renginde titreşir (Müzik seçiliyken beyazla birlikte). Kapalıyken ikisi de sabit durur. Varsayılan olarak macOS'un \"Hareketi azalt\" ayarına uyar. Dinamik: zamanlı sözü olan şarkılarda sözler sıklaştıkça ışık hızlanır, seyrekleşince yavaşlar; bunun için sözler arka planda yüklenir. Sözü yoksa Orta hızda akar."))
                     .foregroundStyle(.secondary)
             }
 

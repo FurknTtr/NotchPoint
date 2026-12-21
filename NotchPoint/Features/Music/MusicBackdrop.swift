@@ -6,23 +6,31 @@
 import AppKit
 import SwiftUI
 
-/// Müzik sekmesinin arkasında kapağın renginden soluk, yavaşça kayan iki ışık. Şarkı değişince renk yavaşça
-/// geçer; şarkı duraklayınca ışıklar olduğu yerde durur. "Hareketli görünüm" kapalıysa ışıklar hiç kaymaz.
+/// Kapağın renginden soluk, kayan iki ışık (Müzik sekmesinde; şarkı çalarken ayara göre bütün sekmelerde).
+/// Şarkı değişince renk yavaşça geçer; şarkı duraklayınca ışıklar olduğu yerde durur. Hareketli görünüm
+/// kapalıysa hiç kaymaz. Hızı `MusicTempo` belirler (Sakin / Orta / Hızlı / Dinamik).
 ///
 /// Core Animation ile (`PlayingBars` gibi): hareket bir kez kurulur, kareleri macOS'un çizim sunucusu üretir;
-/// uygulama karelerde çalışmaz. Sadece panel açıkken ve Müzik sekmesindeyken ekranda.
+/// uygulama karelerde çalışmaz. Hız değişince hareket baştan kurulmaz, sadece katmanın saati hızlanır/yavaşlar
+/// (ışık sıçramaz).
 struct MusicBackdrop: NSViewRepresentable {
     let tint: ArtworkColor.RGB
     let isPlaying: Bool
-    /// Ayarlar › Genel › Hareketli görünüm.
+    /// Ayarlar › Müzik › Hareketli görünüm.
     let isAnimated: Bool
+    /// `MusicTempo.rate` (1 = Orta).
+    let rate: Double
 
     func makeNSView(context: Context) -> MusicBackdropView { MusicBackdropView() }
 
     func updateNSView(_ view: MusicBackdropView, context: Context) {
         view.setTint(tint)
         view.setAnimated(isAnimated)
-        view.setMoving(isPlaying)
+        view.setClock(moving: isPlaying, rate: rate)
+    }
+
+    static func dismantleNSView(_ view: MusicBackdropView, coordinator: ()) {
+        MusicTempo.shared.lightDisappeared()
     }
 }
 
@@ -30,16 +38,13 @@ final class MusicBackdropView: NSView {
     /// Güçlü ışık kapağın olduğu soldan sağa kayar; soluk olan ters yönde, farklı hızda (hareket tekrar etmiş gibi durmasın).
     private let main = CAGradientLayer()
     private let soft = CAGradientLayer()
-    /// Bir gidiş-dönüşün süresi (güçlü ışık, soluk ışık). Denenenler: sakin 9 / 13 sn (göz yormaz ama yavaş
-    /// bulundu), orta 4 / 6 sn (kullanıcının gözüne daha iyi geldi), hızlı 2,5 / 4 sn (şimdi deneniyor).
-    private static let calmDurations: (main: CFTimeInterval, soft: CFTimeInterval) = (9, 13)
-    private static let mediumDurations: (main: CFTimeInterval, soft: CFTimeInterval) = (4, 6)
-    private static let fastDurations: (main: CFTimeInterval, soft: CFTimeInterval) = (2.5, 4)
-    private static let durations = fastDurations
+    /// Orta hızda bir gidiş-dönüşün süresi; diğer hızlar bunu `MusicTempo.rate` ile çarpar.
+    private static let durations: (main: CFTimeInterval, soft: CFTimeInterval) = (4, 6)
 
     private var laidOutSize: CGSize = .zero
-    private var isMoving = true
     private var isAnimated = true
+    /// Katmanın saatinin hızı (0: duraklatılmış).
+    private var clockRate: Float = 1
 
     init() {
         super.init(frame: .zero)
@@ -50,6 +55,7 @@ final class MusicBackdropView: NSView {
             light.endPoint = CGPoint(x: 1, y: 1)
             layer?.addSublayer(light)
         }
+        MusicTempo.shared.lightAppeared()
     }
 
     @available(*, unavailable)
@@ -72,27 +78,23 @@ final class MusicBackdropView: NSView {
         if animated {
             startDrifts()
         } else {
-            setMoving(true)  // Duraklatılmışsa saati normale döndür.
             main.removeAnimation(forKey: "drift")
             soft.removeAnimation(forKey: "drift")
         }
     }
 
-    /// Duraklayınca ışıklar olduğu yerde kalır, çalınca kaldığı yerden devam eder.
-    func setMoving(_ moving: Bool) {
-        let moving = moving || !isAnimated
-        guard moving != isMoving, let layer else { return }
-        isMoving = moving
-        if moving {
-            let pausedAt = layer.timeOffset
-            layer.speed = 1
-            layer.timeOffset = 0
-            layer.beginTime = 0
-            layer.beginTime = layer.convertTime(CACurrentMediaTime(), from: nil) - pausedAt
-        } else {
-            layer.timeOffset = layer.convertTime(CACurrentMediaTime(), from: nil)
-            layer.speed = 0
-        }
+    /// Duraklayınca ışıklar olduğu yerde kalır, çalınca kaldığı yerden devam eder; hız değişince bulunduğu
+    /// yerden yeni hızla sürer. Katman saati: yerel zaman = (şimdi − başlangıç) × hız + kayma. Kayma o anki
+    /// yerel zamana, başlangıç şimdiye çekilince değişiklik anında konum aynı kalır.
+    func setClock(moving: Bool, rate: Double) {
+        let newRate = moving ? Float(rate) : 0
+        guard newRate != clockRate, let layer else { return }
+        let now = CACurrentMediaTime()
+        let localTime = layer.convertTime(now, from: nil)
+        layer.timeOffset = localTime
+        layer.beginTime = now
+        layer.speed = newRate
+        clockRate = newRate
     }
 
     override func layout() {

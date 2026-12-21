@@ -93,6 +93,11 @@ final class AppSettings {
         didSet { save() }
     }
 
+    /// Hareketli görünümde ışığın hızı. Dinamik: zamanlı sözlere göre (`MusicTempo`).
+    var musicMotionSpeed: MusicMotionSpeed = .medium {
+        didSet { save() }
+    }
+
     /// Şarkı çalarken kapak renginde arka plan diğer sekmelerde de görünsün mü (Müzik'tekinden soluk).
     var musicBackdropEverywhere: Bool = true {
         didSet { save() }
@@ -147,6 +152,7 @@ final class AppSettings {
         var musicShowsLyrics: Bool?
         var musicMotion: Bool?
         var musicBackdropEverywhere: Bool?
+        var musicMotionSpeed: MusicMotionSpeed?
         var spotifyClientID: String?
         var showsCaffeinateToggle: Bool?
         var agentGlowColors: [String: String]?
@@ -171,6 +177,7 @@ final class AppSettings {
             musicShowsLyrics = stored.musicShowsLyrics ?? false
             chosenMusicMotion = stored.musicMotion
             musicBackdropEverywhere = stored.musicBackdropEverywhere ?? true
+            musicMotionSpeed = stored.musicMotionSpeed ?? .medium
             spotifyClientID = stored.spotifyClientID ?? ""
             showsCaffeinateToggle = stored.showsCaffeinateToggle ?? true
             agentGlowColors = stored.agentGlowColors ?? [:]
@@ -193,6 +200,7 @@ final class AppSettings {
             musicShowsLyrics: musicShowsLyrics,
             musicMotion: chosenMusicMotion,
             musicBackdropEverywhere: musicBackdropEverywhere,
+            musicMotionSpeed: musicMotionSpeed,
             spotifyClientID: spotifyClientID,
             showsCaffeinateToggle: showsCaffeinateToggle,
             agentGlowColors: agentGlowColors,

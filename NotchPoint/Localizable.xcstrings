@@ -958,6 +958,16 @@
         }
       }
     },
+    "Dinamik" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dynamic"
+          }
+        }
+      }
+    },
     "Diğer sekmeler" : {
       "localizations" : {
         "en" : {
@@ -1538,12 +1548,32 @@
         }
       }
     },
+    "Hızlı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast"
+          }
+        }
+      }
+    },
     "Işık rengi" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Light color"
+          }
+        }
+      }
+    },
+    "Işığın hızı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light speed"
           }
         }
       }
@@ -2132,6 +2162,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Repeat only this song"
+          }
+        }
+      }
+    },
+    "Sakin" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calm"
           }
         }
       }
@@ -3194,12 +3234,12 @@
         }
       }
     },
-    "Şarkı çalarken Müzik sekmesinin arkasındaki kapak renginde ışık kayar, sekme çubuğundaki Müzik düğmesinin çevresi kapak renginde titreşir (Müzik seçiliyken beyazla birlikte). Kapalıyken ikisi de sabit durur. Varsayılan olarak macOS'un \"Hareketi azalt\" ayarına uyar." : {
+    "Şarkı çalarken Müzik sekmesinin arkasındaki kapak renginde ışık kayar, sekme çubuğundaki Müzik düğmesinin çevresi kapak renginde titreşir (Müzik seçiliyken beyazla birlikte). Kapalıyken ikisi de sabit durur. Varsayılan olarak macOS'un \"Hareketi azalt\" ayarına uyar. Dinamik: zamanlı sözü olan şarkılarda sözler sıklaştıkça ışık hızlanır, seyrekleşince yavaşlar; bunun için sözler arka planda yüklenir. Sözü yoksa Orta hızda akar." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "While a song plays, the light in the cover's color drifts behind the Music tab and the Music button in the tab bar vibrates in the cover's color (along with white when Music is selected). When off, both stay still. By default it follows macOS's \"Reduce motion\" setting."
+            "value" : "While a song plays, the light in the cover's color drifts behind the Music tab and the Music button in the tab bar vibrates in the cover's color (along with white when Music is selected). When off, both stay still. By default it follows macOS's \"Reduce motion\" setting. Dynamic: in songs with timed lyrics the light speeds up as the lines come faster and slows down as they thin out; lyrics load in the background for this. Without lyrics it moves at Medium."
           }
         }
       }
