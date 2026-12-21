@@ -18,6 +18,15 @@ struct MusicSettingsView: View {
     var body: some View {
         Form {
             Section {
+                Toggle(loc("Hareketli görünüm"), isOn: $settings.musicMotion)
+            } header: {
+                Text(loc("Görünüm"))
+            } footer: {
+                Text(loc("Şarkı çalarken Müzik sekmesinin arkasındaki kapak renginde ışık kayar, sekme çubuğundaki Müzik düğmesinin çevresi kapak renginde titreşir (Müzik seçiliyken beyazla birlikte). Kapalıyken ikisi de sabit durur. Varsayılan olarak macOS'un \"Hareketi azalt\" ayarına uyar."))
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
                 LabeledContent(loc("Durum")) {
                     Text(auth.isConnected ? loc("Bağlı") : loc("Bağlı değil"))
                         .foregroundStyle(auth.isConnected ? .green : .secondary)

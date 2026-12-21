@@ -3,7 +3,7 @@
 //  NotchPoint
 //
 
-import Foundation
+import AppKit
 
 /// Uygulama ayarları. Her değişiklikte `settings.json` dosyasına yazılır.
 @Observable
@@ -81,6 +81,18 @@ final class AppSettings {
         didSet { save() }
     }
 
+    /// Müzik çalarken hareketli görünüm: Müzik sekmesinin arkasındaki ışık kayar, Müzik düğmesinin çevresi titreşir.
+    /// Kapalıyken ikisi de sabit (kapalı çentikteki çubuklar yine zıplar). Hiç seçilmediyse macOS'un
+    /// "Hareketi azalt" erişilebilirlik ayarına uyar.
+    var musicMotion: Bool {
+        get { chosenMusicMotion ?? !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+        set { chosenMusicMotion = newValue }
+    }
+
+    private var chosenMusicMotion: Bool? = nil {
+        didSet { save() }
+    }
+
     /// Spotify Web API: kullanıcının developer.spotify.com'da açtığı uygulamanın Client ID'si (gizli değil).
     var spotifyClientID: String = "" {
         didSet { save() }
@@ -128,6 +140,7 @@ final class AppSettings {
         var clipboardOpenCopies: Int?
         var translationTargetLanguage: String?
         var musicShowsLyrics: Bool?
+        var musicMotion: Bool?
         var spotifyClientID: String?
         var showsCaffeinateToggle: Bool?
         var agentGlowColors: [String: String]?
@@ -150,6 +163,7 @@ final class AppSettings {
             clipboardOpenCopies = stored.clipboardOpenCopies ?? Self.defaultClipboardOpenCopies
             translationTargetLanguage = stored.translationTargetLanguage ?? AppLanguage.system.rawValue
             musicShowsLyrics = stored.musicShowsLyrics ?? false
+            chosenMusicMotion = stored.musicMotion
             spotifyClientID = stored.spotifyClientID ?? ""
             showsCaffeinateToggle = stored.showsCaffeinateToggle ?? true
             agentGlowColors = stored.agentGlowColors ?? [:]
@@ -170,6 +184,7 @@ final class AppSettings {
             clipboardOpenCopies: clipboardOpenCopies,
             translationTargetLanguage: translationTargetLanguage,
             musicShowsLyrics: musicShowsLyrics,
+            musicMotion: chosenMusicMotion,
             spotifyClientID: spotifyClientID,
             showsCaffeinateToggle: showsCaffeinateToggle,
             agentGlowColors: agentGlowColors,

@@ -52,6 +52,14 @@ struct NotchRootView: View {
         ZStack(alignment: .top) {
             shape.fill(.black)
 
+            // Müzik sekmesinde kapağın renginden soluk bir arka plan.
+            if viewModel.isOpen, viewModel.selectedTab == .music, let tint = NowPlaying.shared.artworkTint {
+                MusicBackdrop(tint: tint, isPlaying: NowPlaying.shared.isPlaying, isAnimated: AppSettings.shared.musicMotion)
+                    // Müzik paneli sabit boyutlu; sekme geçişinde şekil büyüyüp küçülürken ışıklar baştan kurulmasın.
+                    .frame(width: PanelSize.musicDimensions.width, height: PanelSize.musicDimensions.height)
+                    .transition(.opacity)
+            }
+
             // Çentikteki imza (açık ve kapalı): gerçek ekranda kamera çentiğinin arkasında kalır,
             // sadece ekran görüntülerinde görünür. Açıkken sekmeler çentiğin iki yanında
             // durduğu için orta boş kalır, yazı yine kameranın arkasına denk gelir.

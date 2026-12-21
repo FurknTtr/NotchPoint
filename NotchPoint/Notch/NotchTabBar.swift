@@ -67,6 +67,10 @@ struct NotchTabBar: View {
     private func tabButton(_ tab: NotchTab, showsAllLabels: Bool) -> some View {
         let isSelected = selection == tab
         let showsLabel = showsAllLabels || isSelected
+        // Müzik çalarken Müzik düğmesinin çevresinde çember: hareketli görünüm açıksa titreşir (seçiliyken beyaz),
+        // kapalıysa seçili değilken kapak renginde sabit durur, seçiliyken her zamanki beyaz çerçeve kalır.
+        let motion = AppSettings.shared.musicMotion
+        let showsRing = tab == .music && NowPlaying.shared.isPlaying && (!isSelected || motion)
 
         return Button {
             selection = tab
@@ -92,9 +96,17 @@ struct NotchTabBar: View {
             .background {
                 Capsule()
                     .fill(.white.opacity(isSelected ? (NotchKeyboard.shared.isTabBarFocused ? 0.3 : 0.08) : 0))
-                    .strokeBorder(.white.opacity(isSelected ? 0.85 : 0), lineWidth: 1.5)
+                    .strokeBorder(.white.opacity(isSelected && !showsRing ? 0.85 : 0), lineWidth: 1.5)
             }
             .contentShape(Capsule())
+            .overlay {
+                if showsRing {
+                    MusicRhythmRing(tint: NowPlaying.shared.artworkTint, isWhite: isSelected, isAnimated: motion)
+                        .padding(isSelected ? 0.75 - MusicRhythmRingView.wobbleRoom : -1 - MusicRhythmRingView.wobbleRoom)
+                        .allowsHitTesting(false)
+                        .transition(.opacity)
+                }
+            }
         }
         .buttonStyle(.plain)
         .help(tab.title)

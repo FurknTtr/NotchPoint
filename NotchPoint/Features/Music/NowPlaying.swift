@@ -57,6 +57,8 @@ final class NowPlaying {
     private(set) var artist = ""
     private(set) var album = ""
     private(set) var artwork: NSImage?
+    /// Kapağın canlı rengi (Müzik sekmesinin arka planı); kapak yoksa `nil`.
+    private(set) var artworkTint: ArtworkColor.RGB?
     /// Şarkı süresi (saniye; bilinmiyorsa 0).
     private(set) var duration: Double = 0
     /// Kullanıcı Otomasyon iznini vermediyse kontroller çalışmaz; sekmede bilgi gösterilir.
@@ -236,6 +238,7 @@ final class NowPlaying {
                 artist = ""
                 album = ""
                 artwork = nil
+                artworkTint = nil
             }
         }
         trackID = update.trackID
@@ -268,9 +271,14 @@ final class NowPlaying {
             }
             var thumbnail: CGImage?
             if let data { thumbnail = await Self.downsample(data) }
+            var tint: ArtworkColor.RGB?
+            if let thumbnail { tint = await ArtworkColor.vivid(from: thumbnail) }
             guard !Task.isCancelled, let self, self.source == source else { return }
             let image = thumbnail.map { NSImage(cgImage: $0, size: NSSize(width: $0.width, height: $0.height)) }
-            withAnimation(.snappy) { self.artwork = image }
+            withAnimation(.snappy) {
+                self.artwork = image
+                self.artworkTint = tint
+            }
         }
     }
 
