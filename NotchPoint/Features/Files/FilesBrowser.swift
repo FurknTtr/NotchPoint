@@ -36,6 +36,21 @@ final class FilesBrowser {
         forgetFolder()
     }
 
+    /// Dosya açıldı, sürüklendi, önizlendi veya desk'e eklendi: yeni indirme / yeni ekran görüntüsü işareti kalkar.
+    func markSeen(_ url: URL) {
+        recents.markSeen(url)
+        captures.markSeen(url)
+    }
+
+    /// Listede yeşil nokta: Son indirilenler'de yeni inenler, Son kullanılanlar'da yeni ekran görüntüsü / kaydı.
+    func isNew(_ item: FileItem) -> Bool {
+        switch source {
+        case .downloads: recents.isNew(item)
+        case .recent: captures.isNew(item.url)
+        default: false
+        }
+    }
+
     /// Yeni bir dosya inince çentik Dosyalar'dan açılır: Son indirilenler açık.
     func showDownloads() {
         show(.downloads)

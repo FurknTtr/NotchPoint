@@ -95,7 +95,7 @@ struct FilesTab: View {
         .quickLookPreview($preview.url, in: preview.urls)
         .onChange(of: preview.url) { _, url in
             guard let url else { return }
-            browser.recents.markSeen(url)
+            browser.markSeen(url)
             // Önizlemede ← → ile geçilen dosya panelde de seçili olsun.
             selection = url
         }
@@ -162,7 +162,7 @@ struct FilesTab: View {
                     selection: area == .list ? selection : nil,
                     actions: listActions,
                     detail: detail(of:),
-                    isNew: { browser.source == .downloads && browser.recents.isNew($0) },
+                    isNew: browser.isNew,
                     quickAdd: quickAdd
                 )
                 // Başka listeye veya klasöre geçince baştan başlasın, eski kaydırma yerinde kalmasın.
@@ -243,7 +243,7 @@ struct FilesTab: View {
                 deskName: desk.name,
                 contains: { desks.contains($0.url, in: desk.id) },
                 add: { item in
-                    browser.recents.markSeen(item.url)
+                    browser.markSeen(item.url)
                     desks.add([item], to: desk.id)
                 }
             )
@@ -258,11 +258,11 @@ struct FilesTab: View {
             preview: { openPreview(of: $0, in: .list) },
             deskTargets: desks.desks,
             addToDesk: { item, deskID in
-                browser.recents.markSeen(item.url)
+                browser.markSeen(item.url)
                 desks.add([item], to: deskID)
             },
             dragProvider: { item in
-                browser.recents.markSeen(item.url)
+                browser.markSeen(item.url)
                 return DeskDrag.provider(for: item)
             }
         )
@@ -295,7 +295,7 @@ struct FilesTab: View {
             withAnimation(.snappy) { browser.enter(item.url) }
             focus = .browser
         } else {
-            browser.recents.markSeen(item.url)
+            browser.markSeen(item.url)
             NSWorkspace.shared.open(item.url)
         }
     }

@@ -44,12 +44,13 @@ struct ListSelector: View {
 
     private func button(_ source: ListSource, _ symbol: String, _ tint: Color) -> some View {
         let isActive = browser.selectedList == source
-        let hasNew = source == .downloads && !isActive && browser.recents.newCount > 0
+        let hasNew = !isActive && (source == .downloads && browser.recents.newCount > 0
+            || source == .recent && !browser.captures.unseen.isEmpty)
 
         return Button { toggle(source) } label: {
             Image(systemName: symbol)
                 .font(.system(size: 12, weight: .bold))
-                // Başka listedeyken yeni inen var.
+                // Başka listedeyken yeni inen ya da yeni ekran görüntüsü / kaydı var.
                 .overlay(alignment: .topTrailing) {
                     if hasNew { Circle().fill(.green).frame(width: 5, height: 5).offset(x: 4, y: -2) }
                 }

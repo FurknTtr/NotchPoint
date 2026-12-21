@@ -11,11 +11,18 @@ import Foundation
 /// kaydedildikleri klasör ne olursa olsun Spotlight'tan bulunur. Sorgu yalnızca uygulama açıldıktan sonra
 /// oluşan dosyalara bakar, sonuç listesi küçük kalır. Uygulama verileri (`~/Library`, ör. WhatsApp'ın
 /// geçici kopyaları) sayılmaz. Panoya alınan ekran görüntüsü dosya olmaz; o zaten kopyalama sayılıyor.
+///
+/// Yeni olanlar, indirilenlerdeki gibi açılana / sürüklenene / önizlenene kadar "görülmedi" sayılır (yeşil nokta).
+/// Bu sadece uygulama açıkken tutulur; sorgu zaten uygulama açıldıktan sonrakilere bakıyor.
+@Observable
 final class ScreenCaptures {
-    var onNewCapture: (() -> Void)?
+    @ObservationIgnored var onNewCapture: (() -> Void)?
 
-    private let query = SpotlightQuery()
-    private var knownURLs: Set<URL> = []
+    /// Henüz açılmamış / sürüklenmemiş / önizlenmemiş yeni çekimler.
+    private(set) var unseen: Set<URL> = []
+
+    @ObservationIgnored private let query = SpotlightQuery()
+    @ObservationIgnored private var knownURLs: Set<URL> = []
 
     init() {
         query.onResults = { [weak self] in self?.receive($0) }
@@ -42,8 +49,16 @@ final class ScreenCaptures {
     private func receive(_ metadataItems: [NSMetadataItem]) {
         let library = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library").normalizedPath
         let urls = Set(metadataItems.compactMap(\.fileURL).filter { !$0.normalizedPath.hasPrefix(library + "/") })
-        let isNew = !urls.subtracting(knownURLs).isEmpty
+        let fresh = urls.subtracting(knownURLs)
         knownURLs = urls
-        if isNew { onNewCapture?() }
+        // Silinen ya da taşınanlar listeden düşer.
+        unseen = unseen.intersection(urls).union(fresh)
+        if !fresh.isEmpty { onNewCapture?() }
+    }
+
+    func isNew(_ url: URL) -> Bool { unseen.contains(url) }
+
+    func markSeen(_ url: URL) {
+        unseen.remove(url)
     }
 }
