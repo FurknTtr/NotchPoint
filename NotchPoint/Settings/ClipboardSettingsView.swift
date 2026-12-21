@@ -42,7 +42,7 @@ struct ClipboardSettingsView: View {
                     Text(loc("Hiç")).tag(0)
                 }
             } header: {
-                Text(loc("Çentiği açma"))
+                Text(loc("Çentik açma öngörüsü"))
             } footer: {
                 Text(loc("Başka bir uygulamada kopyaladıktan sonra imleci çentiğe getirince Pano'dan açılır. \"2 veya daha fazla\" seçiliyse 10 dakika içinde en az iki kopyalama gerekir; tek kopyalama sayılmaz. Sayım Pano'yu görünce sıfırlanır."))
                     .foregroundStyle(.secondary)

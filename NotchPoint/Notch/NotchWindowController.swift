@@ -85,11 +85,23 @@ final class NotchWindowController {
         filesBrowser.recents.onNewDownload = { [weak self] in self?.recordWhileClosed(.download) }
         filesBrowser.captures.onNewCapture = { [weak self] in self?.recordWhileClosed(.screenCapture) }
         NowPlaying.shared.onUserChange = { [weak self] in self?.recordWhileClosed(.music) }
+        // AI bildirimi `handleAgentAttention`'dan gelir.
     }
 
+    /// Kapalı sekmeye ait ayar kapalıysa olay hiç olmamış sayılır (önceki olay geçerli kalır).
     private func recordWhileClosed(_ event: LatestEvent.Kind) {
-        guard !viewModel.isOpen else { return }
+        guard !viewModel.isOpen, Self.isEnabled(event) else { return }
         latestEvent.record(event)
+    }
+
+    private static func isEnabled(_ event: LatestEvent.Kind) -> Bool {
+        let settings = AppSettings.shared
+        switch event {
+        case .download, .screenCapture: return settings.filesOpensOnEvents
+        case .agent: return settings.aiOpensOnNotice
+        case .music: return settings.musicOpensOnMediaKeys
+        case .copy: return settings.clipboardOpenCopies > 0  // Sayım `LatestEvent.recordCopy`'de.
+        }
     }
 
     // MARK: - Klavye ile açma (sekme kısayolları)

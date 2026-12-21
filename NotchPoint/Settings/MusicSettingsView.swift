@@ -34,6 +34,15 @@ struct MusicSettingsView: View {
             }
 
             Section {
+                Toggle(loc("İmleç gelince Müzik'ten aç"), isOn: $settings.musicOpensOnMediaKeys)
+            } header: {
+                Text(loc("Çentik açma öngörüsü"))
+            } footer: {
+                Text(loc("Klavyedeki medya tuşlarıyla (F7, F8, F9) şarkıyı değiştirince ya da durdurunca, imleci çentiğe getirince Müzik açılır."))
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
                 LabeledContent(loc("Durum")) {
                     Text(auth.isConnected ? loc("Bağlı") : loc("Bağlı değil"))
                         .foregroundStyle(auth.isConnected ? .green : .secondary)

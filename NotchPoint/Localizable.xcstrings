@@ -580,6 +580,16 @@
         }
       }
     },
+    "Bir ajan izin istediğinde, soru sorduğunda ya da işini bitirdiğinde, imleci çentiğe getirince AI açılır. Çentiğin ajanın renginde yanıp sönmesi bu ayardan bağımsız." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When an agent asks for permission, asks a question or finishes, the notch opens on AI when you move the pointer to it. The notch flashing in the agent's color doesn't depend on this."
+          }
+        }
+      }
+    },
     "Bir daha gösterme" : {
       "localizations" : {
         "en" : {
@@ -1818,6 +1828,16 @@
         }
       }
     },
+    "Klavyedeki medya tuşlarıyla (F7, F8, F9) şarkıyı değiştirince ya da durdurunca, imleci çentiğe getirince Müzik açılır." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After you change or pause the song with the media keys (F7, F8, F9), the notch opens on Music when you move the pointer to it."
+          }
+        }
+      }
+    },
     "Kodlama ajanları" : {
       "localizations" : {
         "en" : {
@@ -2820,6 +2840,16 @@
         }
       }
     },
+    "Yeni bir dosya inince ya da ekran görüntüsü / kaydı alınınca, imleci çentiğe getirince Dosyalar açılır (Son indirilenler ya da Son kullanılanlar). Dışarıdan dosya sürükleyince Dosyalar her zaman açılır." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After a new download or a screenshot / screen recording, the notch opens on Files when you move the pointer to it (Recent downloads or Recents). Dragging a file in from outside always opens Files."
+          }
+        }
+      }
+    },
     "Yeniden Adlandır" : {
       "localizations" : {
         "en" : {
@@ -3044,22 +3074,22 @@
         }
       }
     },
+    "Çentik açma öngörüsü" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Predictive opening"
+          }
+        }
+      }
+    },
     "Çentikteki Klasörler listesinde bu sırayla görünür. Macintosh HD ve takılı diskler her zaman en altta yer alır." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "They appear in this order in the notch's Folders list. Macintosh HD and connected disks are always at the bottom."
-          }
-        }
-      }
-    },
-    "Çentiği açma" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opening the notch"
           }
         }
       }
@@ -3150,6 +3180,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Next"
+          }
+        }
+      }
+    },
+    "İmleç gelince AI'dan aç" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open on AI when the pointer arrives"
+          }
+        }
+      }
+    },
+    "İmleç gelince Dosyalar'dan aç" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open on Files when the pointer arrives"
+          }
+        }
+      }
+    },
+    "İmleç gelince Müzik'ten aç" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open on Music when the pointer arrives"
           }
         }
       }

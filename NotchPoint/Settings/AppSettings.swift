@@ -69,6 +69,20 @@ final class AppSettings {
 
     static let defaultClipboardOpenCopies = 2
 
+    /// İmleç gelince sekmeden açılma (panel kapalıyken olan son olaya göre, `LatestEvent`); Pano'nunki yukarıda.
+    /// Dosyalar: yeni indirme ya da ekran görüntüsü/kaydı. AI: ajan bildirimi. Müzik: medya tuşuyla şarkı değişimi.
+    var filesOpensOnEvents: Bool = true {
+        didSet { save() }
+    }
+
+    var aiOpensOnNotice: Bool = true {
+        didSet { save() }
+    }
+
+    var musicOpensOnMediaKeys: Bool = true {
+        didSet { save() }
+    }
+
     /// Pano çevirisinin varsayılan hedef dili (BCP-47, ör. "tr").
     /// Metin zaten bu dildeyse İngilizceye (hedef İngilizceyse Türkçeye) çevrilir.
     /// Ayar hiç kaydedilmemişse (ilk açılış) sistemin dili.
@@ -148,6 +162,9 @@ final class AppSettings {
         var panelSizes: [String: PanelSize]?
         var clipboardWordLimit: Int?
         var clipboardOpenCopies: Int?
+        var filesOpensOnEvents: Bool?
+        var aiOpensOnNotice: Bool?
+        var musicOpensOnMediaKeys: Bool?
         var translationTargetLanguage: String?
         var musicShowsLyrics: Bool?
         var musicMotion: Bool?
@@ -173,6 +190,9 @@ final class AppSettings {
             panelSizes = stored.panelSizes ?? [:]
             clipboardWordLimit = stored.clipboardWordLimit ?? Self.defaultClipboardWordLimit
             clipboardOpenCopies = stored.clipboardOpenCopies ?? Self.defaultClipboardOpenCopies
+            filesOpensOnEvents = stored.filesOpensOnEvents ?? true
+            aiOpensOnNotice = stored.aiOpensOnNotice ?? true
+            musicOpensOnMediaKeys = stored.musicOpensOnMediaKeys ?? true
             translationTargetLanguage = stored.translationTargetLanguage ?? AppLanguage.system.rawValue
             musicShowsLyrics = stored.musicShowsLyrics ?? false
             chosenMusicMotion = stored.musicMotion
@@ -196,6 +216,9 @@ final class AppSettings {
             panelSizes: panelSizes,
             clipboardWordLimit: clipboardWordLimit,
             clipboardOpenCopies: clipboardOpenCopies,
+            filesOpensOnEvents: filesOpensOnEvents,
+            aiOpensOnNotice: aiOpensOnNotice,
+            musicOpensOnMediaKeys: musicOpensOnMediaKeys,
             translationTargetLanguage: translationTargetLanguage,
             musicShowsLyrics: musicShowsLyrics,
             musicMotion: chosenMusicMotion,

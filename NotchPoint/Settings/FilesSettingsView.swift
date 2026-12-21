@@ -7,11 +7,20 @@ import AppKit
 import SwiftUI
 
 struct FilesSettingsView: View {
-    private let settings = AppSettings.shared
+    @Bindable private var settings = AppSettings.shared
 
     var body: some View {
         Form {
             PanelSizeSection(tab: .files)
+
+            Section {
+                Toggle(loc("İmleç gelince Dosyalar'dan aç"), isOn: $settings.filesOpensOnEvents)
+            } header: {
+                Text(loc("Çentik açma öngörüsü"))
+            } footer: {
+                Text(loc("Yeni bir dosya inince ya da ekran görüntüsü / kaydı alınınca, imleci çentiğe getirince Dosyalar açılır (Son indirilenler ya da Son kullanılanlar). Dışarıdan dosya sürükleyince Dosyalar her zaman açılır."))
+                    .foregroundStyle(.secondary)
+            }
 
             favoritesSection
         }
