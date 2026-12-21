@@ -80,7 +80,7 @@ struct NotchTabBar: View {
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(width: 19, height: 19)
-                    .background(Circle().fill(tab.tint))
+                    .background(Circle().fill(circleColor(for: tab)))
                 if showsLabel {
                     Text(tab.title)
                         .lineLimit(1)
@@ -110,6 +110,13 @@ struct NotchTabBar: View {
         }
         .buttonStyle(.plain)
         .help(tab.title)
+    }
+
+    /// Müzik çalarken Müzik düğmesinin dairesi kapağın rengini alır; renksiz kapakta ve çalmazken her zamanki sarı.
+    private func circleColor(for tab: NotchTab) -> Color {
+        guard tab == .music, NowPlaying.shared.isPlaying,
+              let tint = NowPlaying.shared.artworkTint, tint.isColorful else { return tab.tint }
+        return tint.tabColor
     }
 
     private func overflowMenu(_ overflowTabs: [NotchTab]) -> some View {

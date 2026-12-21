@@ -16,7 +16,7 @@ import SwiftUI
 /// Core Animation ile (`PlayingBars` gibi): hazır çizilmiş dalgalı çemberler arasında geçişi macOS'un çizim
 /// sunucusu yapar, uygulama karelerde çalışmaz.
 struct MusicRhythmRing: NSViewRepresentable {
-    /// Kapağın rengi; yoksa Müzik'in sarısı.
+    /// Kapağın rengi; yoksa ya da renksizse Müzik'in sarısı.
     let tint: ArtworkColor.RGB?
     /// Müzik sekmesi seçili: üstteki dalga seçili çerçevenin beyazı.
     var isWhite = false
@@ -70,8 +70,10 @@ final class MusicRhythmRingView: NSView {
     }
 
     /// Siyah çentikte seçilsin diye koyu kapak renkleri aydınlatılır, çok doygun olanlar biraz yumuşatılır.
+    /// Renksiz (beyaz, siyah, gri) kapaklarda Müzik'in sarısı.
     private static func visibleColor(for tint: ArtworkColor.RGB?) -> NSColor {
-        let color = tint.map { NSColor(red: $0.red, green: $0.green, blue: $0.blue, alpha: 1) } ?? NSColor(Color.softYellow)
+        let color = tint.flatMap { $0.isColorful ? NSColor(red: $0.red, green: $0.green, blue: $0.blue, alpha: 1) : nil }
+            ?? NSColor(Color.softYellow)
         var (hue, saturation, brightness, alpha): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
         color.usingColorSpace(.deviceRGB)?.getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
         return NSColor(hue: hue, saturation: min(saturation, 0.75), brightness: max(brightness, 0.8), alpha: 1)

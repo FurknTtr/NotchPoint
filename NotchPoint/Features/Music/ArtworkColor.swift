@@ -47,3 +47,38 @@ nonisolated enum ArtworkColor {
         return RGB(red: sum.red / sum.weight, green: sum.green / sum.weight, blue: sum.blue / sum.weight)
     }
 }
+
+extension ArtworkColor.RGB {
+    /// Ton (0–1), doygunluk, parlaklık.
+    nonisolated var hsb: (hue: Double, saturation: Double, brightness: Double) {
+        let maxValue = max(red, green, blue)
+        let minValue = min(red, green, blue)
+        let delta = maxValue - minValue
+        let saturation = maxValue == 0 ? 0 : delta / maxValue
+        guard delta > 0 else { return (0, saturation, maxValue) }
+        var hue: Double
+        if maxValue == red {
+            hue = (green - blue) / delta
+        } else if maxValue == green {
+            hue = 2 + (blue - red) / delta
+        } else {
+            hue = 4 + (red - green) / delta
+        }
+        hue /= 6
+        if hue < 0 { hue += 1 }
+        return (hue, saturation, maxValue)
+    }
+
+    /// Renkli mi: beyaz, siyah ve gri tonlu kapaklar `false`; onlarda Müzik'in kendi sarısı kullanılır.
+    nonisolated var isColorful: Bool {
+        let (_, saturation, brightness) = hsb
+        return saturation >= 0.25 && brightness >= 0.25
+    }
+
+    /// Sekme çubuğundaki Müzik düğmesinin dairesi: kapağın tonu, diğer sekmelerin mat renkleri gibi yumuşatılmış.
+    /// Parlaklık en fazla 0,8 (Müzik sarısı kadar): içindeki beyaz nota okunur kalır.
+    var tabColor: Color {
+        let (hue, saturation, brightness) = hsb
+        return Color(hue: hue, saturation: min(max(saturation, 0.35), 0.65), brightness: min(max(brightness, 0.55), 0.8))
+    }
+}
