@@ -13,6 +13,7 @@ struct MusicTab: View {
     private let nowPlaying = NowPlaying.shared
     private let settings = AppSettings.shared
     private let spotify = SpotifyFeatures.shared
+    private let artistProfile = ArtistProfile.shared
 
     /// Klavyeyle odaklanılan düğme / baloncuk (`MusicKeyboard.swift`).
     @State private var keyFocus: MusicKey?
@@ -56,8 +57,12 @@ struct MusicTab: View {
             }
             spotify.panelDidAppear()
             AppleMusicFeatures.shared.panelDidAppear()
+            artistProfile.tabDidAppear()
         }
-        .onDisappear { spotify.panelDidDisappear() }
+        .onDisappear {
+            spotify.panelDidDisappear()
+            artistProfile.tabDidDisappear()
+        }
     }
 
     private var showsLyrics: Bool { settings.musicShowsLyrics }
@@ -100,14 +105,13 @@ struct MusicTab: View {
         .padding(.horizontal, 8)
         .animation(.snappy, value: showsLyrics)
         .animation(.snappy, value: showsSearch)
+        .overlayPreferenceValue(ArtistNameAnchorKey.self) { ArtistChoicesOverlay(anchor: $0) }
     }
 
     private var info: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
-                Text(nowPlaying.title)
-                    .font(.system(size: 16, weight: .semibold))
-                    .lineLimit(1)
+                MarqueeText(nowPlaying.title, font: .system(size: 16, weight: .semibold))
                 if let isLiked = modes.isLiked {
                     Button(action: modes.toggleLike) {
                         Image(systemName: modes.likeSymbol(isLiked: isLiked))
@@ -124,10 +128,7 @@ struct MusicTab: View {
                     lockedButton(symbol: "heart", size: 14, lockOffset: CGSize(width: 1, height: 1))
                 }
             }
-            Text(nowPlaying.artist)
-                .font(.system(size: 13))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+            ArtistNameButton()
 
             Spacer(minLength: 8)
 
@@ -135,6 +136,12 @@ struct MusicTab: View {
 
             if nowPlaying.isAutomationDenied || nowPlaying.needsAutomationPermission {
                 automationNotice
+            } else if let notice = artistProfile.notice {
+                Text(notice)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .transition(.opacity)
             } else if isSpotify, let notice = spotify.notice {
                 // Spotify'dan kısa bilgi/hata (ör. "Sıraya eklendi"); birkaç saniye sonra kaybolur.
                 HStack(spacing: 6) {
@@ -151,6 +158,7 @@ struct MusicTab: View {
             }
         }
         .animation(.snappy, value: spotify.notice)
+        .animation(.snappy, value: artistProfile.notice)
     }
 
     private var bubbles: some View {
@@ -312,6 +320,11 @@ struct MusicTab: View {
         // Arama kutusunda yazarken tuşlar kutudan önce buraya geliyor (ölçüldü). Karışılmazsa kutuya gider; yoksa ilk harf
         // kayboluyor, boşluk da oynat/duraklat'a basıyordu.
         if showsSearch, SpotifyPaneKeyboard.shared.isFieldFocused { return .ignored }
+        // Sanatçı listesi açıkken Esc önce onu kapatır.
+        if press.key == .escape, !artistProfile.choices.isEmpty {
+            artistProfile.choices = []
+            return .handled
+        }
         if continueTyping(press) { return .handled }
         guard nowPlaying.hasTrack else {
             if press.key == .upArrow || press.key == .escape { NotchKeyboard.shared.focusTabBar() }

@@ -259,6 +259,7 @@ final class NowPlaying {
         if trackChanged, update.state != .stopped {
             MusicTempo.shared.trackDidChange()
         }
+        if trackChanged { ArtistProfile.shared.trackDidChange() }
         // Apple Music'te de karıştırma / tekrar / favori yeni şarkıya göre okunur.
         if trackChanged, update.source == .appleMusic, update.state != .stopped {
             AppleMusicFeatures.shared.trackDidChange()

@@ -114,6 +114,22 @@ enum SpotifyAPI {
         return (item?["album"] as? [String: Any])?["uri"] as? String
     }
 
+    /// Şarkının sanatçıları ve profilleri (`spotify:artist:…`); AppleScript sadece adlarını veriyor.
+    /// Spotify'daki yerel dosyalarda (`spotify:local:…`) sanatçının kimliği yok, boş döner.
+    static func artists(ofTrack uri: String) async throws -> [MusicArtist] {
+        let prefix = "spotify:track:"
+        guard uri.hasPrefix(prefix) else { return [] }
+        let data = try await request("GET", "/tracks/\(uri.dropFirst(prefix.count))")
+        let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let artists = object?["artists"] as? [[String: Any]] ?? []
+        return artists.compactMap { artist in
+            guard let name = artist["name"] as? String,
+                  let url = (artist["uri"] as? String).flatMap(URL.init(string:))
+            else { return nil }
+            return MusicArtist(name: name, url: url)
+        }
+    }
+
     // MARK: - Altyapı
 
     private static func track(from item: [String: Any]) -> SpotifyTrack? {

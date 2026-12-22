@@ -301,6 +301,11 @@ final class SpotifyFeatures {
         showMessage(loc("Beğenme ve tekrarlama için Spotify'a bağlan."), offersConnect: true)
     }
 
+    /// Bağlı değilken sanatçı adına basılınca (sanatçının kimliği Web API'den geliyor).
+    func explainArtistLocked() {
+        showMessage(loc("Sanatçının profilini açmak için Spotify'a bağlan."), offersConnect: true)
+    }
+
     private func showMessage(_ message: String, offersConnect: Bool = false) {
         notice = message
         noticeOffersConnect = offersConnect
