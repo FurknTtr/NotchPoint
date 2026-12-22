@@ -14,6 +14,7 @@ struct MusicSettingsView: View {
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @State private var isConnecting = false
     @State private var errorText: String?
+    @State private var showsSetupGuide = false
 
     var body: some View {
         Form {
@@ -61,6 +62,10 @@ struct MusicSettingsView: View {
                     if isConnecting {
                         ProgressView().controlSize(.small)
                     }
+                    if !auth.isConnected {
+                        Spacer()
+                        setupGuideButton
+                    }
                 }
 
                 if let errorText {
@@ -68,55 +73,41 @@ struct MusicSettingsView: View {
                         .font(.callout)
                         .foregroundStyle(.red)
                 }
+
+                if showsSetupGuide, !auth.isConnected {
+                    SpotifySetupGuide()
+                }
             } header: {
-                Text("Spotify")
+                HStack {
+                    Text("Spotify")
+                    if !auth.isConnected {
+                        Spacer()
+                        Label(loc("Spotify Premium gerekli"), systemImage: "exclamationmark.triangle.fill")
+                            .font(.callout)
+                            .foregroundStyle(.yellow)
+                    }
+                }
             } footer: {
                 Text(loc("Beğenme, sıradakiler ve arama için gerekir. Çalma, karıştırma ve albümü çalma bağlantısız da çalışır."))
                     .foregroundStyle(.secondary)
-            }
-
-            Section {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(Self.markdown(loc("1. Spotify'ın geliştirici sayfasını aç, **Create app** de:")))
-                    copyRow(SpotifyAuth.dashboardAddress)
-                    Text(loc("2. Redirect URI olarak birebir şunu ekle:"))
-                    copyRow(SpotifyAuth.redirectURI)
-                    Text(Self.markdown(loc("3. \"Which API/SDKs are you planning to use?\" › **Web API** işaretle, kaydet.")))
-                    Text(Self.markdown(loc("4. Uygulamanın **Settings** sayfasındaki Client ID'yi yukarı yapıştır, **Spotify'a bağlan**.")))
-                }
-                .font(.callout)
-            } header: {
-                HStack {
-                    Text(loc("Bir kerelik kurulum"))
-                    Spacer()
-                    Label(loc("Spotify Premium gerekli"), systemImage: "exclamationmark.triangle.fill")
-                        .font(.callout)
-                        .foregroundStyle(.yellow)
-                }
             }
         }
         .formStyle(.grouped)
     }
 
-    /// Tek tıkla kopyalanan satır (adres, Redirect URI).
-    private func copyRow(_ text: String) -> some View {
-        HStack {
-            Text(text)
-                .font(.system(.body, design: .monospaced))
-                .textSelection(.enabled)
-            Button(loc("Kopyala")) {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(text, forType: .string)
-                ClipboardMonitor.shared.noteOwnCopy()
+    /// Tarif aynı sayfada açılır, baloncukta değil: kullanıcı tarayıcıya gidip gelirken açık kalmalı.
+    private var setupGuideButton: some View {
+        Button {
+            withAnimation { showsSetupGuide.toggle() }
+        } label: {
+            HStack(spacing: 4) {
+                Text(loc("Client ID'yi nasıl alırım?"))
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .rotationEffect(.degrees(showsSetupGuide ? 90 : 0))
             }
-            .controlSize(.small)
         }
-    }
-
-    /// **kalın** işaretli metin. `LocalizedStringKey` kullanılmaz: zaten çevrilmiş metni sistemin diline göre bir
-    /// kez daha çeviriyordu (Türkçe arayüzde 3. ve 4. adım İngilizce çıkıyordu).
-    private static func markdown(_ text: String) -> AttributedString {
-        (try? AttributedString(markdown: text)) ?? AttributedString(text)
+        .buttonStyle(.link)
     }
 
     private func connect() {
