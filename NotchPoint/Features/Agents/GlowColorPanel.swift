@@ -21,6 +21,9 @@ final class GlowColorPanel: NSObject {
         panel.isContinuous = true
         panel.setTarget(self)
         panel.setAction(#selector(colorChanged))
+        let button = NSHostingView(rootView: LightButton { [weak self] in self?.lightUp() }.localizedRoot())
+        button.frame.size = button.fittingSize
+        panel.accessoryView = button
         return panel
     }()
 
@@ -38,6 +41,11 @@ final class GlowColorPanel: NSObject {
         panel.close()
     }
 
+    /// Rengi değiştirmeden bakmak için.
+    private func lightUp() {
+        if let agent { AgentInbox.shared.previewGlow(for: agent) }
+    }
+
     @objc private func colorChanged() {
         // Palet açılırken aynı rengi geri gönderebiliyor; değişmediyse kaydetme (yoksa "Varsayılan" kendiliğinden
         // çıkıyordu). Marka rengine denk gelirse özel renk silinir.
@@ -45,5 +53,16 @@ final class GlowColorPanel: NSObject {
         guard let agent, let hex = color.hexString, hex != agent.glowColor.hexString else { return }
         agent.setGlowColor(hex == agent.defaultGlowColor.hexString ? nil : color)
         AgentInbox.shared.previewGlow(for: agent)
+    }
+}
+
+/// Paletin altındaki düğme.
+private struct LightButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(loc("Işığı yak"), action: action)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 10)
     }
 }

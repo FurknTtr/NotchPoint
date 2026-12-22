@@ -1678,6 +1678,16 @@
         }
       }
     },
+    "Işığı yak" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light up"
+          }
+        }
+      }
+    },
     "Işığın hızı" : {
       "localizations" : {
         "en" : {
