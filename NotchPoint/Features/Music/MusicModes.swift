@@ -22,9 +22,11 @@ struct MusicModes {
         }
     }
 
+    /// Tekrarla ve beğen Spotify bağlantısı ister. Son bilinen değer bağlantı kesilince de hafızada kalabildiği için
+    /// bağlantıya burada bakılır: kesildiği an `nil` olur, düğmeler kilitli görünür.
     var repeatMode: SpotifyAPI.RepeatMode? {
         switch source {
-        case .spotify: spotify.repeatMode
+        case .spotify: spotify.isConnected ? spotify.repeatMode : nil
         case .appleMusic: appleMusic.repeatMode
         case nil: nil
         }
@@ -32,7 +34,7 @@ struct MusicModes {
 
     var isLiked: Bool? {
         switch source {
-        case .spotify: spotify.isLiked
+        case .spotify: spotify.isConnected ? spotify.isLiked : nil
         case .appleMusic: appleMusic.isFavorite
         case nil: nil
         }
