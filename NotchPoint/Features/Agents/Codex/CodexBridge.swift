@@ -33,6 +33,23 @@ enum CodexBridge {
 
     static var isInstalled: Bool { file.isInstalled }
 
+    /// Kullanıcı hook'larımızın hepsini Codex'te onaylamış mı. Codex onayı `~/.codex/config.toml`'a hook başına yazar:
+    /// `[hooks.state."…/.codex/hooks.json:permission_request:0:0"]`, altında `trusted_hash`. Dosya sadece okunur.
+    /// Kayıt biçimi değişirse `false` döner; o zaman onay ilk olay gelince anlaşılır (`handleCodex`).
+    static var isApproved: Bool {
+        let config = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".codex/config.toml")
+        guard let text = try? String(contentsOf: config, encoding: .utf8) else { return false }
+        let positions = file.installedPositions
+        return !positions.isEmpty && positions.allSatisfy { position in
+            // "PermissionRequest" → "permission_request"
+            let event = position.event.reduce(into: "") { $0 += $1.isUppercase && !$0.isEmpty ? "_\($1)" : "\($1)" }.lowercased()
+            let header = "/.codex/hooks.json:\(event):\(position.group):\(position.hook)\"]"
+            guard let start = text.range(of: header)?.upperBound else { return false }
+            let section = text[start...].prefix(upTo: text[start...].range(of: "\n[")?.lowerBound ?? text.endIndex)
+            return section.contains("trusted_hash") && !section.contains("enabled = false")
+        }
+    }
+
     static func install() throws {
         try file.install(hooks, script: script)
     }

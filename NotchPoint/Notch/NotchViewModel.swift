@@ -85,6 +85,19 @@ final class NotchViewModel {
         if glowQueue.count == 1 { playGlowQueue() }
     }
 
+    /// Ayarlar'da ışık rengi seçilirken: çentik seçim boyunca yanık kalır (rengi anında izler), son değişiklikten az sonra söner.
+    private(set) var glowPreviewAgent: CodingAgent?
+    @ObservationIgnored private var glowPreviewTask: Task<Void, Never>?
+
+    func previewGlow(_ agent: CodingAgent) {
+        glowPreviewAgent = agent
+        glowPreviewTask?.cancel()
+        glowPreviewTask = Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            if !Task.isCancelled { glowPreviewAgent = nil }
+        }
+    }
+
     private func playGlowQueue() {
         Task {
             while let agent = glowQueue.first {

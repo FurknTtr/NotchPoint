@@ -16,9 +16,10 @@ struct DisclosureLink: View {
         } label: {
             HStack(spacing: 4) {
                 Text(title)
-                Image(systemName: "chevron.right")
+                // Sağa bakan ok başka bir yere (siteye) götürecekmiş gibi duruyordu; aşağı bakan burada açılacağını söyler.
+                Image(systemName: "chevron.down")
                     .font(.caption.weight(.semibold))
-                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                    .rotationEffect(.degrees(isExpanded ? 180 : 0))
             }
         }
         .buttonStyle(.link)

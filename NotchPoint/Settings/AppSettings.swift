@@ -137,7 +137,8 @@ final class AppSettings {
         didSet { save() }
     }
 
-    /// Codex'ten en az bir olay geldi: kullanıcı hook'ları Codex'te onaylamış. Gelene kadar Ayarlar'da hatırlatılır.
+    /// Kullanıcı hook'ları Codex'te onaylamış: onay kaydı görüldü (`CodexBridge.isApproved`) ya da Codex'ten bir olay
+    /// geldi. O zamana kadar Ayarlar'da hatırlatılır.
     var codexHooksConfirmed: Bool = false {
         didSet { save() }
     }

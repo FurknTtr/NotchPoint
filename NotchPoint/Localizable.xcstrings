@@ -660,6 +660,16 @@
         }
       }
     },
+    "Bu ajan seslenince çentiğin yanacağı renk. Seçtikçe çentik o renkte yanar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The color the notch lights up in when this agent calls. The notch lights up as you pick."
+          }
+        }
+      }
+    },
     "Bu filtrede kart yok" : {
       "localizations" : {
         "en" : {
@@ -944,16 +954,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "More"
-          }
-        }
-      }
-    },
-    "Dene" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Try"
           }
         }
       }
@@ -2516,12 +2516,12 @@
         }
       }
     },
-    "Son bir adım: Codex yeni hook'ları senden onay almadan çalıştırmaz. ChatGPT ayarlarında soldaki Kodlama › Hook'lar sayfasını açıp NotchPoint'in hook'larını onayla." : {
+    "Son bir adım: ChatGPT ayarlarında Kodlama › Hook'lar sayfasını açıp NotchPoint'in hook'larını onayla." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "One last step: Codex doesn't run new hooks until you approve them. In ChatGPT settings, open the Hooks page in the sidebar and approve NotchPoint's hooks."
+            "value" : "One last step: open the Hooks page in ChatGPT settings and approve NotchPoint's hooks."
           }
         }
       }
