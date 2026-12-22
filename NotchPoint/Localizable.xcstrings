@@ -2122,6 +2122,16 @@
         }
       }
     },
+    "NotchPoint bu sanatçının profilini bulamadı." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotchPoint couldn't find this artist's profile."
+          }
+        }
+      }
+    },
     "NotchPoint bu sohbeti bulamadı; mesaj simgesine basıp uygulamada açabilirsin." : {
       "localizations" : {
         "en" : {
@@ -2372,6 +2382,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Is asking you a question"
+          }
+        }
+      }
+    },
+    "Sanatçının profilini aç" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the artist's profile"
+          }
+        }
+      }
+    },
+    "Sanatçının profilini açmak için Spotify'a bağlan." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to Spotify to open the artist's profile."
           }
         }
       }
