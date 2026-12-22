@@ -6,7 +6,7 @@
 import AuthenticationServices
 import SwiftUI
 
-/// Ayarlar › Müzik: Spotify Web API bağlantısı (beğenme, sıradakiler, arama için).
+/// Ayarlar › Müzik: hareketli görünüm ve Spotify Web API bağlantısı (beğenme, sıradakiler, arama için).
 struct MusicSettingsView: View {
     @Bindable private var settings = AppSettings.shared
     private let auth = SpotifyAuth.shared
@@ -21,25 +21,21 @@ struct MusicSettingsView: View {
             Section {
                 Toggle(loc("Hareketli görünüm"), isOn: $settings.musicMotion)
                 if settings.musicMotion {
-                    Picker(loc("Işığın hızı"), selection: $settings.musicMotionSpeed) {
+                    Picker(selection: $settings.musicMotionSpeed) {
                         ForEach(MusicMotionSpeed.allCases) { speed in
                             Text(speed.title).tag(speed)
                         }
+                    } label: {
+                        HelpLabel(
+                            title: loc("Işığın hızı"),
+                            help: loc("Dinamik: genel hız şarkının temposundan (BPM), şarkı içindeki dalgalanma zamanlı sözlerden gelir. Bunun için sözler arka planda yüklenir, şarkının adı ve sanatçısı tempo için Deezer'a sorulur. Tempo bulunamazsa sadece sözlere, söz de yoksa Orta hıza göre akar.")
+                        )
                     }
                 }
             } header: {
                 Text(loc("Görünüm"))
             } footer: {
-                Text(loc("Şarkı çalarken Müzik sekmesinin arkasındaki kapak renginde ışık kayar, sekme çubuğundaki Müzik düğmesinin çevresi kapak renginde titreşir (Müzik seçiliyken beyazla birlikte). Kapalıyken ikisi de sabit durur. Varsayılan olarak macOS'un \"Hareketi azalt\" ayarına uyar. Dinamik: genel hız şarkının temposundan (BPM), şarkı içindeki dalgalanma zamanlı sözlerden gelir; bunun için sözler arka planda yüklenir, şarkının adı ve sanatçısı tempo için Deezer'a sorulur. Tempo bulunamazsa sadece sözlere, söz de yoksa Orta hıza göre akar."))
-                    .foregroundStyle(.secondary)
-            }
-
-            Section {
-                Toggle(loc("İmleç gelince Müzik'ten aç"), isOn: $settings.musicOpensOnMediaKeys)
-            } header: {
-                Text(loc("Çentik açma öngörüsü"))
-            } footer: {
-                Text(loc("Klavyedeki medya tuşlarıyla (F7, F8, F9) şarkıyı değiştirince ya da durdurunca, imleci çentiğe getirince Müzik açılır."))
+                Text(loc("Şarkı çalarken arkadaki ışık ve Müzik düğmesinin çevresi hareket eder. Varsayılan olarak macOS'un \"Hareketi azalt\" ayarına uyar."))
                     .foregroundStyle(.secondary)
             }
 
@@ -64,7 +60,8 @@ struct MusicSettingsView: View {
                     }
                     if !auth.isConnected {
                         Spacer()
-                        setupGuideButton
+                        // Baloncukta değil, aynı sayfada: kullanıcı tarayıcıya gidip gelirken açık kalmalı.
+                        DisclosureLink(title: loc("Client ID'yi nasıl alırım?"), isExpanded: $showsSetupGuide)
                     }
                 }
 
@@ -93,21 +90,6 @@ struct MusicSettingsView: View {
             }
         }
         .formStyle(.grouped)
-    }
-
-    /// Tarif aynı sayfada açılır, baloncukta değil: kullanıcı tarayıcıya gidip gelirken açık kalmalı.
-    private var setupGuideButton: some View {
-        Button {
-            withAnimation { showsSetupGuide.toggle() }
-        } label: {
-            HStack(spacing: 4) {
-                Text(loc("Client ID'yi nasıl alırım?"))
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .rotationEffect(.degrees(showsSetupGuide ? 90 : 0))
-            }
-        }
-        .buttonStyle(.link)
     }
 
     private func connect() {

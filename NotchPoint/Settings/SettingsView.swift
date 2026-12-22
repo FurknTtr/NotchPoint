@@ -10,40 +10,71 @@ import SwiftUI
 final class SettingsRouter {
     static let shared = SettingsRouter()
 
-    enum Page: Hashable { case general, files, clipboard, ai, music }
+    enum Page: CaseIterable {
+        case general, files, clipboard, ai, music
+
+        /// Çentikteki karşılığı; Genel'in yok.
+        private var tab: NotchTab? {
+            switch self {
+            case .general: nil
+            case .files: .files
+            case .clipboard: .clipboard
+            case .ai: .ai
+            case .music: .music
+            }
+        }
+
+        var title: String { tab?.title ?? loc("Genel") }
+        var symbol: String { tab?.symbol ?? "gearshape.fill" }
+        var tint: Color { tab?.tint ?? Color(white: 0.45) }
+    }
 
     var page: Page = .general
 
     private init() {}
 }
 
-/// Ayarlar penceresi: çentikteki her sekme için ayrı bir sekme.
+/// Ayarlar penceresi: solda sayfalar (Genel ve çentikteki her sekme), sağda seçili sayfa.
+/// Her sayfada önce Görünüm, sonra o sekmenin kendi işleri gelir.
 struct SettingsView: View {
-    @Bindable private var router = SettingsRouter.shared
+    private let router = SettingsRouter.shared
 
     var body: some View {
-        TabView(selection: $router.page) {
-            Tab(loc("Genel"), systemImage: "gearshape", value: SettingsRouter.Page.general) {
-                GeneralSettingsView()
+        // Liste hep açık: gizlenirse geri getirecek düğme yok.
+        NavigationSplitView(columnVisibility: .constant(.all)) {
+            List(selection: Binding<SettingsRouter.Page?>(
+                get: { router.page },
+                // Boş yere basınca seçim kalkmasın.
+                set: { if let page = $0 { router.page = page } }
+            )) {
+                ForEach(SettingsRouter.Page.allCases, id: \.self) { page in
+                    Label {
+                        Text(page.title)
+                    } icon: {
+                        SettingsIcon(page: page)
+                    }
+                    .padding(.vertical, 2)
+                }
             }
-
-            Tab(NotchTab.files.title, systemImage: NotchTab.files.symbol, value: SettingsRouter.Page.files) {
-                FilesSettingsView()
-            }
-
-            Tab(NotchTab.clipboard.title, systemImage: NotchTab.clipboard.symbol, value: SettingsRouter.Page.clipboard) {
-                ClipboardSettingsView()
-            }
-
-            Tab(NotchTab.ai.title, systemImage: NotchTab.ai.symbol, value: SettingsRouter.Page.ai) {
-                AISettingsView()
-            }
-
-            Tab(NotchTab.music.title, systemImage: NotchTab.music.symbol, value: SettingsRouter.Page.music) {
-                MusicSettingsView()
-            }
+            .toolbar(removing: .sidebarToggle)
+            .navigationSplitViewColumnWidth(min: 180, ideal: 180, max: 180)
+        } detail: {
+            page
+                .navigationTitle(router.page.title)
         }
-        .frame(width: 640, height: 440)
+        // En uzun sayfa (Genel) kaydırmadan sığsın.
+        .frame(width: 780, height: 600)
+    }
+
+    @ViewBuilder
+    private var page: some View {
+        switch router.page {
+        case .general: GeneralSettingsView()
+        case .files: FilesSettingsView()
+        case .clipboard: ClipboardSettingsView()
+        case .ai: AISettingsView()
+        case .music: MusicSettingsView()
+        }
     }
 }
 
@@ -64,31 +95,8 @@ extension OpenSettingsAction {
             }) else { return }
             window.makeKeyAndOrderFront(nil)
             window.orderFrontRegardless()
-            // Açılınca klavye odağı ilk sekmeye (Genel'in dişlisi) düşüp mavi vurgu bırakıyordu; odak kimsede kalmasın.
+            // Açılınca klavye odağı ilk öğeye düşüp mavi vurgu bırakıyordu; odak kimsede kalmasın.
             window.makeFirstResponder(nil)
-        }
-    }
-}
-
-/// Sekmenin çentik panelindeki boyutu: Orta / Büyük.
-struct PanelSizeSection: View {
-    let tab: NotchTab
-    private let settings = AppSettings.shared
-
-    var body: some View {
-        Section {
-            Picker(loc("Panel boyutu"), selection: Binding(
-                get: { settings.panelSize(for: tab) },
-                set: { settings.setPanelSize($0, for: tab) }
-            )) {
-                ForEach(PanelSize.allCases) { size in
-                    Text(size.title).tag(size)
-                }
-            }
-            .pickerStyle(.segmented)
-        } footer: {
-            Text(loc("\(tab.title) sekmesi açıkken çentik bu boyutta açılır."))
-                .foregroundStyle(.secondary)
         }
     }
 }

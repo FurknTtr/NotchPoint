@@ -25,7 +25,7 @@ final class AppSettings {
         }
     }
 
-    /// Dosyalar sekmesindeki Klasörler listesinin favorileri, kullanıcının belirlediği sırayla.
+    /// Dosyalar sekmesindeki Klasörler listesinin favorileri, eklenme sırasıyla.
     var favoriteFolderPaths: [String] = AppSettings.defaultFavoritePaths {
         didSet { save() }
     }

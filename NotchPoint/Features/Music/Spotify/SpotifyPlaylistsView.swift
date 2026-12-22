@@ -49,7 +49,7 @@ struct SpotifyPlaylistsView: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             Button(loc("Ayarlar › Müzik")) {
-                openSettings.openInFront()
+                openSettings.openInFront(.music)
             }
             .controlSize(.small)
         }

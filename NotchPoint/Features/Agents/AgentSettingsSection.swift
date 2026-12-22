@@ -41,10 +41,11 @@ struct AgentSettingsSection: View {
     }
 }
 
-/// Erişilebilirlik izni ve ne için istendiği: ajan ajan izinsiz çalışanlar ve izin isteyenler.
+/// Erişilebilirlik izni; ne için istendiği (ajan ajan) yazıya basınca açılır.
 private struct AccessibilityRow: View {
     let agents: [CodingAgent]
     private let access = AccessibilityAccess.shared
+    @State private var showsDetails = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -64,17 +65,9 @@ private struct AccessibilityRow: View {
                         .help(loc("Sistem Ayarları'nda açılan listede NotchPoint'i aç."))
                 }
             }
-            ForEach(agents) { agent in
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(verbatim: agent.name)
-                        .font(.caption.weight(.semibold))
-                    // İzin açıkken de ayrı dursunlar: hepsi aynı tikle görününce her şey izin istiyor sanılıyordu.
-                    group(loc("İzinsiz de çalışır"), agent.worksWithoutAccess, symbol: "checkmark", tint: .green)
-                    group(loc("Bu izni ister"), agent.needsAccess,
-                          symbol: access.isTrusted ? "lock.open.fill" : "lock.fill",
-                          tint: access.isTrusted ? .green : .orange)
-                }
-            }
+            DisclosureLink(title: loc("Hangi özellikler bu izni ister?"), isExpanded: $showsDetails)
+                .font(.callout)
+            if showsDetails { details }
         }
         // İzin Sistem Ayarları'nda verilir; bu satır görünürken saniyede bir bakılır.
         .task {
@@ -85,15 +78,34 @@ private struct AccessibilityRow: View {
         }
     }
 
-    @ViewBuilder
-    private func group(_ title: String, _ items: [String], symbol: String, tint: Color) -> some View {
-        if !items.isEmpty {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(.caption)
-                ForEach(items, id: \.self) { line($0, symbol: symbol, tint: tint) }
+    /// Solda izinsiz çalışanlar, sağda izin verince gelenler. İzin açıkken de ayrı dursunlar: hepsi aynı tikle
+    /// görününce her şey izin istiyor sanılıyordu.
+    private var details: some View {
+        Grid(alignment: .topLeading, horizontalSpacing: 16, verticalSpacing: 6) {
+            GridRow {
+                Text(loc("İzinsiz de çalışır"))
+                Text(loc("İzin verince"))
+            }
+            .font(.caption)
+            ForEach(agents) { agent in
+                Divider()
+                Text(verbatim: agent.name)
+                    .font(.caption.weight(.semibold))
+                GridRow {
+                    column(agent.worksWithoutAccess, symbol: "checkmark", tint: .green)
+                    column(agent.needsAccess,
+                           symbol: access.isTrusted ? "lock.open.fill" : "lock.fill",
+                           tint: access.isTrusted ? .green : .orange)
+                }
             }
         }
+    }
+
+    private func column(_ items: [String], symbol: String, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            ForEach(items, id: \.self) { line($0, symbol: symbol, tint: tint) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func line(_ text: String, symbol: String, tint: Color) -> some View {
@@ -114,14 +126,14 @@ private extension CodingAgent {
     var worksWithoutAccess: [String] {
         switch self {
         case .claudeCode: [
-            loc("Bildirimler ve son cevap"),
-            loc("İzin isteklerine İzin ver / Reddet"),
+            loc("Bildirimleri ve son cevabı görüntüleme"),
+            loc("Ajanın onay isteğini kabul etme / reddetme"),
             loc("Seçenekli soruları cevaplama"),
             loc("Oturumu ve planı açma"),
         ]
-        case .antigravity: [loc("Bildirimler ve son cevap")]
+        case .antigravity: [loc("Bildirimleri ve son cevabı görüntüleme")]
         case .codex: [
-            loc("Bildirimler ve son cevap"),
+            loc("Bildirimleri ve son cevabı görüntüleme"),
             loc("Doğru sohbeti açma"),
         ]
         }
@@ -130,18 +142,18 @@ private extension CodingAgent {
     /// Ajanın penceresine yazmayı ya da basmayı gerektirenler.
     var needsAccess: [String] {
         switch self {
-        case .claudeCode: [loc("Mesaj yazma"), loc("Çalışan işi durdurma"), loc("Tur sonundaki seçeneklere basma")]
+        case .claudeCode: [loc("Yanıt yazma"), loc("Çalışan işi durdurma"), loc("İşi bitince sorduğu soruyu cevaplama")]
         case .antigravity: [
-            loc("Mesaj yazma"),
+            loc("Yanıt yazma"),
             loc("Çalışan işi durdurma"),
-            loc("İzin isteklerine İzin ver / Reddet"),
+            loc("Ajanın onay isteğini kabul etme / reddetme"),
             loc("Seçenekli soruları cevaplama"),
             loc("Doğru sohbeti açma"),
         ]
         case .codex: [
-            loc("Mesaj yazma"),
+            loc("Yanıt yazma"),
             loc("Çalışan işi durdurma"),
-            loc("İzin isteklerine İzin ver / Reddet"),
+            loc("Ajanın onay isteğini kabul etme / reddetme"),
         ]
         }
     }
