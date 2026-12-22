@@ -93,19 +93,14 @@ enum SpotifyAPI {
 
     // MARK: - Tekrarla
 
-    /// Spotify'ın üç tekrar modu. AppleScript sadece aç/kapa bildiği için Web API ile.
-    enum RepeatMode: String, Sendable {
-        /// `context`: çalan albüm / liste / Beğenilenler başa döner.
-        case off, context, track
-    }
-
-    static func repeatMode() async throws -> RepeatMode? {
+    /// Tekrar modu AppleScript'te sadece aç/kapa olarak görünür; üç hal için Web API.
+    static func repeatMode() async throws -> MusicRepeatMode? {
         let data = try await request("GET", "/me/player")
         let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        return (object?["repeat_state"] as? String).flatMap(RepeatMode.init(rawValue:))
+        return (object?["repeat_state"] as? String).flatMap(MusicRepeatMode.init(rawValue:))
     }
 
-    static func setRepeatMode(_ mode: RepeatMode) async throws {
+    static func setRepeatMode(_ mode: MusicRepeatMode) async throws {
         _ = try await request("PUT", "/me/player/repeat", query: ["state": mode.rawValue])
     }
 

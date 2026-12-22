@@ -112,7 +112,7 @@ struct MusicTab: View {
                     Button(action: modes.toggleLike) {
                         Image(systemName: modes.likeSymbol(isLiked: isLiked))
                             .font(.system(size: 14))
-                            .foregroundStyle(isLiked ? modes.likeColor : .white.opacity(0.7))
+                            .foregroundStyle(isLiked ? modes.accentColor : .white.opacity(0.7))
                             .contentTransition(.symbolEffect(.replace))
                             .padding(3)
                             .contentShape(.rect)
@@ -208,7 +208,14 @@ struct MusicTab: View {
         let hasModeButtons = modes.isShuffling != nil || modes.repeatMode != nil
         return HStack(spacing: hasModeButtons ? (showsRightPane ? 0 : 8) : 22) {
             if let isShuffling = modes.isShuffling {
-                ControlButton(symbol: "shuffle", size: 13, isActive: isShuffling, width: 28, action: controlAction(modes.toggleShuffle))
+                ControlButton(
+                    symbol: "shuffle",
+                    size: 13,
+                    isActive: isShuffling,
+                    activeColor: modes.accentColor,
+                    width: 28,
+                    action: controlAction(modes.toggleShuffle)
+                )
                     .keyFocusRing(keyFocus == .shuffle)
                     .help(isShuffling ? loc("Karıştırmayı kapat") : loc("Karıştır"))
             }
@@ -224,6 +231,7 @@ struct MusicTab: View {
                     symbol: repeatMode == .track ? "repeat.1" : "repeat",
                     size: 13,
                     isActive: repeatMode != .off,
+                    activeColor: modes.accentColor,
                     width: 28,
                     action: controlAction(modes.cycleRepeatMode)
                 )

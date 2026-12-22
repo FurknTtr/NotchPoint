@@ -16,7 +16,7 @@ final class AppleMusicFeatures {
 
     /// `nil`: Müzik kapalı / bilinmiyor.
     private(set) var isShuffling: Bool?
-    private(set) var repeatMode: SpotifyAPI.RepeatMode?
+    private(set) var repeatMode: MusicRepeatMode?
     /// `nil`: çalan şarkı favorilenemiyor veya bilinmiyor.
     private(set) var isFavorite: Bool?
 
@@ -73,7 +73,7 @@ final class AppleMusicFeatures {
     /// Müzik'teki sıra: kapalı → tümünü tekrarla → bu şarkıyı tekrarla → kapalı.
     func cycleRepeatMode() {
         guard let current = repeatMode else { return }
-        let next: SpotifyAPI.RepeatMode = switch current {
+        let next: MusicRepeatMode = switch current {
         case .off: .context
         case .context: .track
         case .track: .off

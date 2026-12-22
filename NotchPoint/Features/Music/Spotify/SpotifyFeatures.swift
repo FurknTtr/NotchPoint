@@ -20,7 +20,7 @@ final class SpotifyFeatures {
     /// Karıştırma açık mı (`nil`: Spotify kapalı).
     private(set) var isShuffling: Bool?
     /// Tekrar modu (`nil`: bilinmiyor / bağlı değil).
-    private(set) var repeatMode: SpotifyAPI.RepeatMode?
+    private(set) var repeatMode: MusicRepeatMode?
 
     /// Yazdıkça ~0,3 sn sonra aranır (her harfte Spotify'a istek gitmesin).
     var searchText = "" {
@@ -161,7 +161,7 @@ final class SpotifyFeatures {
     /// Spotify'daki sıra: kapalı → tekrarla (albüm/liste) → sadece bu şarkı → kapalı.
     func cycleRepeatMode() {
         guard let current = repeatMode else { return }
-        let next: SpotifyAPI.RepeatMode = switch current {
+        let next: MusicRepeatMode = switch current {
         case .off: .context
         case .context: .track
         case .track: .off

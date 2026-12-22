@@ -38,8 +38,9 @@ struct MusicBubble<Icon: View>: View {
 struct ControlButton: View {
     let symbol: String
     let size: CGFloat
-    /// Aç/kapa düğmelerinde (karıştır, sıradakiler) açık hali yeşil.
+    /// Aç/kapa düğmelerinde (karıştır, tekrarla) açık hali `activeColor` renginde.
     var isActive: Bool?
+    var activeColor: Color = .green
     var width: CGFloat = 36
     let action: () -> Void
 
@@ -51,7 +52,7 @@ struct ControlButton: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .foregroundStyle(isActive == nil ? Color.white : (isActive == true ? Color.green : Color.white.opacity(0.6)))
+        .foregroundStyle(isActive == nil ? Color.white : (isActive == true ? activeColor : Color.white.opacity(0.6)))
     }
 }
 
