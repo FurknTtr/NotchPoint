@@ -121,7 +121,7 @@ struct MusicTab: View {
                     .keyFocusRing(keyFocus == .like)
                     .help(modes.likeHelp(isLiked: isLiked))
                 } else if showsLockedSpotifyButtons {
-                    lockedButton(symbol: "heart", size: 14)
+                    lockedButton(symbol: "heart", size: 14, lockOffset: CGSize(width: 1, height: 1))
                 }
             }
             Text(nowPlaying.artist)
@@ -230,26 +230,36 @@ struct MusicTab: View {
                 .keyFocusRing(keyFocus == .repeatMode)
                 .help(repeatMode == .off ? loc("Tekrarla") : repeatMode == .context ? loc("Sadece bu şarkıyı tekrarla") : loc("Tekrarı kapat"))
             } else if showsLockedSpotifyButtons {
-                lockedButton(symbol: "repeat", size: 13)
+                lockedButton(symbol: "repeat", size: 13, lockOffset: CGSize(width: 4, height: 3))
                     .frame(width: 28, height: 32)
             }
         }
         .opacity(hasControlPermission ? 1 : 0.35)
     }
 
-    /// Spotify çalıyor ama Spotify'a bağlanılmamış: beğen ve tekrarla soluk görünür, ne gerektiğini hissettirsin.
+    /// Spotify çalıyor ama Spotify'a bağlanılmamış: beğen ve tekrarla soluk ve kilitli görünür. Kilit olmadan soluk
+    /// kalp "bu şarkıyı beğenmemişsin" gibi okunuyordu.
     private var showsLockedSpotifyButtons: Bool { isSpotify && !spotify.isConnected }
 
     /// Basınca ne gerektiğini söyler; yanındaki "Bağlan" Ayarlar › Müzik'i açar (Ayarlar kendiliğinden açılmaz).
-    private func lockedButton(symbol: String, size: CGFloat) -> some View {
+    private func lockedButton(symbol: String, size: CGFloat, lockOffset: CGSize) -> some View {
         Button {
             spotify.explainLocked()
         } label: {
             Image(systemName: symbol)
                 .font(.system(size: size))
-                .foregroundStyle(.white.opacity(0.25))
+                .foregroundStyle(.white.opacity(0.35))
+                // Kilit simgenin sağ alt köşesinde, yerleşimde yer tutmadan: dar sütunda düğmeler kaymasın. Kalp aşağı
+                // doğru daraldığı için onda daha içeride durur (`lockOffset`).
+                .overlay(alignment: .bottomTrailing) {
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: 8))
+                        .foregroundStyle(.white.opacity(0.7))
+                        .offset(lockOffset)
+                }
                 .padding(3)
-                .contentShape(.rect)
+                // Basılan alan sadece sağa, kilidi içine alacak kadar taşar.
+                .contentShape(Rectangle().inset(by: -4).offset(x: 4))
         }
         .buttonStyle(.plain)
         .help(loc("Spotify'a bağlanınca açılır"))
