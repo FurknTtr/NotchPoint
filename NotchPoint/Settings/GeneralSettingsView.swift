@@ -13,6 +13,30 @@ struct GeneralSettingsView: View {
     var body: some View {
         Form {
             Section {
+                Picker(selection: $settings.language) {
+                    ForEach(AppLanguage.allCases) { language in
+                        Text(language.title).tag(language)
+                    }
+                } label: {
+                    HelpLabel(
+                        title: loc("Dil"),
+                        help: loc("Seçmezsen sistemin dili kullanılır. Dosya seçme penceresi gibi macOS'a ait yerler NotchPoint yeniden açılınca değişir.")
+                    )
+                }
+                Toggle(loc("Şarkı çalarken kapak rengini bütün sekmelerde göster"), isOn: $settings.musicBackdropEverywhere)
+                Toggle(isOn: $settings.showsCaffeinateToggle) {
+                    HelpLabel(
+                        title: loc("Panelde Caffeinate düğmesini göster"),
+                        help: loc("Açıkken Mac ve ekran boşta kalınca uyumaz (Terminal'deki caffeinate -d gibi). Kapağı kapatınca uyku yine olur. NotchPoint her açıldığında kapalı başlar. Düğme gizlenirse Caffeinate de kapanır.")
+                    )
+                }
+            } header: {
+                Text(loc("Görünüm"))
+            }
+
+            PredictionSection()
+
+            Section {
                 Toggle(loc("Mac açılınca NotchPoint'i başlat"), isOn: Binding(
                     get: { launchAtLogin.isEnabled },
                     set: { launchAtLogin.setEnabled($0) }
@@ -32,36 +56,7 @@ struct GeneralSettingsView: View {
             } header: {
                 Text(loc("Başlangıç"))
             } footer: {
-                Text(loc("NotchPoint arka planda açılır, sadece çentikte görünür. macOS bunu Sistem Ayarları › Genel › Giriş Öğeleri'nde gösterir; oradan da kapatılabilir."))
-                    .foregroundStyle(.secondary)
-            }
-
-            Section {
-                Picker(loc("Dil"), selection: $settings.language) {
-                    ForEach(AppLanguage.allCases) { language in
-                        Text(language.title).tag(language)
-                    }
-                }
-            } footer: {
-                Text(loc("Seçmezsen sistemin dili kullanılır. Dosya seçme penceresi gibi macOS'a ait yerler NotchPoint yeniden açılınca değişir."))
-                    .foregroundStyle(.secondary)
-            }
-
-            Section {
-                Toggle(loc("Kapak rengini bütün sekmelerde göster"), isOn: $settings.musicBackdropEverywhere)
-            } header: {
-                Text(loc("Müzik"))
-            } footer: {
-                Text(loc("Şarkı çalarken Müzik sekmesinin arkasındaki kapak renginde ışık diğer sekmelerde de görünür. Işığın hareketi Ayarlar › Müzik'ten açılıp kapanır."))
-                    .foregroundStyle(.secondary)
-            }
-
-            Section {
-                Toggle(loc("Panelde Caffeinate düğmesini göster"), isOn: $settings.showsCaffeinateToggle)
-            } header: {
-                Text("Caffeinate")
-            } footer: {
-                Text(loc("Açıkken Mac ve ekran boşta kalınca uyumaz (Terminal'deki caffeinate -d gibi). Kapağı kapatınca uyku yine olur. NotchPoint her açıldığında kapalı başlar. Düğme gizlenirse Caffeinate de kapanır."))
+                Text(loc("NotchPoint arka planda açılır, sadece çentikte görünür."))
                     .foregroundStyle(.secondary)
             }
         }

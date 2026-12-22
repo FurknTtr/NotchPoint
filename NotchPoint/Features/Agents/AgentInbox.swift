@@ -47,7 +47,13 @@ final class AgentInbox {
         connected = []
         if AntigravityBridge.isInstalled { connected.insert(.antigravity) }
         if ClaudeBridge.isInstalled { connected.insert(.claudeCode) }
-        if CodexBridge.isInstalled { connected.insert(.codex) }
+        if CodexBridge.isInstalled {
+            connected.insert(.codex)
+            // Ayarlar'a dönünce uyarı hemen kalksın, ilk olay beklenmesin.
+            if !AppSettings.shared.codexHooksConfirmed, CodexBridge.isApproved {
+                AppSettings.shared.codexHooksConfirmed = true
+            }
+        }
     }
 
     func setConnected(_ connected: Bool, agent: CodingAgent) {

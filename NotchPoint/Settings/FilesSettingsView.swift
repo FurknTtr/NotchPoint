@@ -11,15 +11,8 @@ struct FilesSettingsView: View {
 
     var body: some View {
         Form {
-            PanelSizeSection(tab: .files)
-
-            Section {
-                Toggle(loc("İmleç gelince Dosyalar'dan aç"), isOn: $settings.filesOpensOnEvents)
-            } header: {
-                Text(loc("Çentik açma öngörüsü"))
-            } footer: {
-                Text(loc("Yeni bir dosya inince ya da ekran görüntüsü / kaydı alınınca, imleci çentiğe getirince Dosyalar açılır (Son indirilenler ya da Son kullanılanlar). Dışarıdan dosya sürükleyince Dosyalar her zaman açılır."))
-                    .foregroundStyle(.secondary)
+            Section(loc("Görünüm")) {
+                PanelSizePicker(tab: .files)
             }
 
             favoritesSection
@@ -27,20 +20,20 @@ struct FilesSettingsView: View {
         .formStyle(.grouped)
     }
 
-    // MARK: - Favoriler
+    // MARK: - Klasörler listesi
 
-    /// Klasörler listesindeki favoriler: ekle, sil, sırala.
+    /// Çentikteki Klasörler listesinde görünecek klasörler: ekle, çıkar.
     private var favoritesSection: some View {
         let paths = settings.favoriteFolderPaths
 
         return Section {
             if paths.isEmpty {
-                Text(loc("Favori klasör yok"))
+                Text(loc("Listede klasör yok"))
                     .foregroundStyle(.secondary)
             }
 
-            ForEach(Array(paths.enumerated()), id: \.element) { index, path in
-                favoriteRow(path: path, index: index, count: paths.count)
+            ForEach(paths, id: \.self) { path in
+                favoriteRow(path: path)
             }
 
             HStack {
@@ -53,14 +46,14 @@ struct FilesSettingsView: View {
                 Button(loc("Klasör Ekle…"), action: addFavorites)
             }
         } header: {
-            Text(loc("Favori klasörler"))
+            Text(loc("Klasörler listesi"))
         } footer: {
-            Text(loc("Çentikteki Klasörler listesinde bu sırayla görünür. Takılı diskler her zaman en altta yer alır."))
+            Text(loc("Çentikteki Klasörler listesinde görünür. Takılı diskler kendiliğinden eklenir."))
                 .foregroundStyle(.secondary)
         }
     }
 
-    private func favoriteRow(path: String, index: Int, count: Int) -> some View {
+    private func favoriteRow(path: String) -> some View {
         let url = URL(filePath: path, directoryHint: .isDirectory)
         let location = FileLocations.location(for: url)
         let exists = FileManager.default.fileExists(atPath: path)
@@ -81,45 +74,14 @@ struct FilesSettingsView: View {
 
             Spacer()
 
-            // Yukarı/aşağı okları üst üste tek blok: imleç sağa sola kaymadan sıralanır.
-            VStack(spacing: 0) {
-                Button {
-                    moveFavorite(at: index, by: -1)
-                } label: {
-                    Image(systemName: "chevron.up")
-                        .font(.system(size: 9, weight: .semibold))
-                        .frame(width: 18, height: 12)
-                        .contentShape(Rectangle())
-                }
-                .disabled(index == 0)
-                .help(loc("Yukarı taşı"))
-
-                Button {
-                    moveFavorite(at: index, by: 1)
-                } label: {
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 9, weight: .semibold))
-                        .frame(width: 18, height: 12)
-                        .contentShape(Rectangle())
-                }
-                .disabled(index == count - 1)
-                .help(loc("Aşağı taşı"))
-            }
-
             Button {
-                settings.favoriteFolderPaths.remove(at: index)
+                settings.favoriteFolderPaths.removeAll { $0 == path }
             } label: {
                 Image(systemName: "minus.circle")
             }
-            .help(loc("Favorilerden çıkar"))
+            .help(loc("Listeden çıkar"))
         }
         .buttonStyle(.borderless)
-    }
-
-    private func moveFavorite(at index: Int, by offset: Int) {
-        let target = index + offset
-        guard settings.favoriteFolderPaths.indices.contains(target) else { return }
-        settings.favoriteFolderPaths.swapAt(index, target)
     }
 
     private func addFavorites() {

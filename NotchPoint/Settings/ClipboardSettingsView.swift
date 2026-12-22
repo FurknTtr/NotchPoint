@@ -14,10 +14,12 @@ struct ClipboardSettingsView: View {
 
     var body: some View {
         Form {
-            PanelSizeSection(tab: .clipboard)
+            Section(loc("Görünüm")) {
+                PanelSizePicker(tab: .clipboard)
+            }
 
             Section {
-                Picker(loc("Çevrilecek dil"), selection: $settings.translationTargetLanguage) {
+                Picker(selection: $settings.translationTargetLanguage) {
                     // Liste yüklenmeden de mevcut seçim görünsün.
                     if !translationLanguages.contains(where: { $0.minimalIdentifier == settings.translationTargetLanguage }) {
                         Text(ClipboardTranslationView.displayName(Locale.Language(identifier: settings.translationTargetLanguage)))
@@ -27,24 +29,16 @@ struct ClipboardSettingsView: View {
                         Text(ClipboardTranslationView.displayName(language))
                             .tag(language.minimalIdentifier)
                     }
+                } label: {
+                    HelpLabel(
+                        title: loc("Çevrilecek dil"),
+                        help: loc("Metin zaten bu dildeyse İngilizceye çevrilir. Dili çeviri ekranında da değiştirebilirsin. Çeviri tamamen cihazda yapılır; bir dil ilk kez kullanılırken macOS dil paketini indirmek için onay ister.")
+                    )
                 }
             } header: {
                 Text(loc("Çeviri"))
             } footer: {
-                Text(loc("Kartlara sağ tıklayıp \"Çevir\" deyince bu dile çevrilir; metin zaten bu dildeyse İngilizceye çevrilir. Çeviri ekranında dili anlık değiştirebilirsin. Çeviri tamamen cihazda yapılır; bir dil ilk kez kullanılırken macOS dil paketini indirmek için onay ister."))
-                    .foregroundStyle(.secondary)
-            }
-
-            Section {
-                Picker(loc("İmleç gelince Pano'dan aç"), selection: $settings.clipboardOpenCopies) {
-                    Text(loc("Her kopyalamada")).tag(1)
-                    Text(loc("2 veya daha fazla kopyalamada")).tag(2)
-                    Text(loc("Hiç")).tag(0)
-                }
-            } header: {
-                Text(loc("Çentik açma öngörüsü"))
-            } footer: {
-                Text(loc("Başka bir uygulamada kopyaladıktan sonra imleci çentiğe getirince Pano'dan açılır. \"2 veya daha fazla\" seçiliyse 10 dakika içinde en az iki kopyalama gerekir; tek kopyalama sayılmaz. Sayım Pano'yu görünce sıfırlanır."))
+                Text(loc("Karta sağ tıklayıp \"Çevir\" deyince bu dile çevrilir."))
                     .foregroundStyle(.secondary)
             }
 
@@ -55,7 +49,7 @@ struct ClipboardSettingsView: View {
             } header: {
                 Text(loc("Uzun metinler"))
             } footer: {
-                Text(loc("Bu sınırı geçen metinler ayrıca dosya olarak da kaydedilir ve panelden sürüklenebilir: düz metin .txt, biçimli metin .rtf, görselli metin .rtfd. Görseller her zaman .png olarak kaydedilir."))
+                Text(loc("Bu sınırı geçen metinler dosya olarak da kaydedilir (.txt, .rtf ya da .rtfd) ve panelden sürüklenebilir."))
                     .foregroundStyle(.secondary)
             }
 
@@ -78,7 +72,7 @@ struct ClipboardSettingsView: View {
             } header: {
                 Text(loc("Geçmiş"))
             } footer: {
-                Text(loc("İğneli kartlar bu sayıya girmez ve temizlenmez. Şifre yöneticilerinin gizli olarak işaretlediği kopyalamalar hiçbir zaman kaydedilmez."))
+                Text(loc("İğneli kartlar sayılmaz ve temizlenmez. Şifre yöneticilerinin gizli işaretlediği kopyalamalar hiç kaydedilmez."))
                     .foregroundStyle(.secondary)
             }
         }

@@ -41,10 +41,11 @@ struct AgentSettingsSection: View {
     }
 }
 
-/// Erişilebilirlik izni ve ne için istendiği: ajan ajan izinsiz çalışanlar ve izin isteyenler.
+/// Erişilebilirlik izni; ne için istendiği (ajan ajan) yazıya basınca açılır.
 private struct AccessibilityRow: View {
     let agents: [CodingAgent]
     private let access = AccessibilityAccess.shared
+    @State private var showsDetails = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -64,17 +65,9 @@ private struct AccessibilityRow: View {
                         .help(loc("Sistem Ayarları'nda açılan listede NotchPoint'i aç."))
                 }
             }
-            ForEach(agents) { agent in
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(verbatim: agent.name)
-                        .font(.caption.weight(.semibold))
-                    // İzin açıkken de ayrı dursunlar: hepsi aynı tikle görününce her şey izin istiyor sanılıyordu.
-                    group(loc("İzinsiz de çalışır"), agent.worksWithoutAccess, symbol: "checkmark", tint: .green)
-                    group(loc("Bu izni ister"), agent.needsAccess,
-                          symbol: access.isTrusted ? "lock.open.fill" : "lock.fill",
-                          tint: access.isTrusted ? .green : .orange)
-                }
-            }
+            DisclosureLink(title: loc("Hangi özellikler bu izni ister?"), isExpanded: $showsDetails)
+                .font(.callout)
+            if showsDetails { details }
         }
         // İzin Sistem Ayarları'nda verilir; bu satır görünürken saniyede bir bakılır.
         .task {
@@ -85,15 +78,34 @@ private struct AccessibilityRow: View {
         }
     }
 
-    @ViewBuilder
-    private func group(_ title: String, _ items: [String], symbol: String, tint: Color) -> some View {
-        if !items.isEmpty {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(.caption)
-                ForEach(items, id: \.self) { line($0, symbol: symbol, tint: tint) }
+    /// Solda izinsiz çalışanlar, sağda izin verince gelenler. İzin açıkken de ayrı dursunlar: hepsi aynı tikle
+    /// görününce her şey izin istiyor sanılıyordu.
+    private var details: some View {
+        Grid(alignment: .topLeading, horizontalSpacing: 16, verticalSpacing: 6) {
+            GridRow {
+                Text(loc("İzinsiz de çalışır"))
+                Text(loc("İzin verince"))
+            }
+            .font(.caption)
+            ForEach(agents) { agent in
+                Divider()
+                Text(verbatim: agent.name)
+                    .font(.caption.weight(.semibold))
+                GridRow {
+                    column(agent.worksWithoutAccess, symbol: "checkmark", tint: .green)
+                    column(agent.needsAccess,
+                           symbol: access.isTrusted ? "lock.open.fill" : "lock.fill",
+                           tint: access.isTrusted ? .green : .orange)
+                }
             }
         }
+    }
+
+    private func column(_ items: [String], symbol: String, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            ForEach(items, id: \.self) { line($0, symbol: symbol, tint: tint) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func line(_ text: String, symbol: String, tint: Color) -> some View {
@@ -114,14 +126,14 @@ private extension CodingAgent {
     var worksWithoutAccess: [String] {
         switch self {
         case .claudeCode: [
-            loc("Bildirimler ve son cevap"),
-            loc("İzin isteklerine İzin ver / Reddet"),
+            loc("Bildirimleri ve son cevabı görüntüleme"),
+            loc("Ajanın onay isteğini kabul etme / reddetme"),
             loc("Seçenekli soruları cevaplama"),
             loc("Oturumu ve planı açma"),
         ]
-        case .antigravity: [loc("Bildirimler ve son cevap")]
+        case .antigravity: [loc("Bildirimleri ve son cevabı görüntüleme")]
         case .codex: [
-            loc("Bildirimler ve son cevap"),
+            loc("Bildirimleri ve son cevabı görüntüleme"),
             loc("Doğru sohbeti açma"),
         ]
         }
@@ -130,87 +142,97 @@ private extension CodingAgent {
     /// Ajanın penceresine yazmayı ya da basmayı gerektirenler.
     var needsAccess: [String] {
         switch self {
-        case .claudeCode: [loc("Mesaj yazma"), loc("Çalışan işi durdurma"), loc("Tur sonundaki seçeneklere basma")]
+        case .claudeCode: [loc("Yanıt yazma"), loc("Çalışan işi durdurma"), loc("İşi bitince sorduğu soruyu cevaplama")]
         case .antigravity: [
-            loc("Mesaj yazma"),
+            loc("Yanıt yazma"),
             loc("Çalışan işi durdurma"),
-            loc("İzin isteklerine İzin ver / Reddet"),
+            loc("Ajanın onay isteğini kabul etme / reddetme"),
             loc("Seçenekli soruları cevaplama"),
             loc("Doğru sohbeti açma"),
         ]
         case .codex: [
-            loc("Mesaj yazma"),
+            loc("Yanıt yazma"),
             loc("Çalışan işi durdurma"),
-            loc("İzin isteklerine İzin ver / Reddet"),
+            loc("Ajanın onay isteğini kabul etme / reddetme"),
         ]
         }
     }
 }
 
-/// Ajanın çentik ışığı rengi: renk seçici, varsayılana dön, dene. Renk değiştikçe çentik önizleme olarak yanar.
+/// Ajanın çentik ışığı rengi: renk seçici, varsayılana dön. Renk değiştikçe çentik önizleme olarak yanar,
+/// o yüzden ayrı bir "Dene" düğmesi yok.
 private struct GlowColorControls: View {
     let agent: CodingAgent
-    private let settings = AppSettings.shared
-    @State private var previewTask: Task<Void, Never>?
-
-    private var color: Binding<Color> {
-        Binding {
-            _ = settings.agentGlowColors // değişince görünüm yenilensin
-            return agent.glowColor
-        } set: { newValue in
-            // Renk seçici açılırken aynı rengi geri yazabiliyor; değişmediyse kaydetme (yoksa "Varsayılan"
-            // kendiliğinden çıkıyordu). Marka rengine denk gelirse özel renk silinir.
-            guard let hex = newValue.hexString, hex != agent.glowColor.hexString else { return }
-            agent.setGlowColor(hex == agent.defaultGlowColor.hexString ? nil : newValue)
-            schedulePreview()
-        }
-    }
 
     var body: some View {
-        // Sağa hizalı: "Varsayılan" çıkınca renk kutusu ve Dene yerinden oynamasın diye solda çıkar.
+        // "Varsayılan" solda çıkar: renk kutusu yerinden oynamasın.
         HStack(spacing: 8) {
-            Spacer(minLength: 0)
             if agent.hasCustomGlowColor {
                 Button(loc("Varsayılan")) {
                     agent.setGlowColor(nil)
-                    schedulePreview()
+                    AgentInbox.shared.previewGlow(for: agent)
                 }
+                .buttonStyle(.borderless)
+                .foregroundStyle(.secondary)
             }
-            ColorPicker(loc("Işık rengi"), selection: color, supportsOpacity: false)
-                .labelsHidden()
-                .help(loc("Işık rengi"))
-            Button(loc("Dene")) { AgentInbox.shared.previewGlow(for: agent) }
+            Button {
+                GlowColorPanel.shared.show(for: agent)
+            } label: {
+                Capsule()
+                    .fill(agent.glowColor)
+                    .strokeBorder(.primary.opacity(0.2))
+                    .frame(width: 34, height: 14)
+                    .padding(3)
+                    .background(Capsule().fill(.primary.opacity(0.1)))
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(loc("Işık rengi"))
+            .help(loc("Bu ajan seslenince çentiğin yanacağı renk. Seçtikçe çentik o renkte yanar."))
         }
-        .font(.caption)
+        .font(.callout)
         .controlSize(.small)
-    }
-
-    /// Renk seçici sürüklenirken art arda değer gelir; durunca bir kez yanar.
-    private func schedulePreview() {
-        previewTask?.cancel()
-        previewTask = Task {
-            try? await Task.sleep(for: .milliseconds(350))
-            guard !Task.isCancelled else { return }
-            AgentInbox.shared.previewGlow(for: agent)
+        // Ajanın bağlantısı kesilince, sayfa değişince ya da Ayarlar kapanınca palet ortada kalmasın.
+        .onDisappear { GlowColorPanel.shared.close(for: agent) }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { note in
+            if (note.object as? NSWindow)?.identifier?.rawValue.contains("Settings_window") == true {
+                GlowColorPanel.shared.close(for: agent)
+            }
         }
     }
 }
 
-/// Codex yeni hook'ları kullanıcı kendisinde onaylayana kadar çalıştırmıyor; ilk olay gelene kadar hatırlatılır.
+/// Codex yeni hook'ları kullanıcı kendisinde onaylayana kadar çalıştırmıyor; onay görülene kadar hatırlatılır.
 private struct CodexTrustHint: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// Sarı yazı açık görünümde okunmuyor.
+    private var tint: Color { colorScheme == .dark ? .yellow : .orange }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(loc("Son bir adım: Codex yeni hook'ları senden onay almadan çalıştırmaz. ChatGPT ayarlarında soldaki Kodlama › Hook'lar sayfasını açıp NotchPoint'in hook'larını onayla."))
+        HStack(spacing: 12) {
+            Text(loc("Son bir adım: ChatGPT ayarlarında Kodlama › Hook'lar sayfasını açıp NotchPoint'in hook'larını onayla."))
                 .font(.caption)
-                .foregroundStyle(.orange)
+                .foregroundStyle(tint)
                 .fixedSize(horizontal: false, vertical: true)
-            Button(loc("ChatGPT ayarlarını aç")) {
+            Spacer(minLength: 0)
+            Button {
                 // Uygulama doğrudan Hook'lar sayfasını açan bir adres tanımıyor (izinli bölümler listesinde yok).
                 if let url = URL(string: "codex://settings") { NSWorkspace.shared.open(url) }
+            } label: {
+                HStack(spacing: 4) {
+                    Text(loc("ChatGPT ayarlarını aç"))
+                    Image(systemName: "arrow.up.right")
+                }
             }
             .font(.caption)
             .controlSize(.small)
+            .fixedSize()
         }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(RoundedRectangle(cornerRadius: 8).fill(tint.opacity(0.08)))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(tint.opacity(0.25)))
     }
 }
 
@@ -222,34 +244,53 @@ private struct AgentSettingsRow: View {
         found.apps.map(\.name).formatted(.list(type: .and).locale(AppLanguage.current.locale))
     }
 
+    private var isConnected: Bool { inbox.connected.contains(found.agent) }
+    private static let iconSize: CGFloat = 32
+    private static let spacing: CGFloat = 10
+
     var body: some View {
-        HStack(spacing: 10) {
-            if let icon = found.apps.first?.icon {
-                Image(nsImage: icon)
-                    .resizable()
-                    .frame(width: 28, height: 28)
-            }
-            VStack(alignment: .leading, spacing: 1) {
-                // Bağlantı durumu adın hemen yanında.
-                HStack(spacing: 10) {
-                    Text(verbatim: found.agent.name)
-                    connectButton
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: Self.spacing) {
+                Group {
+                    if let icon = found.apps.first?.icon {
+                        Image(nsImage: icon).resizable()
+                    } else {
+                        Color.clear
+                    }
                 }
-                Text(loc("\(appNames) uygulamasında"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                .frame(width: Self.iconSize, height: Self.iconSize)
+
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(spacing: 6) {
+                        Text(verbatim: found.agent.name)
+                        if isConnected {
+                            Circle()
+                                .fill(.green)
+                                .frame(width: 6, height: 6)
+                                .help(loc("Bağlı"))
+                                .accessibilityLabel(loc("Bağlı"))
+                        }
+                    }
+                    Text(loc("\(appNames) uygulamasında"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                controls
+            }
+
+            // Sadece gerektiğinde, adın hizasından başlar.
+            Group {
                 if let error = inbox.connectionErrors[found.agent] {
                     Text(error)
                         .font(.caption)
                         .foregroundStyle(.orange)
                 }
-                if found.agent == .codex, inbox.connected.contains(.codex), !AppSettings.shared.codexHooksConfirmed {
+                if found.agent == .codex, isConnected, !AppSettings.shared.codexHooksConfirmed {
                     CodexTrustHint()
-                        .padding(.top, 3)
                 }
-                GlowColorControls(agent: found.agent)
-                    .padding(.top, 3)
             }
+            .padding(.leading, Self.iconSize + Self.spacing)
         }
     }
 
@@ -262,19 +303,19 @@ private struct AgentSettingsRow: View {
     }
 
     /// Bağla: ajanın ayar dosyasına NotchPoint köprüsünü yazar (AntigravityBridge / ClaudeBridge / CodexBridge). Kes: geri siler.
+    /// Bağlı olmayan ajan çentiği yakmaz, rengi de görünmez.
     @ViewBuilder
-    private var connectButton: some View {
-        if inbox.connected.contains(found.agent) {
-            HStack(spacing: 8) {
-                Label(loc("Bağlı"), systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
+    private var controls: some View {
+        if isConnected {
+            HStack(spacing: 14) {
+                GlowColorControls(agent: found.agent)
                 Button(loc("Kes")) { inbox.setConnected(false, agent: found.agent) }
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.secondary)
+                    .font(.callout)
             }
-            .font(.caption)
-            .controlSize(.small)
         } else {
             Button(loc("Bağla")) { inbox.setConnected(true, agent: found.agent) }
-                .controlSize(.small)
                 .help(connectHelp)
         }
     }

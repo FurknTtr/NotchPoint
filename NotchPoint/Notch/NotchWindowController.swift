@@ -440,7 +440,7 @@ final class NotchWindowController {
             viewModel.flashGlow(agent)
             recordWhileClosed(.agent)
         case .preview(let agent):
-            viewModel.flashGlow(agent)
+            viewModel.previewGlow(agent)
         }
     }
 

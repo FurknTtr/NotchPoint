@@ -38,6 +38,18 @@ struct HookSettingsFile {
         return Set(hooks.filter { ($0.value as? [[String: Any]] ?? []).contains { isOurs($0) } }.keys)
     }
 
+    /// Kayıtlarımızın dosyadaki yeri: olay, kaçıncı grup, gruptaki kaçıncı hook.
+    var installedPositions: [(event: String, group: Int, hook: Int)] {
+        guard let settings = try? read(), let hooks = settings["hooks"] as? [String: Any] else { return [] }
+        return hooks.flatMap { event, value in
+            (value as? [[String: Any]] ?? []).enumerated().flatMap { group, content in
+                (content["hooks"] as? [[String: Any]] ?? []).enumerated()
+                    .filter { isOurHook($0.element) }
+                    .map { (event, group, $0.offset) }
+            }
+        }
+    }
+
     /// `ours`: olay adı → hook kaydı (`command` burada eklenir). Kayıttaki `matcher` gruba yazılır.
     func install(_ ours: [(event: String, hook: [String: Any])], script: String) throws {
         var settings = try read()

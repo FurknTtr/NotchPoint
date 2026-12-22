@@ -24,6 +24,7 @@ struct NotchRootView: View {
                 width: viewModel.closedSize.width - viewModel.bottomCornerRadius * 2,
                 color: viewModel.glowAgent?.glowColor ?? .clear,
                 trigger: viewModel.glowTrigger,
+                previewColor: viewModel.glowPreviewAgent?.glowColor,
                 waitingColors: viewModel.isOpen || viewModel.isGlowing ? [] : AgentInbox.shared.unseenWaitingAgents.map(\.glowColor)
             )
                 .padding(.top, viewModel.shapeSize.height)

@@ -15,6 +15,8 @@ struct NotchGlow: View {
     let width: CGFloat
     let color: Color
     let trigger: Int
+    /// Ayarlar'da seçilmekte olan renk; varken ışık sabit yanar.
+    let previewColor: Color?
     let waitingColors: [Color]
 
     /// Bildirimin iki parlaması ve kısa bir ara.
@@ -27,6 +29,10 @@ struct NotchGlow: View {
                     .frame(width: GlowLight.size(width).width, height: GlowLight.size(width).height)
                     .transition(.opacity)
             }
+            if let previewColor {
+                GlowLight(width: width, color: previewColor)
+                    .transition(.opacity)
+            }
             GlowLight(width: width, color: color)
                 .phaseAnimator([0.0, 1.0, 0.4, 1.0, 0.0], trigger: trigger) { content, phase in
                     content
@@ -37,6 +43,7 @@ struct NotchGlow: View {
                 }
         }
         .animation(.easeOut(duration: 0.3), value: waitingColors)
+        .animation(.easeOut(duration: 0.3), value: previewColor == nil)
         .allowsHitTesting(false)
     }
 }
@@ -47,7 +54,7 @@ private struct GlowLight: View, Equatable {
     let width: CGFloat
     let color: Color
 
-    private static let depth: CGFloat = 7
+    private static let depth: CGFloat = 9
 
     static func size(_ width: CGFloat) -> CGSize {
         CGSize(width: width * 1.08, height: depth * 2.2)
@@ -61,13 +68,12 @@ private struct GlowLight: View, Equatable {
             edge
                 .fill(color)
                 .frame(width: Self.size(width).width, height: Self.size(width).height)
-                .blur(radius: 14)
-                .opacity(0.75)
+                .blur(radius: 11)
             edge
-                .fill(color.mix(with: .white, by: 0.35))
+                .fill(color.mix(with: .white, by: 0.3))
                 .frame(width: width * 0.85, height: Self.depth)
-                .blur(radius: 7)
-                .opacity(0.6)
+                .blur(radius: 5)
+                .opacity(0.9)
         }
         .compositingGroup()
     }
@@ -147,7 +153,7 @@ private final class SlowPulseView: NSView {
     /// Sırası gelince bir kez yanıp söner, öbürleri bitene kadar sönük bekler.
     private static func pulse(turn: Int, of count: Int, start: CFTimeInterval) -> CAAnimation {
         let pulse = CAKeyframeAnimation(keyPath: "opacity")
-        pulse.values = [0, 0.85, 0, 0]
+        pulse.values = [0, 1, 0, 0]
         pulse.keyTimes = [0, 0.5 / Double(count), 1 / Double(count), 1].map { NSNumber(value: $0) }
         pulse.timingFunctions = Array(repeating: CAMediaTimingFunction(name: .easeInEaseOut), count: 3)
         pulse.duration = period * Double(count)

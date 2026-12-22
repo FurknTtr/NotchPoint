@@ -1,6 +1,16 @@
 {
   "sourceLanguage" : "tr",
   "strings" : {
+    "\"2 veya daha fazla\" seçiliyse 10 dakika içinde en az iki kopyalama gerekir, tek kopyalama sayılmaz. Sayım Pano'yu görünce sıfırlanır." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With \"2 or more\", at least two copies within 10 minutes are needed; a single copy doesn't count. The count resets when you see the Clipboard."
+          }
+        }
+      }
+    },
     "%@ aracını kullanmak istiyor" : {
       "localizations" : {
         "en" : {
@@ -37,16 +47,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't read %@; the file was left untouched."
-          }
-        }
-      }
-    },
-    "%@ sekmesi açıkken çentik bu boyutta açılır." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The notch opens at this size when the %@ tab is open."
           }
         }
       }
@@ -250,6 +250,16 @@
         }
       }
     },
+    "Ajan izin isteyince, soru sorunca ya da işi bitince" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When an agent asks for permission, asks a question or finishes"
+          }
+        }
+      }
+    },
     "Ajan uygulamalarına yazma izni" : {
       "localizations" : {
         "en" : {
@@ -266,6 +276,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connect agents"
+          }
+        }
+      }
+    },
+    "Ajanın onay isteğini kabul etme / reddetme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approving / denying the agent's requests"
           }
         }
       }
@@ -420,16 +440,6 @@
         }
       }
     },
-    "Aşağı taşı" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move down"
-          }
-        }
-      }
-    },
     "Bağla" : {
       "localizations" : {
         "en" : {
@@ -500,12 +510,12 @@
         }
       }
     },
-    "Başka bir uygulamada kopyaladıktan sonra imleci çentiğe getirince Pano'dan açılır. \"2 veya daha fazla\" seçiliyse 10 dakika içinde en az iki kopyalama gerekir; tek kopyalama sayılmaz. Sayım Pano'yu görünce sıfırlanır." : {
+    "Başka bir uygulamada kopyalama yapınca" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "After you copy in another app, the notch opens on Clipboard when you move the pointer to it. With \"2 or more\", at least two copies within 10 minutes are needed; a single copy doesn't count. The count resets once you see Clipboard."
+            "value" : "When you copy in another app"
           }
         }
       }
@@ -600,22 +610,12 @@
         }
       }
     },
-    "Bildirimler ve son cevap" : {
+    "Bildirimleri ve son cevabı görüntüleme" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Notifications and the latest reply"
-          }
-        }
-      }
-    },
-    "Bir ajan izin istediğinde, soru sorduğunda ya da işini bitirdiğinde, imleci çentiğe getirince AI açılır. Çentiğin ajanın renginde yanıp sönmesi bu ayardan bağımsız." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When an agent asks for permission, asks a question or finishes, the notch opens on AI when you move the pointer to it. The notch flashing in the agent's color doesn't depend on this."
+            "value" : "Viewing notifications and the latest reply"
           }
         }
       }
@@ -660,6 +660,16 @@
         }
       }
     },
+    "Bu ajan seslenince çentiğin yanacağı renk. Seçtikçe çentik o renkte yanar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The color the notch lights up in when this agent calls. The notch lights up as you pick."
+          }
+        }
+      }
+    },
     "Bu filtrede kart yok" : {
       "localizations" : {
         "en" : {
@@ -676,16 +686,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No text found in this image."
-          }
-        }
-      }
-    },
-    "Bu izni ister" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Needs this permission"
           }
         }
       }
@@ -710,12 +710,12 @@
         }
       }
     },
-    "Bu sınırı geçen metinler ayrıca dosya olarak da kaydedilir ve panelden sürüklenebilir: düz metin .txt, biçimli metin .rtf, görselli metin .rtfd. Görseller her zaman .png olarak kaydedilir." : {
+    "Bu sınırı geçen metinler dosya olarak da kaydedilir (.txt, .rtf ya da .rtfd) ve panelden sürüklenebilir." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Texts over this limit are also saved as files: plain text as .txt, rich text as .rtf, text with images as .rtfd. Images are always saved as .png."
+            "value" : "Texts over this limit are also saved as a file (.txt, .rtf or .rtfd) that you can drag from the panel."
           }
         }
       }
@@ -958,16 +958,6 @@
         }
       }
     },
-    "Dene" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Try"
-          }
-        }
-      }
-    },
     "Desk adı" : {
       "localizations" : {
         "en" : {
@@ -1058,6 +1048,16 @@
         }
       }
     },
+    "Dinamik: genel hız şarkının temposundan (BPM), şarkı içindeki dalgalanma zamanlı sözlerden gelir. Bunun için sözler arka planda yüklenir, şarkının adı ve sanatçısı tempo için Deezer'a sorulur. Tempo bulunamazsa sadece sözlere, söz de yoksa Orta hıza göre akar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dynamic: the overall speed comes from the song's tempo (BPM) and the movement within the song from its timed lyrics. For this, lyrics load in the background and the song's title and artist are looked up on Deezer for the tempo. Without a tempo it follows the lyrics alone, and without lyrics it moves at Medium."
+          }
+        }
+      }
+    },
     "Diğer sekmeler" : {
       "localizations" : {
         "en" : {
@@ -1094,6 +1094,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "wants to change a file"
+          }
+        }
+      }
+    },
+    "Dosya inince ya da ekran görüntüsü / kaydı alınınca" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When a file is downloaded or a screenshot / recording is taken"
           }
         }
       }
@@ -1304,26 +1314,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yes, Clear"
-          }
-        }
-      }
-    },
-    "Favori klasör yok" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No favorite folders"
-          }
-        }
-      }
-    },
-    "Favori klasörler" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Favorite folders"
           }
         }
       }
@@ -1558,6 +1548,16 @@
         }
       }
     },
+    "Hangi özellikler bu izni ister?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which features need this permission?"
+          }
+        }
+      }
+    },
     "Hareketli görünüm" : {
       "localizations" : {
         "en" : {
@@ -1678,22 +1678,22 @@
         }
       }
     },
+    "Işığı yak" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light up"
+          }
+        }
+      }
+    },
     "Işığın hızı" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Light speed"
-          }
-        }
-      }
-    },
-    "Kapak rengini bütün sekmelerde göster" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show the cover color on every tab"
           }
         }
       }
@@ -1708,12 +1708,12 @@
         }
       }
     },
-    "Kartlara sağ tıklayıp \"Çevir\" deyince bu dile çevrilir; metin zaten bu dildeyse İngilizceye çevrilir. Çeviri ekranında dili anlık değiştirebilirsin. Çeviri tamamen cihazda yapılır; bir dil ilk kez kullanılırken macOS dil paketini indirmek için onay ister." : {
+    "Karta sağ tıklayıp \"Çevir\" deyince bu dile çevrilir." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Right-click a card and choose \"Translate\" to translate it into this language; if the text is already in this language, it's translated into English (or Turkish if this is English). You can switch languages on the translation screen. Everything is translated on your device; the first time a language is used, macOS asks to download its language pack."
+            "value" : "Right-click a card and choose \"Translate\" to translate it into this language."
           }
         }
       }
@@ -1888,12 +1888,12 @@
         }
       }
     },
-    "Klavyedeki medya tuşlarıyla (F7, F8, F9) şarkıyı değiştirince ya da durdurunca, imleci çentiğe getirince Müzik açılır." : {
+    "Klasörler listesi" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "After you change or pause the song with the media keys (F7, F8, F9), the notch opens on Music when you move the pointer to it."
+            "value" : "Folders list"
           }
         }
       }
@@ -1988,6 +1988,26 @@
         }
       }
     },
+    "Listede klasör yok" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No folders in the list"
+          }
+        }
+      }
+    },
+    "Listeden çıkar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from list"
+          }
+        }
+      }
+    },
     "Listeler alınamadı." : {
       "localizations" : {
         "en" : {
@@ -2038,6 +2058,16 @@
         }
       }
     },
+    "Medya tuşlarına basınca (F7, F8, F9)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you press the media keys (F7, F8, F9)"
+          }
+        }
+      }
+    },
     "Mesaj gönderilemedi, uygulamanın kendisinden gönder." : {
       "localizations" : {
         "en" : {
@@ -2048,12 +2078,12 @@
         }
       }
     },
-    "Mesaj yazma" : {
+    "Metin zaten bu dildeyse İngilizceye çevrilir. Dili çeviri ekranında da değiştirebilirsin. Çeviri tamamen cihazda yapılır; bir dil ilk kez kullanılırken macOS dil paketini indirmek için onay ister." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sending messages"
+            "value" : "Text already in this language is translated into English. You can also change the language on the translation screen. Translation happens entirely on this Mac; the first time a language is used, macOS asks to download its language pack."
           }
         }
       }
@@ -2082,12 +2112,12 @@
       "comment" : "The name of the app.",
       "isCommentAutoGenerated" : true
     },
-    "NotchPoint arka planda açılır, sadece çentikte görünür. macOS bunu Sistem Ayarları › Genel › Giriş Öğeleri'nde gösterir; oradan da kapatılabilir." : {
+    "NotchPoint arka planda açılır, sadece çentikte görünür." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NotchPoint opens in the background and only shows in the notch. macOS lists it in System Settings › General › Login Items, where it can also be turned off."
+            "value" : "NotchPoint opens in the background and only shows in the notch."
           }
         }
       }
@@ -2496,12 +2526,12 @@
         }
       }
     },
-    "Son bir adım: Codex yeni hook'ları senden onay almadan çalıştırmaz. ChatGPT ayarlarında soldaki Kodlama › Hook'lar sayfasını açıp NotchPoint'in hook'larını onayla." : {
+    "Son bir adım: ChatGPT ayarlarında Kodlama › Hook'lar sayfasını açıp NotchPoint'in hook'larını onayla." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "One last step: Codex doesn't run new hooks until you approve them. In ChatGPT settings, open the Hooks page in the sidebar and approve NotchPoint's hooks."
+            "value" : "One last step: open the Hooks page in ChatGPT settings and approve NotchPoint's hooks."
           }
         }
       }
@@ -2810,16 +2840,6 @@
         }
       }
     },
-    "Tur sonundaki seçeneklere basma" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Picking end-of-turn choices"
-          }
-        }
-      }
-    },
     "Tümü" : {
       "localizations" : {
         "en" : {
@@ -2950,6 +2970,16 @@
         }
       }
     },
+    "Yanıt yazma" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Writing replies"
+          }
+        }
+      }
+    },
     "Yazma: %@" : {
       "localizations" : {
         "en" : {
@@ -2966,16 +2996,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Create a new Desk"
-          }
-        }
-      }
-    },
-    "Yeni bir dosya inince ya da ekran görüntüsü / kaydı alınınca, imleci çentiğe getirince Dosyalar açılır (Son indirilenler ya da Son kullanılanlar). Dışarıdan dosya sürükleyince Dosyalar her zaman açılır." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "After a new download or a screenshot / screen recording, the notch opens on Files when you move the pointer to it (Recent downloads or Recents). Dragging a file in from outside always opens Files."
           }
         }
       }
@@ -3006,16 +3026,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copy path: %@"
-          }
-        }
-      }
-    },
-    "Yukarı taşı" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move up"
           }
         }
       }
@@ -3214,12 +3224,12 @@
         }
       }
     },
-    "Çentikteki Klasörler listesinde bu sırayla görünür. Takılı diskler her zaman en altta yer alır." : {
+    "Çentikteki Klasörler listesinde görünür. Takılı diskler kendiliğinden eklenir." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shown in the notch's Folders list in this order. Mounted disks always come last."
+            "value" : "Shown in the Folders list in the notch. Connected disks are added automatically."
           }
         }
       }
@@ -3314,42 +3324,12 @@
         }
       }
     },
-    "İmleç gelince AI'dan aç" : {
+    "İmleç gelince çentik, en son olan şeye göre ilgili sekmeden açılır. Dışarıdan dosya sürükleyince her zaman Dosyalar açılır." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open on AI when the pointer arrives"
-          }
-        }
-      }
-    },
-    "İmleç gelince Dosyalar'dan aç" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open on Files when the pointer arrives"
-          }
-        }
-      }
-    },
-    "İmleç gelince Müzik'ten aç" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open on Music when the pointer arrives"
-          }
-        }
-      }
-    },
-    "İmleç gelince Pano'dan aç" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open Clipboard when the pointer arrives"
+            "value" : "When the pointer arrives, the notch opens on the tab that matches what happened last. Dragging a file in always opens Files."
           }
         }
       }
@@ -3394,16 +3374,6 @@
         }
       }
     },
-    "İzin isteklerine İzin ver / Reddet" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow / Deny permission requests"
-          }
-        }
-      }
-    },
     "İzin ver" : {
       "localizations" : {
         "en" : {
@@ -3420,6 +3390,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Allowed"
+          }
+        }
+      }
+    },
+    "İzin verince" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With permission"
           }
         }
       }
@@ -3444,12 +3424,12 @@
         }
       }
     },
-    "İğneli kartlar bu sayıya girmez ve temizlenmez. Şifre yöneticilerinin gizli olarak işaretlediği kopyalamalar hiçbir zaman kaydedilmez." : {
+    "İğneli kartlar sayılmaz ve temizlenmez. Şifre yöneticilerinin gizli işaretlediği kopyalamalar hiç kaydedilmez." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pinned cards don't count toward this number and aren't cleared. Copies that password managers mark as private are never saved."
+            "value" : "Pinned cards aren't counted or cleared. Copies that password managers mark as hidden are never saved."
           }
         }
       }
@@ -3474,6 +3454,16 @@
         }
       }
     },
+    "İşi bitince sorduğu soruyu cevaplama" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answering the question it asks when done"
+          }
+        }
+      }
+    },
     "İşini bitirdi" : {
       "localizations" : {
         "en" : {
@@ -3484,22 +3474,22 @@
         }
       }
     },
-    "Şarkı çalarken Müzik sekmesinin arkasındaki kapak renginde ışık diğer sekmelerde de görünür. Işığın hareketi Ayarlar › Müzik'ten açılıp kapanır." : {
+    "Şarkı çalarken arkadaki ışık ve Müzik düğmesinin çevresi hareket eder. Varsayılan olarak macOS'un \"Hareketi azalt\" ayarına uyar." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "While a song plays, the light in the cover's color behind the Music tab also shows on the other tabs. Its motion is turned on or off in Settings › Music."
+            "value" : "While a song plays, the light in the background and the outline of the Music button move. By default it follows macOS's \"Reduce motion\" setting."
           }
         }
       }
     },
-    "Şarkı çalarken Müzik sekmesinin arkasındaki kapak renginde ışık kayar, sekme çubuğundaki Müzik düğmesinin çevresi kapak renginde titreşir (Müzik seçiliyken beyazla birlikte). Kapalıyken ikisi de sabit durur. Varsayılan olarak macOS'un \"Hareketi azalt\" ayarına uyar. Dinamik: genel hız şarkının temposundan (BPM), şarkı içindeki dalgalanma zamanlı sözlerden gelir; bunun için sözler arka planda yüklenir, şarkının adı ve sanatçısı tempo için Deezer'a sorulur. Tempo bulunamazsa sadece sözlere, söz de yoksa Orta hıza göre akar." : {
+    "Şarkı çalarken kapak rengini bütün sekmelerde göster" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "While a song plays, the light in the cover's color drifts behind the Music tab and the Music button in the tab bar vibrates in the cover's color (along with white when Music is selected). When off, both stay still. By default it follows macOS's \"Reduce motion\" setting. Dynamic: the overall speed comes from the song's tempo (BPM) and the movement within the song from its timed lyrics; for this, lyrics load in the background and the song's title and artist are looked up on Deezer for the tempo. Without a tempo it follows the lyrics alone, and without lyrics it moves at Medium."
+            "value" : "Show the cover's color in all tabs while music plays"
           }
         }
       }
