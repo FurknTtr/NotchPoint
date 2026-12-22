@@ -105,7 +105,9 @@ struct DeskPane: View {
                     if landing?.entryID == item.entryID { landingTarget = frame }
                 }
         } else {
-            missingCell(item)
+            MissingFileCell(name: item.name) {
+                browser.desks.remove(entryID: item.entryID, from: deskID)
+            }
         }
     }
 
@@ -152,31 +154,6 @@ struct DeskPane: View {
             return DeskDrag.provider(for: file, entryID: entryID, deskID: deskID)
         }
         return cellActions
-    }
-
-    /// Asıl dosya silinmiş: soluk gösterilir, sadece kısayol kaldırılabilir.
-    private func missingCell(_ item: DeskItem) -> some View {
-        VStack(spacing: 2) {
-            Image(systemName: "questionmark.folder")
-                .font(.system(size: 22, weight: .light))
-                .frame(width: Self.thumbnailSize, height: Self.thumbnailSize)
-            Text(item.name)
-                .font(.system(size: 9))
-                .lineLimit(1)
-                .truncationMode(.middle)
-            Text(loc("bulunamadı"))
-                .font(.system(size: 8))
-                .lineLimit(1)
-        }
-        .foregroundStyle(.white.opacity(0.35))
-        .padding(Self.thumbnailInset)
-        .frame(width: FileCell.size.width, height: FileCell.size.height)
-        .contentShape(RoundedRectangle(cornerRadius: 8))
-        .contextMenu {
-            Button(loc("Desk'ten Çıkar")) {
-                browser.desks.remove(entryID: item.entryID, from: deskID)
-            }
-        }
     }
 }
 
