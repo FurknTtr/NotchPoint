@@ -138,7 +138,7 @@ NotchPoint/
 │   ├── Files/      Dosyalar (Desks/, List/)
 │   ├── Clipboard/  Pano (Drag/: macOS 26+ ve 15–25 için toplu sürükleme)
 │   ├── Agents/     AI ajan paneli (Claude/, Codex/, Gemini/)
-│   ├── Music/      Müzik, sözler, görünüm (Spotify/, Deezer/)
+│   ├── Music/      Müzik, sözler, görünüm (Spotify/, AppleMusic/, Deezer/)
 │   └── Caffeinate/
 ├── Settings/       Ayarlar penceresi ve kayıt
 └── Shared/         Ortak yardımcılar

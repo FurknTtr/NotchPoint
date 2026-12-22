@@ -156,7 +156,7 @@ enum AppleMusicController {
 
     nonisolated struct PlaybackModes: Sendable {
         let isShuffling: Bool
-        let repeatMode: SpotifyAPI.RepeatMode
+        let repeatMode: MusicRepeatMode
         /// `nil`: çalan şarkı favorilenemiyor (ör. radyo yayını).
         let isFavorite: Bool?
     }
@@ -177,7 +177,7 @@ enum AppleMusicController {
         guard let parts = await AppleScriptRunner.run(script)?.stringValue?.components(separatedBy: separator),
               parts.count == 3
         else { return nil }
-        let repeatMode: SpotifyAPI.RepeatMode = switch parts[1] {
+        let repeatMode: MusicRepeatMode = switch parts[1] {
         case "one": .track
         case "all": .context
         default: .off
@@ -192,7 +192,7 @@ enum AppleMusicController {
 
     static func setShuffling(_ isOn: Bool) async { await send("set shuffle enabled to \(isOn)") }
 
-    static func setRepeatMode(_ mode: SpotifyAPI.RepeatMode) async {
+    static func setRepeatMode(_ mode: MusicRepeatMode) async {
         let value = switch mode {
         case .off: "off"
         case .context: "all"
