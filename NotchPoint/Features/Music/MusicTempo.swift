@@ -63,9 +63,11 @@ final class MusicTempo {
     /// Çalan şarkının söz doluluğu (0–1); zamanlı sözü yoksa ya da henüz gelmediyse `nil`.
     private(set) var vocalFill: Double?
 
-    /// Alt / üst sınır: en yavaş Sakin'den biraz yavaş, en hızlı Hızlı'dan daha hızlı (güçlü ışık ~1,8 sn).
+    /// Alt / üst sınır: en yavaş Sakin'den biraz yavaş, en hızlı Hızlı'dan daha hızlı (güçlü ışık ~1,3 sn).
+    /// Üst sınır önce 2,2'ydi (~1,8 sn): rap'te sözlü yerin çoğu ona dayanıyordu (Lose Yourself'te 93 satırın 89'u),
+    /// satırlar arası fark görünmüyordu. 3,0 deneniyor (2026-12-23).
     private let slowest = 0.4
-    private let fastest = 2.2
+    private let fastest = 3.0
     /// Saniyede bu kadar hece söyleniyorsa Orta hız (45 şarkının sözlü kısımlarının ortancası 2,09).
     private let mediumSyllablesPerSecond = 2.0
     /// Bundan uzun boşluk sözsüz bölüm sayılır.
