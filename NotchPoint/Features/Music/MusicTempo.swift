@@ -46,6 +46,10 @@ enum MusicMotionSpeed: String, Codable, CaseIterable, Identifiable {
 ///   Şarkının kendi ortalamasına bölünmez: öyle yapılınca her şarkı ortalamada BPM'de kalıyordu; Haberin Yok Ölüyorum'da
 ///   (128 BPM) müzik arada coşuyor ama söz girince ağırlaşıyor, ışık bunu göstermiyordu. Sözler ile BPM'in pek ilgisi
 ///   yok (40 şarkıda ölçüldü). BPM yoksa sadece sözler.
+/// - Söz doluluğu (şarkının ne kadarı söylenerek geçiyor: sözlü satırların süresi ÷ şarkının süresi) sözlü yerdeki
+///   çarpanın etkisini ayarlar: çarpan = 1 + (hece/sn ÷ 2 − 1) × doluluk. Baştan sona söz olan şarkıda (Believer ~%93)
+///   söz ışığı tam sürükler; müziği ağır basan şarkıda (Seven Nation Army ~%48) yarı yarıya, gerisi BPM'in hızı.
+///   Deneme (2026-12-23): yoğunluk "karışım" gibi düşünülünce çıktı (yayvan hız = sesli hız × doluluk).
 /// - Sözler gelene kadar (tampon) ve zamanlı sözü olmayan şarkıda BPM varsa onun hızı, yoksa Orta.
 /// - Sözler yalnızca Hareketli görünüm açık ve hız Dinamik iken, şarkı değişince arka planda yüklenir; yoksa
 ///   eskisi gibi sadece Sözler paneli açılınca.
@@ -56,6 +60,8 @@ final class MusicTempo {
 
     /// Orta'ya göre çarpan (1 = Orta).
     private(set) var rate: Double = 1
+    /// Çalan şarkının söz doluluğu (0–1); zamanlı sözü yoksa ya da henüz gelmediyse `nil`.
+    private(set) var vocalFill: Double?
 
     /// Alt / üst sınır: en yavaş Sakin'den biraz yavaş, en hızlı Hızlı'dan daha hızlı (güçlü ışık ~1,8 sn).
     private let slowest = 0.4
@@ -65,8 +71,8 @@ final class MusicTempo {
     /// Bundan uzun boşluk sözsüz bölüm sayılır.
     private let instrumentalGap = 9.0
 
-    /// Şarkının sözlü kısımlarının ortalama hızı ve dili (şarkı başına bir kez hesaplanır).
-    @ObservationIgnored private var songAverage: (trackID: String, rate: Double, isEnglish: Bool)?
+    /// Şarkının sözlü kısımlarının ortalama hızı, dili ve söz doluluğu (şarkı başına bir kez hesaplanır).
+    @ObservationIgnored private var songAverage: (trackID: String, rate: Double, isEnglish: Bool, fill: Double?)?
     /// ReccoBeats'ten ya da Deezer'dan gelen BPM ve (sadece ReccoBeats'te) enerji; şarkı başına bir kez sorulur
     /// (`nil`: yok ya da henüz gelmedi).
     @ObservationIgnored private var songBPM: (trackID: String, tempo: ReccoBeatsBPM.Tempo?)?
@@ -123,17 +129,23 @@ final class MusicTempo {
         requestBPM()
         guard let trackID = nowPlaying.trackID else { return 1 }
         let base = songBPM?.trackID == trackID ? songBPM?.tempo.map(bpmRate) : nil
+        if songAverage?.trackID != trackID, vocalFill != nil { vocalFill = nil }
 
         guard case .loaded(let lyrics) = LyricsStore.shared.state, lyrics.isSynced else { return base ?? 1 }
         if songAverage?.trackID != trackID {
             let isEnglish = Syllables.isEnglish(lyrics.synced.filter { !Self.isInstrumental($0) }.map(\.text))
-            songAverage = (trackID, rate(of: lyrics.synced[...], isEnglish: isEnglish) ?? 1, isEnglish)
+            let fill = vocalFill(of: lyrics.synced, duration: nowPlaying.duration)
+            songAverage = (trackID, rate(of: lyrics.synced[...], isEnglish: isEnglish) ?? 1, isEnglish, fill)
+            vocalFill = fill
         }
         let average = songAverage?.rate ?? 1
         let local = localRate(in: lyrics.synced, at: nowPlaying.position(at: .now), isEnglish: songAverage?.isEnglish ?? false)
-        // Sözsüz yerde BPM'in hızı (BPM yoksa şarkının ortalama söz hızı), sözlü yerde ikisinin çarpımı.
+        // Sözsüz yerde BPM'in hızı (BPM yoksa şarkının ortalama söz hızı), sözlü yerde ikisinin çarpımı; söz
+        // çarpanının etkisi doluluk kadar.
         guard let base else { return local ?? average }
-        return clamped(base * (local ?? 1))
+        guard let local else { return base }
+        let fill = songAverage?.fill ?? 1
+        return clamped(base * (1 + (local - 1) * fill))
     }
 
     /// BPM'in hızı (120 = Orta), enerjiyle yükseltilir ya da düşürülür: enerji 0–1, 0,5'in üstü / altı kadar yüzde
@@ -187,6 +199,18 @@ final class MusicTempo {
         }
         guard seconds > 0 else { return nil }
         return clamped(Double(syllables) / seconds / mediumSyllablesPerSecond)
+    }
+
+    /// Sözlü satırların süresi ÷ şarkının süresi (♪, 0,3 sn'den kısa ve 9 sn'den uzun satırlar sayılmaz, `rate(of:)` gibi).
+    private func vocalFill(of lines: [Lyrics.Line], duration: Double) -> Double? {
+        guard duration > 0 else { return nil }
+        var seconds = 0.0
+        for (line, next) in zip(lines, lines.dropFirst()) {
+            let gap = next.time - line.time
+            guard !Self.isInstrumental(line), gap > 0.3, gap < instrumentalGap else { continue }
+            seconds += gap
+        }
+        return min(seconds / duration, 1)
     }
 
     /// LRCLIB'deki boş satırlar (`Lyrics.parseLRC` onları ♪ yapar): sözsüz ara.
