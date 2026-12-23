@@ -106,6 +106,17 @@ struct MusicTab: View {
         .animation(.snappy, value: showsLyrics)
         .animation(.snappy, value: showsSearch)
         .overlayPreferenceValue(ArtistNameAnchorKey.self) { ArtistChoicesOverlay(anchor: $0) }
+        // GEÇİCİ (deneme için, kaldırılacak): ışığın o anki hızı.
+        .overlay(alignment: .topTrailing) {
+            Text(String(format: "×%.2f", MusicTempo.shared.rate))
+                .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                .foregroundStyle(.white.opacity(0.8))
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(.black.opacity(0.35), in: Capsule())
+                .padding(.trailing, 12)
+                .allowsHitTesting(false)
+        }
     }
 
     private var info: some View {
