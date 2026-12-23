@@ -62,6 +62,8 @@ final class MusicTempo {
     private(set) var rate: Double = 1
     /// Çalan şarkının söz doluluğu (0–1); zamanlı sözü yoksa ya da henüz gelmediyse `nil`.
     private(set) var vocalFill: Double?
+    /// GEÇİCİ (deneme için, kaldırılacak): doluluk hesaba katılmasaydı ışığın hızı; Müzik sekmesindeki etiket gösterir.
+    private(set) var rateWithoutFill: Double = 1
 
     /// Alt / üst sınır: en yavaş Sakin'den biraz yavaş, en hızlı Hızlı'dan daha hızlı (güçlü ışık ~1,3 sn).
     /// Üst sınır önce 2,2'ydi (~1,8 sn): rap'te sözlü yerin çoğu ona dayanıyordu (Lose Yourself'te 93 satırın 89'u),
@@ -119,21 +121,23 @@ final class MusicTempo {
     private func refresh() {
         // Eşik yok: önceden 0,08'den küçük değişiklikler uygulanmıyordu, satırdan satıra farkı yutuyordu. Hız değişince
         // ışık yerinden atlamaz, sadece akışı hızlanır / yavaşlar (`MusicBackdrop`); hız satır içinde sabit.
-        let newRate = currentRate()
+        let (newRate, withoutFill) = currentRate()
         if newRate != rate { rate = newRate }
+        if withoutFill != rateWithoutFill { rateWithoutFill = withoutFill }
     }
 
-    private func currentRate() -> Double {
-        if let fixed = settings.musicMotionSpeed.fixedRate { return fixed }
+    /// Işığın hızı ve (GEÇİCİ) doluluk katılmasaydı olacak hızı.
+    private func currentRate() -> (rate: Double, withoutFill: Double) {
+        if let fixed = settings.musicMotionSpeed.fixedRate { return (fixed, fixed) }
         let nowPlaying = NowPlaying.shared
         // Seçim sonradan Dinamik yapıldıysa sözler ve BPM burada istenir (varsa bir şey yapmaz).
         LyricsStore.shared.load(for: nowPlaying)
         requestBPM()
-        guard let trackID = nowPlaying.trackID else { return 1 }
+        guard let trackID = nowPlaying.trackID else { return (1, 1) }
         let base = songBPM?.trackID == trackID ? songBPM?.tempo.map(bpmRate) : nil
         if songAverage?.trackID != trackID, vocalFill != nil { vocalFill = nil }
 
-        guard case .loaded(let lyrics) = LyricsStore.shared.state, lyrics.isSynced else { return base ?? 1 }
+        guard case .loaded(let lyrics) = LyricsStore.shared.state, lyrics.isSynced else { return (base ?? 1, base ?? 1) }
         if songAverage?.trackID != trackID {
             let isEnglish = Syllables.isEnglish(lyrics.synced.filter { !Self.isInstrumental($0) }.map(\.text))
             let fill = vocalFill(of: lyrics.synced, duration: nowPlaying.duration)
@@ -144,10 +148,10 @@ final class MusicTempo {
         let local = localRate(in: lyrics.synced, at: nowPlaying.position(at: .now), isEnglish: songAverage?.isEnglish ?? false)
         // Sözsüz yerde BPM'in hızı (BPM yoksa şarkının ortalama söz hızı), sözlü yerde ikisinin çarpımı; söz
         // çarpanının etkisi doluluk kadar.
-        guard let base else { return local ?? average }
-        guard let local else { return base }
+        guard let base else { return (local ?? average, local ?? average) }
+        guard let local else { return (base, base) }
         let fill = songAverage?.fill ?? 1
-        return clamped(base * (1 + (local - 1) * fill))
+        return (clamped(base * (1 + (local - 1) * fill)), clamped(base * local))
     }
 
     /// BPM'in hızı (120 = Orta), enerjiyle yükseltilir ya da düşürülür: enerji 0–1, 0,5'in üstü / altı kadar yüzde

@@ -106,9 +106,11 @@ struct MusicTab: View {
         .animation(.snappy, value: showsLyrics)
         .animation(.snappy, value: showsSearch)
         .overlayPreferenceValue(ArtistNameAnchorKey.self) { ArtistChoicesOverlay(anchor: $0) }
-        // GEÇİCİ (deneme için, kaldırılacak): ışığın o anki hızı.
+        // GEÇİCİ (deneme için, kaldırılacak): ışığın o anki hızı (ışık "dolulukla" olanla akar), doluluk katılmasaydı
+        // olacak hızı ve şarkının söz doluluğu.
         .overlay(alignment: .topTrailing) {
-            Text(String(format: "×%.2f", MusicTempo.shared.rate))
+            Text(String(format: "dolulukla ×%.2f · doluluksuz ×%.2f", MusicTempo.shared.rate, MusicTempo.shared.rateWithoutFill)
+                 + (MusicTempo.shared.vocalFill.map { String(format: " · söz %%%.0f", $0 * 100) } ?? ""))
                 .font(.system(size: 11, weight: .semibold).monospacedDigit())
                 .foregroundStyle(.white.opacity(0.8))
                 .padding(.horizontal, 6)
