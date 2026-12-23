@@ -8,7 +8,9 @@ import NaturalLanguage
 
 /// Söz satırlarındaki hece sayısı (Dinamik ışık hızı için hece/sn).
 ///
-/// - Türkçe ve İngilizce dışındaki dillerde ünlüler sayılır: Türkçede her hecede tek ünlü var, tam tutar.
+/// - Türkçe ve İngilizce dışındaki dillerde ünlüler sayılır: Türkçede her hecede tek ünlü var, tam tutar. Uzatılan
+///   ses tek hece: aynı harf yan yana tekrarlanıyorsa bir sayılır ("Eeeey", "Oo-ooo" 1 hece; önceden 4 ve 5 sayılıyordu,
+///   nida satırları olduğundan hızlı görünüyordu). Türkçede aynı ünlü yan yana çok az gelir (saat, maaş).
 /// - İngilizcede yazılış heceyi tam göstermez ("time" tek hece); yan yana ünlüler bir sayılır, okunmayan sonlar
 ///   ("love", "loved", "times") düşülür. Tahmindir, bazı kelimelerde şaşar.
 /// - Kelime değil hece: Türkçe kelimeler uzun, kelime/sn Türkçe şarkıları olduğundan yavaş gösterir.
@@ -32,7 +34,13 @@ nonisolated enum Syllables {
     private static let vowels = Set("aeıioöuüâîûáàäéèêëíìïóòôúùû")
 
     private static func byVowels(_ word: Substring) -> Int {
-        word.reduce(0) { $0 + (vowels.contains($1) ? 1 : 0) }
+        var count = 0
+        var previous: Character?
+        for letter in word where letter.isLetter {
+            if vowels.contains(letter), letter != previous { count += 1 }
+            previous = letter
+        }
+        return count
     }
 
     private static func english(_ word: Substring) -> Int {
