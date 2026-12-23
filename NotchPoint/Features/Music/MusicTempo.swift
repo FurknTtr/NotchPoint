@@ -72,8 +72,11 @@ final class MusicTempo {
     private let fastest = 3.0
     /// Saniyede bu kadar hece söyleniyorsa Orta hız (45 şarkının sözlü kısımlarının ortancası 2,09).
     private let mediumSyllablesPerSecond = 2.0
-    /// Bundan uzun boşluk sözsüz bölüm sayılır.
-    private let instrumentalGap = 9.0
+    /// Bir satırın en fazla bu kadarı sözlü sayılır; satır (sonraki satıra kadar) daha uzunsa kalanı sözsüz.
+    /// Önceden 9 sn'den uzun satır tamamen sözsüz sayılıyordu: en ağır anlar, uzatılan satırlar, ışığı müziğin hızına
+    /// çıkarıyordu (Paramparça'da 11,5 sn'lik "paramparça" uzatması). Artık ilk 9 sn'si sözlü: 8,9 sn'lik satır ile
+    /// 9,1 sn'lik satır arasında uçurum yok.
+    private let longestLine = 9.0
 
     /// Şarkının sözlü kısımlarının ortalama hızı, dili ve söz doluluğu (şarkı başına bir kez hesaplanır).
     @ObservationIgnored private var songAverage: (trackID: String, rate: Double, isEnglish: Bool, fill: Double?)?
@@ -199,22 +202,22 @@ final class MusicTempo {
         var seconds = 0.0
         for (line, next) in zip(lines, lines.dropFirst()) {
             let gap = next.time - line.time
-            guard !Self.isInstrumental(line), gap > 0.3, gap < instrumentalGap else { continue }
+            guard !Self.isInstrumental(line), gap > 0.3 else { continue }
             syllables += Syllables.count(in: line.text, isEnglish: isEnglish)
-            seconds += gap
+            seconds += min(gap, longestLine)
         }
         guard seconds > 0 else { return nil }
         return clamped(Double(syllables) / seconds / mediumSyllablesPerSecond)
     }
 
-    /// Sözlü satırların süresi ÷ şarkının süresi (♪, 0,3 sn'den kısa ve 9 sn'den uzun satırlar sayılmaz, `rate(of:)` gibi).
+    /// Sözlü satırların süresi ÷ şarkının süresi (♪ ve 0,3 sn'den kısa satırlar sayılmaz, uzun satırın en fazla 9 sn'si; `rate(of:)` gibi).
     private func vocalFill(of lines: [Lyrics.Line], duration: Double) -> Double? {
         guard duration > 0 else { return nil }
         var seconds = 0.0
         for (line, next) in zip(lines, lines.dropFirst()) {
             let gap = next.time - line.time
-            guard !Self.isInstrumental(line), gap > 0.3, gap < instrumentalGap else { continue }
-            seconds += gap
+            guard !Self.isInstrumental(line), gap > 0.3 else { continue }
+            seconds += min(gap, longestLine)
         }
         return min(seconds / duration, 1)
     }
@@ -231,14 +234,11 @@ final class MusicTempo {
     /// - Tek satır denendi: kısa satırda fırlıyor (Bu Akşam'da 0,4 sn'lik "İçerim ben" ×0,59 → ×2,2), sonunda susulan
     ///   satırda çöküyor (Lose Yourself'te "Look" ×0,4). İki satır hem geçişi kademeli yapar hem bunları tamponlar.
     private func localRate(in lines: [Lyrics.Line], at position: Double, isEnglish: Bool) -> Double? {
-        let current = lines.lastIndex { $0.time <= position }
-        let next = current.map { $0 + 1 } ?? 0
-        // Sözsüz yer: şarkının girişi, ♪ arası, uzun boşluk ya da son satırdan sonrası.
-        guard next < lines.count, lines[next].time - position < instrumentalGap,
-              current.map({ !Self.isInstrumental(lines[$0]) }) ?? true else { return nil }
-
-        guard let current else { return nil }
-        // Satırın süresi sonraki satırın başına kadar: iki satır için onun da sonrakine kadar.
+        // Sözsüz yer: şarkının girişi, ♪ arası, uzun satırın 9 sn'den sonrası ya da son satırdan sonrası.
+        guard let current = lines.lastIndex(where: { $0.time <= position }), !Self.isInstrumental(lines[current]),
+              current + 1 < lines.count, position - lines[current].time < longestLine else { return nil }
+        let next = current + 1
+        // Satırın süresi sonraki satırın başına kadar (en fazla 9 sn): iki satır için onun da sonrakine kadar.
         return rate(of: lines[current...min(next + 1, lines.count - 1)], isEnglish: isEnglish)
     }
 }
