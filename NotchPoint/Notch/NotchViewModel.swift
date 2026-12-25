@@ -123,6 +123,14 @@ final class NotchViewModel {
         if isOpen, selectedTab == .clipboard { onClipboardSeen?() }
     }
 
+    /// Panel kapalıyken bekleyen olayın sekmesi: imleç gelince bu sekme açılacak (`LatestEvent`).
+    var upcomingTab: NotchTab?
+
+    /// İmzadaki noktanın sekmesi: açıkken seçili sekme, kapalıyken açılacak olan.
+    var signatureTab: NotchTab {
+        isOpen ? selectedTab : upcomingTab ?? selectedTab
+    }
+
     var hasNotch = true
     var closedSize = CGSize(width: 185, height: 32)
 

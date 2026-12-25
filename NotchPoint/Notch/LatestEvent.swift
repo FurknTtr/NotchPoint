@@ -28,11 +28,23 @@ final class LatestEvent {
 
     private var latest: (kind: Kind, date: Date)?
     private let lifetime: TimeInterval = 10 * 60
+    private var expiryTask: Task<Void, Never>?
+
+    /// Bekleyen olayın sekmesi değişince: olay gelince, panel açılıp görülünce ya da 10 dakika dolup unutulunca.
+    var onPendingTabChange: ((NotchTab?) -> Void)?
     /// Pano en son görüldüğünden beri yapılan kopyalamalar (son 10 dakika).
     private var copies: [Date] = []
 
     func record(_ kind: Kind) {
         latest = (kind, .now)
+        onPendingTabChange?(kind.tab)
+        expiryTask?.cancel()
+        expiryTask = Task { [weak self, lifetime] in
+            try? await Task.sleep(for: .seconds(lifetime))
+            guard !Task.isCancelled, let self else { return }
+            latest = nil
+            onPendingTabChange?(nil)
+        }
     }
 
     /// Kopyalama, ayardaki sayıya 10 dakika içinde ulaşınca olay olur; ulaşmazsa hiç olmamış sayılır
@@ -49,7 +61,11 @@ final class LatestEvent {
 
     /// Panel açılırken: geçerli bir olay varsa onu verir. Her durumda olayı siler.
     func take() -> Kind? {
-        defer { latest = nil }
+        defer {
+            latest = nil
+            expiryTask?.cancel()
+            onPendingTabChange?(nil)
+        }
         guard let latest, Date.now.timeIntervalSince(latest.date) < lifetime else { return nil }
         return latest.kind
     }

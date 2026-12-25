@@ -82,6 +82,7 @@ final class NotchWindowController {
             self.latestEvent.recordCopy(needed: AppSettings.shared.clipboardOpenCopies)
         }
         viewModel.onClipboardSeen = { [weak self] in self?.latestEvent.clipboardSeen() }
+        latestEvent.onPendingTabChange = { [weak self] in self?.viewModel.upcomingTab = $0 }
         filesBrowser.recents.onNewDownload = { [weak self] in self?.recordWhileClosed(.download) }
         filesBrowser.captures.onNewCapture = { [weak self] in self?.recordWhileClosed(.screenCapture) }
         NowPlaying.shared.onUserChange = { [weak self] in self?.recordWhileClosed(.music) }

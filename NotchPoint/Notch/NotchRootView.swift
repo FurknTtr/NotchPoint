@@ -69,15 +69,10 @@ struct NotchRootView: View {
                     .transition(.opacity)
             }
 
-            // Çentikteki imza (açık ve kapalı): gerçek ekranda kamera çentiğinin arkasında kalır,
-            // sadece ekran görüntülerinde görünür. Açıkken sekmeler çentiğin iki yanında
-            // durduğu için orta boş kalır, yazı yine kameranın arkasına denk gelir.
-            if viewModel.hasNotch {
-                Text("NotchPoint")
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.9))
-                    .frame(height: viewModel.closedSize.height)
-            }
+            // İmza (açık ve kapalı): çentikli ekranda kameranın arkasında kalır, sadece ekran görüntülerinde
+            // görünür; çentiksiz ekranda hapın içinde durur. Nokta, imleç gelince açılacak sekmenin renginde.
+            NotchSignature(tab: viewModel.signatureTab)
+                .frame(height: viewModel.closedSize.height)
 
             if viewModel.showsMusicIndicator {
                 ClosedMusicIndicator(viewModel: viewModel)
@@ -152,6 +147,23 @@ struct NotchContentView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+}
+
+/// Ortadaki "● NotchPoint" yazısı.
+private struct NotchSignature: View {
+    let tab: NotchTab
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Circle()
+                .fill(tab.tint)
+                .frame(width: 7, height: 7)
+                .animation(.easeInOut(duration: 0.3), value: tab)
+            Text("NotchPoint")
+                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.9))
         }
     }
 }
