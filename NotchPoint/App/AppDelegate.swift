@@ -17,5 +17,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ClipboardMonitor.shared.start()
         // Çalan şarkı da (kapalı çentikteki gösterge için).
         NowPlaying.shared.start()
+
+        #if DEBUG
+        // `open … --args -warningGallery` ile açılınca vitrin kendiliğinden gelir (menü çubuğu simgesi gizli kalabiliyor).
+        if CommandLine.arguments.contains("-warningGallery") { WarningGallery.show() }
+        #endif
     }
 }

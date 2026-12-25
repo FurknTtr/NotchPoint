@@ -92,6 +92,28 @@
         }
       }
     },
+    "%lld görsel alınamadı" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Couldn't get %lld image"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Couldn't get %lld images"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld görsel alınamadı. Bu görseller sadece tarayıcının içinde duruyor (Gemini ve ChatGPT görselleri gibi), dışarıdan indirilemez. Görsele sağ tıklayıp \"Görseli Kopyala\" dersen ayrıca kaydedilir." : {
       "localizations" : {
         "en" : {
@@ -1514,6 +1536,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Images are locked, only the text can be edited"
+          }
+        }
+      }
+    },
+    "Görseller çok büyük" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Images too large"
           }
         }
       }

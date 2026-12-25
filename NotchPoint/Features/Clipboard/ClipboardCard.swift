@@ -23,6 +23,9 @@ struct ClipboardCard: View {
     static let height: CGFloat = 96
 
     @State private var isHovered = false
+    /// İmlecin üstünde durduğu uyarı; kısa bir beklemeden sonra açıklaması kartın üstünde açılır.
+    @State private var hoveredWarning: CardWarning?
+    @State private var shownWarning: CardWarning?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -48,8 +51,49 @@ struct ClipboardCard: View {
                     .transition(.opacity)
             }
         }
+        // Uyarının tam açıklaması: sistemin ipucu (`.help`) 1–2 sn bekletiyordu, `quickHint` gibi 0,3 sn sonra çıkar.
+        // Tek satırlık ipucuna sığmadığı için kartın üstünü kaplar; kartın içinde kalır, komşu kartların altına girmez.
+        .overlay {
+            if let shownWarning {
+                warningDetail(shownWarning)
+                    .transition(.opacity)
+                    .allowsHitTesting(false)
+            }
+        }
+        .animation(.easeOut(duration: 0.12), value: shownWarning)
+        .task(id: hoveredWarning) {
+            guard let hoveredWarning else {
+                shownWarning = nil
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(300))
+            if !Task.isCancelled { shownWarning = hoveredWarning }
+        }
         .contentShape(RoundedRectangle(cornerRadius: 10))
         .onHover { isHovered = $0 }
+    }
+
+    private var warnings: [CardWarning] {
+        var warnings: [CardWarning] = []
+        if let count = item.webImageCount, count > 0 { warnings.append(.webImages(count)) }
+        if item.imagesTooLarge == true { warnings.append(.tooLarge) }
+        return warnings
+    }
+
+    private func warningDetail(_ warning: CardWarning) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label(warning.short, systemImage: warning.symbol)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.orange)
+            Text(warning.detail)
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(.white)
+                .fixedSize(horizontal: false, vertical: true)
+                .minimumScaleFactor(0.8)
+        }
+        .padding(8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Color(white: 0.2)))
     }
 
     // MARK: - Parçalar
@@ -60,18 +104,22 @@ struct ClipboardCard: View {
                 .resizable()
                 .frame(width: 14, height: 14)
 
-            if isNaming {
-                ClipboardNameField(item: item, onFinish: onNamed)
-            } else if let name = item.name {
-                Text(verbatim: name)
-                    .fontWeight(.medium)
-                    .foregroundStyle(ClipboardPinControls.nameColor)
-                    .lineLimit(1)
-            } else {
-                Text(item.date, format: .relative(presentation: .named))
-                    .foregroundStyle(.white.opacity(0.4))
-                    .lineLimit(1)
+            // İsim ve tarih yer kavgasında önce gelir: uyarı simgesiyle iki harfine kadar kısalır, sonra bunlar kısalır.
+            Group {
+                if isNaming {
+                    ClipboardNameField(item: item, onFinish: onNamed)
+                } else if let name = item.name {
+                    Text(verbatim: name)
+                        .fontWeight(.medium)
+                        .foregroundStyle(ClipboardPinControls.nameColor)
+                        .lineLimit(1)
+                } else {
+                    Text(item.date, format: .relative(presentation: .named))
+                        .foregroundStyle(.white.opacity(0.4))
+                        .lineLimit(1)
+                }
             }
+            .layoutPriority(1)
 
             Spacer(minLength: 4)
 
@@ -80,16 +128,14 @@ struct ClipboardCard: View {
                     .foregroundStyle(.white.opacity(0.55))
             }
 
-            if let webImageCount = item.webImageCount, webImageCount > 0 {
-                Label("\(webImageCount)", systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(.orange.opacity(0.8))
-                    .help(loc("\(webImageCount) görsel alınamadı. Bu görseller sadece tarayıcının içinde duruyor (Gemini ve ChatGPT görselleri gibi), dışarıdan indirilemez. Görsele sağ tıklayıp \"Görseli Kopyala\" dersen ayrıca kaydedilir."))
-            }
-
-            if item.imagesTooLarge == true {
-                Image(systemName: "photo.badge.exclamationmark")
-                    .foregroundStyle(.orange.opacity(0.8))
-                    .help(loc("Görseller çok büyük olduğu için kaydedilmedi (kopyalama başına 20 MB sınırı). Metin kaydedildi; görsellerin yerinde \"\(HTMLSanitizer.imagePlaceholder)\" işareti var."))
+            ForEach(warnings, id: \.self) { warning in
+                Label(warning.short, systemImage: warning.symbol)
+                    .foregroundStyle(.orange.opacity(0.85))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    // En kısa hâli: simge + iki harf ("⚠ 3 g…"); imleç gelince tamamı açılır.
+                    .frame(minWidth: CardWarning.minWidth, alignment: .leading)
+                    .onHover { hoveredWarning = $0 ? warning : (hoveredWarning == warning ? nil : hoveredWarning) }
             }
 
             // Sürüklenebilir dosyası olanlar: dosya türü rozeti.
@@ -197,5 +243,39 @@ enum AppIconCache {
         let icon = NSWorkspace.shared.icon(forFile: appURL.path(percentEncoded: false))
         cache.setObject(icon, forKey: bundleID as NSString)
         return icon
+    }
+}
+
+/// Pano kartının üst satırındaki uyarı: simge + kısa yazı, imleçle tam açıklama.
+enum CardWarning: Hashable {
+    /// Tarayıcıdan kopyalanan görsellerin bir kısmı alınamadı.
+    case webImages(Int)
+    /// Kopyalamanın görselleri 20 MB'ı geçti, sadece metin kaydedildi.
+    case tooLarge
+
+    /// Kartın üst satırı dolunca uyarının kısalabileceği en dar hâl: simge + iki harf ve üç nokta.
+    static let minWidth: CGFloat = 38
+
+    var symbol: String {
+        switch self {
+        case .webImages: "exclamationmark.triangle"
+        case .tooLarge: "photo.badge.exclamationmark"
+        }
+    }
+
+    var short: String {
+        switch self {
+        case .webImages(let count): loc("\(count) görsel alınamadı")
+        case .tooLarge: loc("Görseller çok büyük")
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .webImages(let count):
+            loc("\(count) görsel alınamadı. Bu görseller sadece tarayıcının içinde duruyor (Gemini ve ChatGPT görselleri gibi), dışarıdan indirilemez. Görsele sağ tıklayıp \"Görseli Kopyala\" dersen ayrıca kaydedilir.")
+        case .tooLarge:
+            loc("Görseller çok büyük olduğu için kaydedilmedi (kopyalama başına 20 MB sınırı). Metin kaydedildi; görsellerin yerinde \"\(HTMLSanitizer.imagePlaceholder)\" işareti var.")
+        }
     }
 }
