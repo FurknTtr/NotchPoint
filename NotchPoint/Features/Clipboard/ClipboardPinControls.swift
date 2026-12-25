@@ -38,8 +38,11 @@ struct ClipboardPinControls: View {
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(item.isPinned ? Self.pinTint : .white.opacity(0.45))
                     .frame(width: 16, height: 14)
+                    // Tıklama alanı simgeden büyük, yerleşim aynı (bkz. kartın göz düğmesi). Solda isim etiketi var.
+                    .padding(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 6))
                     .contentShape(Rectangle())
             }
+            .padding(EdgeInsets(top: -6, leading: 0, bottom: -6, trailing: -6))
             .help(item.isPinned ? loc("İğneyi kaldır") : loc("İğnele"))
             .opacity(item.isPinned || isCardHovered ? 1 : 0)
         }

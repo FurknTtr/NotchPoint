@@ -124,14 +124,18 @@ struct ClipboardCard: View {
     }
 
     private var previewButton: some View {
+        // Tıklama alanı simgeden büyük (küçük alanda biraz ıskalayınca tıklama karta düşüp kopyalıyordu); eksi dolgu
+        // yerleşimi değiştirmez. Sağa az taşar: hemen yanında iğne var.
         Button(action: onPreview) {
             Image(systemName: "eye")
                 .font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.45))
                 .frame(width: 18, height: 14)
+                .padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 2))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .padding(EdgeInsets(top: -6, leading: -6, bottom: -6, trailing: -2))
         .help("Quick Look")
         .opacity(isHovered ? 1 : 0)
     }
