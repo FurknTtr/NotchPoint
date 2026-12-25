@@ -13,7 +13,7 @@ struct CaffeinateToggle: View {
     /// Dişliyle aynı boyut (`NotchSettingsButton`).
     private let size: CGFloat = 24
 
-    private var hint: String { caffeinate.isOn ? loc("Açık Tut: On") : loc("Açık Tut: Off") }
+    private var hint: String { caffeinate.isOn ? loc("Caffeinate: Açık") : loc("Caffeinate: Kapalı") }
 
     var body: some View {
         Button {
