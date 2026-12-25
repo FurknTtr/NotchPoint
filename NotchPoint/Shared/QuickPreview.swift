@@ -53,11 +53,20 @@ final class QuickPreview {
             for _ in 0..<20 {
                 try? await Task.sleep(for: .milliseconds(50))
                 guard !Task.isCancelled else { return }
-                let isVisible = QLPreviewPanel.sharedPreviewPanelExists() && QLPreviewPanel.shared().isVisible
-                if isVisible, let panel = NSApp.windows.first(where: { $0 is NotchPanel }), !panel.isKeyWindow {
+                guard QLPreviewPanel.sharedPreviewPanelExists(), let preview = QLPreviewPanel.shared(), preview.isVisible,
+                      let panel = NSApp.windows.first(where: { $0 is NotchPanel }) else { continue }
+                Self.raise(preview, above: panel)
+                if !panel.isKeyWindow {
                     panel.makeKey()
                 }
             }
         }
+    }
+
+    /// Çentik paneli menü çubuğunun üstünde durduğu için önizleme penceresinin üst kısmı panelin altında kalıyordu;
+    /// önizleme panelin bir üst katına alınır.
+    private static func raise(_ preview: QLPreviewPanel, above panel: NSWindow) {
+        guard preview.level.rawValue <= panel.level.rawValue else { return }
+        preview.level = NSWindow.Level(rawValue: panel.level.rawValue + 1)
     }
 }
