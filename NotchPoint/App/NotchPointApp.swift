@@ -32,6 +32,14 @@ private struct MenuBarMenu: View {
         Button(loc("Ayarlar…")) { openSettings.openInFront() }
         .keyboardShortcut(",")
 
+        #if DEBUG
+        Button {
+            WarningGallery.show()
+        } label: {
+            Text(verbatim: "Uyarı vitrini (Debug)")
+        }
+        #endif
+
         Divider()
 
         Button(loc("NotchPoint'dan Çık")) {
