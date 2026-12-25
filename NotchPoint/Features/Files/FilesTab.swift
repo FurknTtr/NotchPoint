@@ -113,7 +113,6 @@ struct FilesTab: View {
         .task {
             try? await Task.sleep(for: .milliseconds(350))
             guard !Task.isCancelled else { return }
-            browser.startDownloadsIfNeeded()
             browser.recents.setVisible(true)
             browser.places.refresh()
         }

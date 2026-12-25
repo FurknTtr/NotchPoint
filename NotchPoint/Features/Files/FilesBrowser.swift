@@ -9,8 +9,11 @@ import Foundation
 /// Panel kapanıp açılınca kaybolmasın diye görünümün dışında yaşar.
 @Observable
 final class FilesBrowser {
-    /// Soldaki liste; `nil` ise kapalı, sekmenin tamamı desk'lerin.
-    private(set) var source: ListSource? = .downloads
+    /// Soldaki liste; `nil` ise kapalı, sekmenin tamamı desk'lerin. Uygulama açılınca Son kullanılanlar, sonra en son
+    /// seçilen kalır (indirme olunca Son indirilenler'e geçilir, bkz. `LatestEvent`).
+    private(set) var source: ListSource? = .recent {
+        didSet { if source == .downloads { startDownloadsIfNeeded() } }
+    }
     /// Arama kapanınca dönülecek liste.
     private var sourceBeforeSearch: ListSource?
     /// Listenin tür filtresi; başka listeye veya klasöre geçince kalkar.
@@ -25,7 +28,8 @@ final class FilesBrowser {
     let captures = ScreenCaptures()
 
     /// İndirilenler izni bir kez sorulduysa (cevabı ne olursa olsun) sorgu açılışta başlar, pencere bir daha çıkmaz.
-    /// İlk kurulumda ise kullanıcı Dosyalar'ı açana kadar beklenir: izin, açılışta değil anlamlı bir anda sorulsun.
+    /// İlk kurulumda ise Son indirilenler ilk açılana kadar beklenir: izin, ne için istendiği belli olan anda sorulsun.
+    /// O zamana kadar indirmeler izlenmez (yeşil nokta yok, indirme olunca Dosyalar açılmaz).
     private static let downloadsAskedKey = "downloadsAccessAsked"
 
     init() {
@@ -33,8 +37,8 @@ final class FilesBrowser {
         captures.start()
     }
 
-    /// Dosyalar sekmesi görünür olunca.
-    func startDownloadsIfNeeded() {
+    /// Son indirilenler açılınca.
+    private func startDownloadsIfNeeded() {
         guard !recents.isStarted else { return }
         UserDefaults.standard.set(true, forKey: Self.downloadsAskedKey)
         recents.start()
