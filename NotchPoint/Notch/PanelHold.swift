@@ -23,4 +23,10 @@ enum PanelHold {
     static func release(_ reason: String) {
         reasons.remove(reason)
     }
+
+    /// Paneli imleç üstündeyken de hemen kapatır: basılan şey kişiyi başka bir uygulamaya götürüyorsa.
+    static func closeNow() { onCloseNow?() }
+
+    /// `NotchWindowController` dinler.
+    static var onCloseNow: (() -> Void)?
 }

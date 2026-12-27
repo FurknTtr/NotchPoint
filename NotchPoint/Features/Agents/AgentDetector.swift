@@ -46,6 +46,7 @@ struct FoundAgent: Identifiable {
     var id: CodingAgent { agent }
 
     struct HostApp {
+        let bundleID: String
         /// Kullanıcının Finder'da gördüğü ad ("Gemini", "Claude").
         let name: String
         let url: URL
@@ -109,6 +110,6 @@ final class AgentDetector {
         }
         guard let url else { return nil }
         let name = (FileManager.default.displayName(atPath: url.path) as NSString).deletingPathExtension
-        return .init(name: name, url: url, icon: NSWorkspace.shared.icon(forFile: url.path))
+        return .init(bundleID: bundleID, name: name, url: url, icon: NSWorkspace.shared.icon(forFile: url.path))
     }
 }

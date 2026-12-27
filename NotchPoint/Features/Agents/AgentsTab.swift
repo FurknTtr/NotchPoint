@@ -16,7 +16,7 @@ struct AgentsTab: View {
     var body: some View {
         Group {
             if inbox.threads.isEmpty {
-                emptyState
+                if launchable.isEmpty { emptyState } else { AgentLauncher(agents: launchable) }
             } else {
                 HStack(alignment: .top, spacing: 8) {
                     cards
@@ -42,6 +42,11 @@ struct AgentsTab: View {
         .task(id: hasCodexCard) {
             if hasCodexCard { await CodexMessenger.keepReady() }
         }
+    }
+
+    /// Bağlı ve uygulaması hâlâ kurulu ajanlar.
+    private var launchable: [FoundAgent] {
+        AgentDetector.shared.found.filter { inbox.connected.contains($0.agent) }
     }
 
     private var hasCodexCard: Bool { inbox.threads.contains { $0.agent == .codex } }
@@ -84,7 +89,7 @@ struct AgentsTab: View {
         withAnimation(.snappy) { inbox.dismissThread(id) }
     }
 
-    /// Hiç ajan bağlı değilse kurulum yönlendirmesi; bağlıysa sadece "bildirim yok".
+    /// Hiç ajan bağlı değilse kurulum yönlendirmesi; bağlı ama uygulaması silinmişse sadece "bildirim yok".
     private var emptyState: some View {
         let hasConnection = !inbox.connected.isEmpty
         return VStack(spacing: 6) {

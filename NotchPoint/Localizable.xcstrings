@@ -442,6 +442,16 @@
         }
       }
     },
+    "Açılıyor…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opening…"
+          }
+        }
+      }
+    },
     "Bağla" : {
       "localizations" : {
         "en" : {
@@ -1446,6 +1456,16 @@
         }
       }
     },
+    "Geç" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch"
+          }
+        }
+      }
+    },
     "Geçmiş" : {
       "localizations" : {
         "en" : {
@@ -1612,6 +1632,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Target"
+          }
+        }
+      }
+    },
+    "Hemen çalışmaya başla" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start working right away"
           }
         }
       }

@@ -69,6 +69,7 @@ final class NotchWindowController {
         observeScreenChanges()
         observeMenuTracking()
         installKeyboardAccess()
+        PanelHold.onCloseNow = { [weak self] in self?.close() }
 
         AgentInbox.shared.onAttention = { [weak self] in self?.handleAgentAttention($0) }
         AgentInbox.shared.start()
