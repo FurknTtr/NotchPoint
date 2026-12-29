@@ -28,7 +28,7 @@ struct CardFilter: Equatable {
 
     /// Tek ajan bağlıysa ajan filtresinin işi yok.
     static var filterableAgents: [FoundAgent] {
-        let connected = AgentDetector.shared.found.filter { AgentInbox.shared.connected.contains($0.agent) }
+        let connected = AgentDetector.shared.found.filter { AgentConnections.shared.connected.contains($0.agent) }
         return connected.count > 1 ? connected : []
     }
 

@@ -12,8 +12,6 @@ final class AgentInbox {
 
     /// Sohbet başına bir kart: iğnelenenler en üstte (ilk iğnelenen önce), sonra en son değişen önce.
     private(set) var threads: [AgentThread] = []
-    private(set) var connected: Set<CodingAgent> = []
-    private(set) var connectionErrors: [CodingAgent: String] = [:]
     /// AI sekmesine en son bakılan an.
     private var waitingSeenAt = Date.distantPast
 
@@ -32,44 +30,13 @@ final class AgentInbox {
 
     func start() {
         AgentDetector.shared.start()
-        AntigravityBridge.refreshIfInstalled()
-        ClaudeBridge.refreshScriptIfInstalled()
-        CodexBridge.refreshIfInstalled()
-        refreshConnection()
-        let server = AgentSocketServer { [weak self] request in self?.handle(request) }
+        AgentConnections.shared.start()
+        let server = AgentSocketServer { [weak self] request in
+            guard let self else { return }
+            HookRouter.route(request, to: self)
+        }
         server.start()
         self.server = server
-    }
-
-    // MARK: - Bağlantı
-
-    func refreshConnection() {
-        connected = []
-        if AntigravityBridge.isInstalled { connected.insert(.antigravity) }
-        if ClaudeBridge.isInstalled { connected.insert(.claudeCode) }
-        if CodexBridge.isInstalled {
-            connected.insert(.codex)
-            // Ayarlar'a dönünce uyarı hemen kalksın, ilk olay beklenmesin.
-            if !AppSettings.shared.codexHooksConfirmed, CodexBridge.isApproved {
-                AppSettings.shared.codexHooksConfirmed = true
-            }
-        }
-    }
-
-    func setConnected(_ connected: Bool, agent: CodingAgent) {
-        do {
-            switch agent {
-            case .antigravity: try connected ? AntigravityBridge.install() : AntigravityBridge.uninstall()
-            case .claudeCode: try connected ? ClaudeBridge.install() : ClaudeBridge.uninstall()
-            case .codex:
-                try connected ? CodexBridge.install() : CodexBridge.uninstall()
-                AppSettings.shared.codexHooksConfirmed = false
-            }
-            connectionErrors[agent] = nil
-        } catch {
-            connectionErrors[agent] = error.localizedDescription
-        }
-        refreshConnection()
     }
 
     // MARK: - Kartlar
@@ -345,18 +312,6 @@ final class AgentInbox {
                 case .notTrusted: AccessibilityAccess.shared.refresh()
                 }
             }
-        }
-    }
-
-    // MARK: - Gelen olaylar
-
-    private func handle(_ request: AgentSocketRequest) {
-        if request.path.hasPrefix("/claude/") {
-            handleClaude(request)
-        } else if request.path.hasPrefix("/codex/") {
-            handleCodex(request)
-        } else {
-            handleGemini(request)
         }
     }
 }

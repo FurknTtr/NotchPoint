@@ -8,7 +8,7 @@ import SwiftUI
 /// Ayarlar › AI: bu Mac'te kurulu kodlama ajanları ve NotchPoint'e bağlama.
 struct AgentSettingsSection: View {
     private let detector = AgentDetector.shared
-    private let inbox = AgentInbox.shared
+    private let connections = AgentConnections.shared
 
     var body: some View {
         Section {
@@ -19,7 +19,7 @@ struct AgentSettingsSection: View {
             ForEach(detector.found) { found in
                 AgentSettingsRow(found: found)
             }
-            let connected = detector.found.map(\.agent).filter { inbox.connected.contains($0) }
+            let connected = detector.found.map(\.agent).filter { connections.connected.contains($0) }
             if !connected.isEmpty {
                 AccessibilityRow(agents: connected)
             }
@@ -37,7 +37,7 @@ struct AgentSettingsSection: View {
 
     private func refresh() {
         detector.refresh()
-        inbox.refreshConnection()
+        connections.refresh()
     }
 }
 
@@ -238,13 +238,13 @@ private struct CodexTrustHint: View {
 
 private struct AgentSettingsRow: View {
     let found: FoundAgent
-    private let inbox = AgentInbox.shared
+    private let connections = AgentConnections.shared
 
     private var appNames: String {
         found.apps.map(\.name).formatted(.list(type: .and).locale(AppLanguage.current.locale))
     }
 
-    private var isConnected: Bool { inbox.connected.contains(found.agent) }
+    private var isConnected: Bool { connections.connected.contains(found.agent) }
     private static let iconSize: CGFloat = 32
     private static let spacing: CGFloat = 10
 
@@ -281,7 +281,7 @@ private struct AgentSettingsRow: View {
 
             // Sadece gerektiğinde, adın hizasından başlar.
             Group {
-                if let error = inbox.connectionErrors[found.agent] {
+                if let error = connections.errors[found.agent] {
                     Text(error)
                         .font(.caption)
                         .foregroundStyle(.orange)
@@ -302,20 +302,20 @@ private struct AgentSettingsRow: View {
         }
     }
 
-    /// Bağla: ajanın ayar dosyasına NotchPoint köprüsünü yazar (AntigravityBridge / ClaudeBridge / CodexBridge). Kes: geri siler.
+    /// Bağla: ajanın ayar dosyasına NotchPoint köprüsünü yazar (`AgentConnections`). Kes: geri siler.
     /// Bağlı olmayan ajan çentiği yakmaz, rengi de görünmez.
     @ViewBuilder
     private var controls: some View {
         if isConnected {
             HStack(spacing: 14) {
                 GlowColorControls(agent: found.agent)
-                Button(loc("Kes")) { inbox.setConnected(false, agent: found.agent) }
+                Button(loc("Kes")) { connections.setConnected(false, agent: found.agent) }
                     .buttonStyle(.borderless)
                     .foregroundStyle(.secondary)
                     .font(.callout)
             }
         } else {
-            Button(loc("Bağla")) { inbox.setConnected(true, agent: found.agent) }
+            Button(loc("Bağla")) { connections.setConnected(true, agent: found.agent) }
                 .help(connectHelp)
         }
     }

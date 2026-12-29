@@ -14,14 +14,6 @@ import Foundation
 /// Ölçülen önemli davranış: `PreToolUse` hook'u `{}` dönerse Antigravity aracı **reddediyor** (belgede "hata olursa
 /// devam eder" yazsa da). Bu yüzden betik her durumda açık bir karar döner.
 enum AntigravityBridge {
-    enum BridgeError: LocalizedError {
-        case unreadableHooks
-
-        var errorDescription: String? {
-            loc("~/.gemini/config/hooks.json okunamadı; dosyaya dokunulmadı.")
-        }
-    }
-
     private static let hookKey = "notchpoint"
 
     /// Onay sorulan araçlar: komut çalıştırma ve dosya değiştirme/silme. Okuma ve arama araçlarına karışılmaz
@@ -37,15 +29,13 @@ enum AntigravityBridge {
     /// Onay için en uzun bekleme (sn). Bu sürede cevap gelmezse betik kararı Antigravity'ye bırakır ("ask").
     private static let approvalTimeout = 3600
 
-    private static var hooksFile: URL {
-        FileManager.default.homeDirectoryForCurrentUser.appending(path: ".gemini/config/hooks.json")
-    }
+    private static let file = JSONSettingsFile(relativePath: ".gemini/config/hooks.json")
 
     private static var scriptURL: URL { AppSupport.directory.appending(path: "antigravity-hook.sh") }
 
     /// Kayıt bu uygulamanın betiğini çağırıyorsa bağlı (deneme kopyası gerçek kurulumun kaydını kendisinin sanmaz).
     static var isInstalled: Bool {
-        guard let current = (try? readHooks())?[hookKey] else { return false }
+        guard let current = (try? file.read())?[hookKey] else { return false }
         return callsOurScript(current)
     }
 
@@ -60,19 +50,20 @@ enum AntigravityBridge {
     }
 
     static func install() throws {
-        var hooks = try readHooks() ?? [:]
+        var hooks = try file.read()
         try writeScript()
         hooks[hookKey] = entry
-        try write(hooks)
+        try file.write(hooks)
     }
 
     static func uninstall() throws {
-        if var hooks = try readHooks() {
+        if file.exists {
+            var hooks = try file.read()
             hooks[hookKey] = nil
             if hooks.isEmpty {
-                try FileManager.default.removeItem(at: hooksFile)
+                try file.remove()
             } else {
-                try write(hooks)
+                try file.write(hooks)
             }
         }
         try? FileManager.default.removeItem(at: scriptURL)
@@ -81,12 +72,12 @@ enum AntigravityBridge {
     /// Kuruluysa betiği ve kendi kaydımızı tazeler (NotchPoint'in yeri ya da dinlediği araçlar değişmiş olabilir).
     /// Kayıt başka bir NotchPoint'e (ör. deneme kopyası ya da gerçek kurulum) aitse dokunulmaz; sadece "Bağla" ile alınır.
     static func refreshIfInstalled() {
-        guard var hooks = try? readHooks(), let current = hooks[hookKey] as? [String: Any],
+        guard var hooks = try? file.read(), let current = hooks[hookKey] as? [String: Any],
               callsOurScript(current) else { return }
         try? writeScript()
         if !NSDictionary(dictionary: current).isEqual(to: entry) {
             hooks[hookKey] = entry
-            try? write(hooks)
+            try? file.write(hooks)
         }
     }
 
@@ -111,22 +102,6 @@ enum AntigravityBridge {
     private static func command(event: String) -> String {
         let fallback = event == "PreToolUse" ? #"{"decision":"ask"}"# : "{}"
         return "f=\(scriptURL.path.shellQuoted); if [ -f \"$f\" ]; then /bin/sh \"$f\" \(event); else printf '%s' '\(fallback)'; fi"
-    }
-
-    private static func readHooks() throws -> [String: Any]? {
-        guard FileManager.default.fileExists(atPath: hooksFile.path) else { return nil }
-        let data = try Data(contentsOf: hooksFile)
-        if data.isEmpty { return [:] }
-        guard let hooks = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
-            throw BridgeError.unreadableHooks
-        }
-        return hooks
-    }
-
-    private static func write(_ hooks: [String: Any]) throws {
-        try FileManager.default.createDirectory(at: hooksFile.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let data = try JSONSerialization.data(withJSONObject: hooks, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
-        try data.write(to: hooksFile, options: .atomic)
     }
 
     // MARK: - Köprü betiği

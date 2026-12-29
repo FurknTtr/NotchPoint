@@ -46,7 +46,7 @@ struct AgentsTab: View {
 
     /// Bağlı ve uygulaması hâlâ kurulu ajanlar.
     private var launchable: [FoundAgent] {
-        AgentDetector.shared.found.filter { inbox.connected.contains($0.agent) }
+        AgentDetector.shared.found.filter { AgentConnections.shared.connected.contains($0.agent) }
     }
 
     private var hasCodexCard: Bool { inbox.threads.contains { $0.agent == .codex } }
@@ -91,7 +91,7 @@ struct AgentsTab: View {
 
     /// Hiç ajan bağlı değilse kurulum yönlendirmesi; bağlı ama uygulaması silinmişse sadece "bildirim yok".
     private var emptyState: some View {
-        let hasConnection = !inbox.connected.isEmpty
+        let hasConnection = !AgentConnections.shared.connected.isEmpty
         return VStack(spacing: 6) {
             Image(systemName: "sparkles")
                 .font(.system(size: 26, weight: .light))
