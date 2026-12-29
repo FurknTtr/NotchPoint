@@ -22,6 +22,12 @@ extension AgentInbox {
         // Hook'lar çalıştığına göre kullanıcı onları Codex'te onaylamış.
         if !AppSettings.shared.codexHooksConfirmed { AppSettings.shared.codexHooksConfirmed = true }
 
+        // Panel ajanlar için: ChatGPT'nin düz sohbeti kart açmaz, çentiği yakmaz.
+        if CodexTranscript.isPlainChat(path: event["transcript_path"] as? String) {
+            request.reply(Data())
+            return
+        }
+
         if name == "PermissionRequest" {
             addCodexStep(event, session: session, request: request)
             return
