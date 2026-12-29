@@ -8,39 +8,32 @@ import Foundation
 /// Claude Code ve Codex'in hook ayar dosyası (ikisi de aynı biçimi kullanıyor: `hooks` › olay › grup › hook).
 /// Dosyada sadece kendi betiğimizi çağıran kayıtlara dokunulur, kullanıcının diğer ayarları ve hook'ları korunur.
 struct HookSettingsFile {
-    struct UnreadableError: LocalizedError {
-        let path: String
-        var errorDescription: String? { loc("\(path) okunamadı; dosyaya dokunulmadı.") }
-    }
-
-    /// Ev klasörüne göre yer (".claude/settings.json").
-    let relativePath: String
+    private let file: JSONSettingsFile
     /// Uygulama destek klasöründeki köprü betiği; kayıtlarımız bununla tanınır.
     let scriptName: String
 
-    var scriptURL: URL { AppSupport.directory.appending(path: scriptName) }
-
-    /// Ayar dosyası başka yere bağlanmış olabilir (dotfiles); bağlantının kendisi değil, gösterdiği dosya yazılır.
-    private var fileURL: URL {
-        FileManager.default.homeDirectoryForCurrentUser.appending(path: relativePath).resolvingSymlinksInPath()
+    /// `relativePath`: ev klasörüne göre yer (".claude/settings.json").
+    init(relativePath: String, scriptName: String) {
+        file = JSONSettingsFile(relativePath: relativePath)
+        self.scriptName = scriptName
     }
 
-    private var unreadable: UnreadableError { UnreadableError(path: "~/" + relativePath) }
+    var scriptURL: URL { AppSupport.directory.appending(path: scriptName) }
 
     var isInstalled: Bool {
-        guard let settings = try? read(), let hooks = settings["hooks"] as? [String: Any] else { return false }
+        guard let settings = try? file.read(), let hooks = settings["hooks"] as? [String: Any] else { return false }
         return hooks.values.contains { ($0 as? [[String: Any]] ?? []).contains { isOurs($0) } }
     }
 
     /// Kayıtlarımızın bulunduğu olaylar.
     var installedEvents: Set<String> {
-        guard let settings = try? read(), let hooks = settings["hooks"] as? [String: Any] else { return [] }
+        guard let settings = try? file.read(), let hooks = settings["hooks"] as? [String: Any] else { return [] }
         return Set(hooks.filter { ($0.value as? [[String: Any]] ?? []).contains { isOurs($0) } }.keys)
     }
 
     /// Kayıtlarımızın dosyadaki yeri: olay, kaçıncı grup, gruptaki kaçıncı hook.
     var installedPositions: [(event: String, group: Int, hook: Int)] {
-        guard let settings = try? read(), let hooks = settings["hooks"] as? [String: Any] else { return [] }
+        guard let settings = try? file.read(), let hooks = settings["hooks"] as? [String: Any] else { return [] }
         return hooks.flatMap { event, value in
             (value as? [[String: Any]] ?? []).enumerated().flatMap { group, content in
                 (content["hooks"] as? [[String: Any]] ?? []).enumerated()
@@ -52,7 +45,7 @@ struct HookSettingsFile {
 
     /// `ours`: olay adı → hook kaydı (`command` burada eklenir). Kayıttaki `matcher` gruba yazılır.
     func install(_ ours: [(event: String, hook: [String: Any])], script: String) throws {
-        var settings = try read()
+        var settings = try file.read()
         var hooks = try removingOurs(from: settings, events: ours.map(\.event))
         try writeScript(script)
         for (event, hook) in ours {
@@ -65,19 +58,19 @@ struct HookSettingsFile {
             hooks[event] = (hooks[event] as? [[String: Any]] ?? []) + [group]
         }
         settings["hooks"] = hooks
-        try write(settings)
+        try file.write(settings)
     }
 
     /// `removesEmptyFile`: dosyada bizimkilerden başka bir şey kalmadıysa dosya da silinir.
     func uninstall(removesEmptyFile: Bool = false) throws {
-        var settings = try read()
+        var settings = try file.read()
         if settings["hooks"] != nil {
             let hooks = try removingOurs(from: settings, events: [])
             settings["hooks"] = hooks.isEmpty ? nil : hooks
             if settings.isEmpty, removesEmptyFile {
-                try FileManager.default.removeItem(at: fileURL)
+                try file.remove()
             } else {
-                try write(settings)
+                try file.write(settings)
             }
         }
         try? FileManager.default.removeItem(at: scriptURL)
@@ -106,10 +99,10 @@ struct HookSettingsFile {
     /// `events` (ekleyeceğimiz olaylar) beklenmedik biçimdeyse üzerine yazılmaz, hata verilir.
     private func removingOurs(from settings: [String: Any], events: [String]) throws -> [String: Any] {
         guard let value = settings["hooks"] else { return [:] }
-        guard var hooks = value as? [String: Any] else { throw unreadable }
+        guard var hooks = value as? [String: Any] else { throw file.unreadable }
         for (event, value) in hooks {
             guard let groups = value as? [[String: Any]] else {
-                if events.contains(event) { throw unreadable }
+                if events.contains(event) { throw file.unreadable }
                 continue
             }
             let kept = groups.compactMap { group -> [String: Any]? in
@@ -122,22 +115,5 @@ struct HookSettingsFile {
             hooks[event] = kept.isEmpty && !groups.isEmpty ? nil : kept
         }
         return hooks
-    }
-
-    private func read() throws -> [String: Any] {
-        guard FileManager.default.fileExists(atPath: fileURL.path) else { return [:] }
-        let data = try Data(contentsOf: fileURL)
-        if data.isEmpty { return [:] }
-        guard let settings = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { throw unreadable }
-        return settings
-    }
-
-    private func write(_ settings: [String: Any]) throws {
-        let manager = FileManager.default
-        let permissions = (try? manager.attributesOfItem(atPath: fileURL.path))?[.posixPermissions]
-        try manager.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let data = try JSONSerialization.data(withJSONObject: settings, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
-        try data.write(to: fileURL, options: .atomic)
-        if let permissions { try? manager.setAttributes([.posixPermissions: permissions], ofItemAtPath: fileURL.path) }
     }
 }

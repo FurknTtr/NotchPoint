@@ -3228,16 +3228,6 @@
         }
       }
     },
-    "~/.gemini/config/hooks.json okunamadı; dosyaya dokunulmadı." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't read ~/.gemini/config/hooks.json; the file was left untouched."
-          }
-        }
-      }
-    },
     "Çal" : {
       "localizations" : {
         "en" : {
