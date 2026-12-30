@@ -126,9 +126,16 @@ final class NotchViewModel {
     /// Panel kapalıyken bekleyen olayın sekmesi: imleç gelince bu sekme açılacak (`LatestEvent`).
     var upcomingTab: NotchTab?
 
+    /// İzin ya da cevap bekleyen ajan varken imleçle hep AI açılır, sonradan başka bir olay olsa da. Ayarlar'da AI için
+    /// öngörü kapatıldıysa açılmaz.
+    var opensOnWaitingAgent: Bool {
+        AppSettings.shared.aiOpensOnNotice && AgentInbox.shared.hasWaiting
+    }
+
     /// İmzadaki noktanın sekmesi: açıkken seçili sekme, kapalıyken açılacak olan.
     var signatureTab: NotchTab {
-        isOpen ? selectedTab : upcomingTab ?? selectedTab
+        if isOpen { return selectedTab }
+        return opensOnWaitingAgent ? .ai : upcomingTab ?? selectedTab
     }
 
     var hasNotch = true

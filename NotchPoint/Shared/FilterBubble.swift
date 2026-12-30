@@ -5,20 +5,18 @@
 
 import SwiftUI
 
-/// Filtre baloncuğu (AI kartları, pano). Seçilince çevresinde kendi renginde halka yanar.
+/// Filtre baloncuğu (Pano). Seçilince çevresinde kendi renginde halka yanar.
 struct FilterBubble<Content: View>: View {
     let title: String
     let tint: Color
     let isActive: Bool
-    /// Filtrenin gizlediği, ilgi bekleyen bir şey var: köşede beyaz *.
-    var hasMark = false
     var size: CGFloat = 30
     let action: () -> Void
     @ViewBuilder let content: Content
 
     var body: some View {
         Button { withAnimation(.snappy) { action() } } label: {
-            BubbleFace(tint: tint, isActive: isActive, hasMark: hasMark, size: size) { content }
+            BubbleFace(tint: tint, isActive: isActive, size: size) { content }
         }
         .buttonStyle(.plain)
         .help(title)
@@ -30,7 +28,6 @@ struct FilterBubble<Content: View>: View {
 struct BubbleFace<Content: View>: View {
     let tint: Color
     let isActive: Bool
-    var hasMark = false
     var size: CGFloat = 30
     @ViewBuilder let content: Content
 
@@ -41,17 +38,6 @@ struct BubbleFace<Content: View>: View {
             // Halkanın yeri hep ayrılı, seçilince simge oynamaz.
             .scaleEffect(0.76)
             .overlay { Circle().strokeBorder(tint, lineWidth: size > 25 ? 2 : 1.5).opacity(isActive ? 1 : 0) }
-            .overlay(alignment: .topTrailing) {
-                if hasMark {
-                    Image(systemName: "asterisk")
-                        .font(.system(size: 7, weight: .heavy))
-                        .foregroundStyle(.white)
-                        // Panelin siyahıyla boşluk: Gemini'nin beyaz simgesinde de okunsun.
-                        .background(Circle().fill(.black).frame(width: 10, height: 10))
-                        // Halkanın yeri boşken uzakta kalmasın, baloncuğun kenarına otursun.
-                        .offset(x: -2, y: 2)
-                }
-            }
             .contentShape(Circle())
     }
 }

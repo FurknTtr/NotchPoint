@@ -12,6 +12,7 @@ struct ReplyBar: View {
     let placeholder: String
     let tint: Color
     var isSending = false
+    var focusOnAppear = false
     let onSend: () -> Void
 
     @State private var textHeight: CGFloat = 15
@@ -22,7 +23,7 @@ struct ReplyBar: View {
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 8) {
-            ReplyTextView(text: $text, height: $textHeight, focusOnAppear: false) {
+            ReplyTextView(text: $text, height: $textHeight, focusOnAppear: focusOnAppear) {
                 if canSend { onSend() }
             }
             .frame(height: textHeight)
@@ -58,5 +59,40 @@ struct ReplyBar: View {
         .background(RoundedRectangle(cornerRadius: 14).fill(.white.opacity(0.08)))
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.white.opacity(0.1)))
         .disabled(isSending)
+    }
+}
+
+/// Yanıt kutusu: hep altta durur. Taslak modelde tutulur (panel kapanıp açılınca kaybolmasın).
+struct ReplyComposer: View {
+    let thread: AgentThread
+    var focusOnAppear = false
+
+    private var inbox: AgentInbox { .shared }
+
+    private var placeholder: String {
+        switch thread.agent {
+        case .claudeCode: loc("Claude'a yaz…")
+        case .antigravity: loc("Gemini'ye yaz…")
+        case .codex: loc("Codex'e yaz…")
+        }
+    }
+
+    private var draft: Binding<String> {
+        Binding(get: { thread.replyDraft }, set: { inbox.setReplyDraft(thread.id, $0) })
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ReplyBar(text: draft, placeholder: placeholder, tint: thread.agent.glowColor,
+                     isSending: thread.isSending, focusOnAppear: focusOnAppear) {
+                inbox.sendReply(thread.id)
+            }
+            if let problem = thread.replyProblem {
+                Text(problem)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.orange)
+                    .lineLimit(2)
+            }
+        }
     }
 }

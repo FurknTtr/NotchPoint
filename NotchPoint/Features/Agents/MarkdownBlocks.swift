@@ -132,7 +132,6 @@ struct MarkdownBlocks: View {
 private struct CodeBlockView: View {
     let language: String?
     let code: String
-    @Environment(RowSwipeTracker<AgentThread.ID>.self) private var swipe: RowSwipeTracker<AgentThread.ID>?
     @State private var copied = false
 
     var body: some View {
@@ -162,9 +161,6 @@ private struct CodeBlockView: View {
                     .textSelection(.enabled)
                     .fixedSize()
             }
-            // Uzun kod satırı yana kaydırılırken kart kaymasın.
-            .onHover { swipe?.isPaused = $0 }
-            .onDisappear { swipe?.isPaused = false }
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)

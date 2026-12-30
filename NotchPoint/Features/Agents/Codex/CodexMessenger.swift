@@ -200,18 +200,10 @@ enum CodexMessenger {
         (AppAX.attribute(element, "AXDOMClassList") as? [String])?.contains(name) == true
     }
 
-    /// Sohbetin başlığı, Codex'in kendi listesinden (`~/.codex/session_index.jsonl`; aynı kimliğin son satırı geçerli).
-    /// Aynı başlıkta başka sohbet varsa `nil`.
+    /// Sohbetin başlığı. Aynı başlıkta başka sohbet varsa `nil`.
     @concurrent
     nonisolated private static func uniqueTitle(session: String) async -> String? {
-        let file = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".codex/session_index.jsonl")
-        guard let data = try? Data(contentsOf: file) else { return nil }
-        var titles: [String: String] = [:]
-        for line in data.split(separator: UInt8(ascii: "\n")) {
-            guard let entry = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any],
-                  let id = entry["id"] as? String, let name = entry["thread_name"] as? String else { continue }
-            titles[id] = AppAX.normalized(name)
-        }
+        let titles = CodexTranscript.titles().mapValues(AppAX.normalized)
         guard let title = titles[session], !title.isEmpty, titles.values.filter({ $0 == title }).count == 1 else { return nil }
         return title
     }

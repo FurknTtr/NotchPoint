@@ -9,7 +9,7 @@ import SwiftUI
 struct AgentsTab: View {
     private let inbox = AgentInbox.shared
     @Environment(\.openSettings) private var openSettings
-    @State private var scroller = CardScroller()
+    @State private var board = CardBoard()
     /// Kartı sola kaydırınca kaldırır.
     @State private var swipe = RowSwipeTracker<AgentThread.ID>(threshold: 60, maxOffset: 90, leftOnly: true)
 
@@ -17,13 +17,16 @@ struct AgentsTab: View {
         Group {
             if inbox.threads.isEmpty {
                 if launchable.isEmpty { emptyState } else { AgentLauncher(agents: launchable) }
+            } else if let thread = inbox.threads.first(where: { $0.id == board.reading.map(inbox.cardID) }) {
+                ThreadReader(thread: thread)
+                    // Başka sohbete geçince baştan başlasın (kaydırma yeri, açık mesaj).
+                    .id(thread.id)
             } else {
-                HStack(alignment: .top, spacing: 8) {
-                    cards
-                    CardFilterBar(filter: Binding { CardFilter.saved } set: { CardFilter.saved = $0 })
-                }
+                rows
             }
         }
+        .environment(board)
+        .modifier(StepLock(board: board))
         .onAppear { swipe.start { dismiss($0) } }
         // Erişilebilirlik izni Sistem Ayarları'nda verilince kartlar kendini güncellesin: sekme açıkken ve izin
         // yokken 2 sn'de bir bakılır (tek bir sistem sorusu, maliyetsiz). Eskiden sadece kart oluşurken bakılıyordu.
@@ -51,37 +54,41 @@ struct AgentsTab: View {
 
     private var hasCodexCard: Bool { inbox.threads.contains { $0.agent == .codex } }
 
-    @ViewBuilder
-    private var cards: some View {
-        let shown = inbox.threads.filter(CardFilter.saved.matches)
-        if shown.isEmpty {
-            Text(loc("Bu filtrede kart yok"))
-                .font(.callout)
-                .foregroundStyle(.white.opacity(0.5))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach(shown) { thread in
-                            ThreadCard(thread: thread)
-                                .id(thread.id)
-                                .cardSwipe(thread.id, tracker: swipe) { dismiss(thread.id) }
-                        }
+    private var rows: some View {
+        let shown = inbox.groups
+        return ScrollViewReader { proxy in
+            ScrollView {
+                VStack(spacing: 6) {
+                    ForEach(Array(shown.enumerated()), id: \.element.id) { index, group in
+                        row(group)
+                            .cardFrame(group.id, board: board)
+                            // Düğmenin ipucu alttaki satırların üstüne taşar.
+                            .zIndex(board.hintAbove == group.id ? 1 : Double(-index))
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .scrollIndicators(.never)
-                // Kartlar kendi konumlarını buna göre ölçer (uzun kartta ajan simgesi üstte yapışık kalsın).
-                .coordinateSpace(.named(ThreadCard.scrollSpace))
-                // Uzun cevabı kapatınca görünüm o kartın başına döner (ortada boşlukta kalmasın).
-                .environment(scroller)
-                .environment(swipe)
-                .onChange(of: scroller.request?.serial) {
-                    guard let id = scroller.request?.id else { return }
-                    withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(id, anchor: .top) }
                 }
             }
+            .scrollIndicators(.never)
+            // İğne sınırı uyarısı sırayı uzatır; dört iğnelinin altında kaldığı için görünür yere kaydırılır.
+            .task(id: board.asksPin) {
+                guard let id = board.asksPin, let group = shown.first(where: { $0.threads.contains { $0.id == id } }) else { return }
+                // Önce uzasın, yoksa eski boyuna göre kayıyor.
+                try? await Task.sleep(for: .milliseconds(400))
+                withAnimation(.snappy) { proxy.scrollTo(group.id, anchor: .bottom) }
+            }
+        }
+        .environment(swipe)
+        .coordinateSpace(.named(CardBoard.space))
+        .overlay { CardDragOverlay(board: board) }
+    }
+
+    @ViewBuilder
+    private func row(_ group: ThreadGroup) -> some View {
+        if group.members.isEmpty {
+            ThreadRow(thread: group.lead)
+                .cardSwipe(group.lead.id, tracker: swipe) { dismiss(group.lead.id) }
+                .cardDrag(group.lead.id, board: board)
+        } else {
+            TeamView(group: group, onRemove: dismiss)
         }
     }
 
@@ -111,26 +118,5 @@ struct AgentsTab: View {
         }
         .foregroundStyle(.white.opacity(0.8))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-private extension View {
-    /// Kart sola kayar, arkasında çöp kutusu belirir (eşiği geçince kırmızı), bırakınca kalkar. Trackpad'i
-    /// olmayanlar için aynı iş sağ tıkta da var.
-    func cardSwipe(_ id: AgentThread.ID, tracker: RowSwipeTracker<AgentThread.ID>, remove: @escaping () -> Void) -> some View {
-        let offset = tracker.trackedID == id ? tracker.offset : 0
-        return self
-            .offset(x: offset)
-            .background(alignment: .trailing) {
-                if offset != 0 {
-                    Image(systemName: "trash")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(abs(offset) >= tracker.threshold ? .red : .white.opacity(0.5))
-                        .padding(.horizontal, 16)
-                }
-            }
-            .onHover { tracker.hover(id, isInside: $0) }
-            .contextMenu { Button(loc("Kartı kaldır"), systemImage: "trash", action: remove) }
-            .transition(.move(edge: .leading).combined(with: .opacity))
     }
 }
