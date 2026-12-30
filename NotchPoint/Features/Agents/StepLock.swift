@@ -15,6 +15,7 @@ extension EnvironmentValues {
 struct StepLock: ViewModifier {
     static let duration: Duration = .milliseconds(500)
 
+    let board: CardBoard
     @State private var locked: Set<AgentStep.ID> = []
     @State private var release: Task<Void, Never>?
 
@@ -24,8 +25,9 @@ struct StepLock: ViewModifier {
         var places: [String: AgentStep.ID] = [:]
         for (index, group) in inbox.groups.enumerated() {
             places["\(index)"] = group.lead.steps.first?.id
-            for (row, member) in group.members.enumerated() {
-                places["\(index).\(row)"] = member.steps.first?.id
+            let focus = group.members.contains { $0.id == board.focus } ? board.focus : nil
+            for (row, item) in group.items(focus: focus).enumerated() {
+                if case .row = item.kind { places["\(index).\(row)"] = item.thread.steps.first?.id }
             }
         }
         for thread in inbox.threads {

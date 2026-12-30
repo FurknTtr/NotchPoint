@@ -83,7 +83,7 @@ struct ThreadReader: View {
     private var conversation: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let message = thread.userMessage, !thread.isWaiting {
-                UserMessageView(text: message, sender: thread.messageSender, lines: 2)
+                UserMessageView(text: message, sender: thread.messageSender, lines: thread.messageSender == nil ? 2 : 1)
             }
             if thread.phase == .working, thread.steps.isEmpty { WorkingRow(thread: thread) }
             if let response = thread.response { ResponseView(text: response) }
@@ -192,7 +192,9 @@ private struct UserMessageView: View {
     private var isLong: Bool { text.count > 80 * lines || text.contains("\n") }
 
     var body: some View {
-        Text(sender.map { "\($0): \(text)" } ?? loc("Sen: \(text)"))
+        // Kısa hâli tek paragraf: ilk satırı kısa mesajda da bir şey anlatsın.
+        let shown = isExpanded ? text : text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        Text(sender.map { "\($0): \(shown)" } ?? loc("Sen: \(shown)"))
             .font(.system(size: 11))
             .foregroundStyle(.white.opacity(isLong && isHovered ? 0.8 : 0.5))
             .lineLimit(isExpanded ? nil : lines)
@@ -200,6 +202,8 @@ private struct UserMessageView: View {
             .contentShape(Rectangle())
             .onHover { isHovered = $0 }
             .onTapGesture { if isLong { isExpanded.toggle() } }
+            // Okurken yeni mesaj gelirse o da kısa başlar.
+            .onChange(of: text) { isExpanded = false }
     }
 }
 

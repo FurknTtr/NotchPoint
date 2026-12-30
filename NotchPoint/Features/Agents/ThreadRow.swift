@@ -21,6 +21,10 @@ struct ThreadRow: View {
     var isWide = false
     /// Üstteki ve alttaki boşluk.
     var padding: CGFloat = 6
+    /// Başka bir worker'ın altında, girintili; amblemi yok.
+    var isNested = false
+    /// Adın altında ajanın adı yerine kimin açtığı yazar.
+    var showsOpener = false
 
     @Environment(CardBoard.self) private var board
     @Environment(\.lockedSteps) private var lockedSteps
@@ -60,7 +64,7 @@ struct ThreadRow: View {
         }
         .onHover {
             isHovered = $0
-            if place == .member { board.highlight(thread.id, $0) }
+            if place == .member, !isNested { board.highlight(thread.id, $0) }
         }
     }
 
@@ -75,24 +79,22 @@ struct ThreadRow: View {
                 .allowsHitTesting(false)
         }
         if thread.isPinned { PinMark() }
-        if board.naming == thread.id {
-            ThreadNameField(thread: thread) { board.naming = nil }
-        } else {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 5) {
-                    // İmleçle kaydığı için basışı zemine geçmiyor, kendi düğmesi var.
-                    Button(action: onOpen) {
-                        CappedWidth(width: place == .member && thread.isWaiting ? 72 : 130) {
-                            MarqueeText(thread.displayName, font: .system(size: 12, weight: .semibold))
-                        }
-                        .contentShape(Rectangle())
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 5) {
+                // İmleçle kaydığı için basışı zemine geçmiyor, kendi düğmesi var.
+                Button(action: onOpen) {
+                    CappedWidth(width: place == .member && thread.isWaiting ? 72 : 130) {
+                        MarqueeText(thread.displayName, font: .system(size: 12, weight: .semibold))
                     }
-                    .buttonStyle(.plain)
-                    if showsNewTag { NewTag() }
+                    .contentShape(Rectangle())
                 }
-                if place == .member { agentName(size: 10) }
+                .buttonStyle(.plain)
+                if showsNewTag { NewTag() }
             }
+            if place == .member { subtitle }
         }
+        // Ortadaki boş yer adı daraltmasın.
+        .layoutPriority(1)
         MenuGlyph(thread: thread)
             .padding(.horizontal, -4)
         if place == .solo { agentName(size: 11) }
@@ -110,6 +112,22 @@ struct ThreadRow: View {
         } else {
             middle
             status
+        }
+    }
+
+    /// Kimin açtığı (açanın kartı yoksa ajanın adı); eksiz yazılır, Türkçe ek her ada uymuyor.
+    @ViewBuilder
+    private var subtitle: some View {
+        if showsOpener, let opener = inbox.opener(of: thread) {
+            CappedWidth(width: thread.isWaiting ? (isWide ? 110 : 72) : 150) {
+                Text(loc("Açan: \(opener.displayName)"))
+                    .font(.system(size: 10))
+                    .foregroundStyle(.white.opacity(0.45))
+                    .lineLimit(1)
+            }
+            .allowsHitTesting(false)
+        } else {
+            agentName(size: 10)
         }
     }
 

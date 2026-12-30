@@ -12,6 +12,8 @@ nonisolated struct ThreadOrigin: Sendable {
     let parent: String?
     /// Uygulamaya göre sohbetin bugünkü kart kimliği (Claude değiştirebiliyor).
     let currentID: String
+    /// Açan sohbetin uygulamadaki adı.
+    var parentName: String?
 
     /// `nil`: kaydı okunamadı, sohbet tek başına durur.
     @concurrent
@@ -30,18 +32,22 @@ nonisolated struct ThreadOrigin: Sendable {
         func folders(in url: URL) -> [URL] {
             (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)) ?? []
         }
-        let file = folders(in: root).flatMap(folders).map { $0.appending(path: hostSession + ".json") }
-            .first { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) }
-        guard let file, let data = try? Data(contentsOf: file),
-              let record = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
+        let accounts = folders(in: root).flatMap(folders)
+        func record(_ session: String) -> [String: Any]? {
+            accounts.lazy.compactMap { try? Data(contentsOf: $0.appending(path: session + ".json")) }.first
+                .flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] }
+        }
+        guard let own = record(hostSession) else { return nil }
         // Oturumun içinden terminalle açılan Claude da aynı `local_…` kimliğini miras alıyor; o, bu sohbet değil.
-        let own = [record["cliSessionId"], record["lastAssistantCliSessionId"]].compactMap { $0 as? String }
-            + (record["priorCliSessionIds"] as? [String] ?? [])
-        guard own.contains(id) else { return nil }
+        let ids = [own["cliSessionId"], own["lastAssistantCliSessionId"]].compactMap { $0 as? String }
+            + (own["priorCliSessionIds"] as? [String] ?? [])
+        // Yeni açılan oturumda kimlik kayda biraz sonra yazılabiliyor; hiç yazılmamışken gelen ilk olay oturumun kendisidir.
+        guard ids.isEmpty || ids.contains(id) else { return nil }
         // Kullanıcının çatalında da `spawnedFrom` var, `userFork` ile ayrılıyor (ölçüldü).
-        let spawn = record["spawnedFrom"] as? [String: Any]
+        let spawn = own["spawnedFrom"] as? [String: Any]
         let isAgentMade = spawn?["sideSession"] as? Bool == true && spawn?["userFork"] as? Bool != true
-        return ThreadOrigin(stableID: hostSession, parent: isAgentMade ? spawn?["sessionId"] as? String : nil,
-                            currentID: record["cliSessionId"] as? String ?? id)
+        let parent = isAgentMade ? spawn?["sessionId"] as? String : nil
+        return ThreadOrigin(stableID: hostSession, parent: parent, currentID: own["cliSessionId"] as? String ?? id,
+                            parentName: parent.flatMap(record)?["title"] as? String)
     }
 }

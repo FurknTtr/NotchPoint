@@ -21,3 +21,17 @@ struct PeerMessage {
         sender = name.isEmpty ? loc("Başka bir ajan") : name
     }
 }
+
+/// Başka bir oturumun açtığı sohbetin ilk mesajı; uygulama onu hep aynı kalıpta kuruyor (14 kaydın 14'ünde):
+/// `Background (from the session that started this one): … Task: … Shared notes folder for this group of sessions …`
+/// Kalıbı kişi de yazabilir; oturumu gerçekten bir ajanın açtığı ayrıca `ThreadOrigin`'den doğrulanır.
+enum SpawnTask {
+    /// Sadece görevin kendisi; kalıp tutmazsa `nil`.
+    static func text(in prompt: String) -> String? {
+        let pattern = #/^Background \(from the session that started this one\):\n[\s\S]*?\n\nTask:\n([\s\S]+)$/#
+        guard let match = prompt.firstMatch(of: pattern) else { return nil }
+        let task = match.1.replacing(#/\n\nShared notes folder for this group of sessions[^\n]*\s*$/#, with: "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return task.isEmpty ? nil : task
+    }
+}

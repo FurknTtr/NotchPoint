@@ -26,7 +26,7 @@ struct AgentsTab: View {
             }
         }
         .environment(board)
-        .modifier(StepLock())
+        .modifier(StepLock(board: board))
         .onAppear { swipe.start { dismiss($0) } }
         // Erişilebilirlik izni Sistem Ayarları'nda verilince kartlar kendini güncellesin: sekme açıkken ve izin
         // yokken 2 sn'de bir bakılır (tek bir sistem sorusu, maliyetsiz). Eskiden sadece kart oluşurken bakılıyordu.

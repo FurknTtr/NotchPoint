@@ -102,12 +102,34 @@
         }
       }
     },
-    "%lld bekleyen, %lld bağlı" : {
+    "%lld bekleyen" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld waiting, %lld linked"
+            "value" : "%lld waiting"
+          }
+        }
+      }
+    },
+    "%lld bilgi daha" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more detail"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more details"
+                }
+              }
+            }
           }
         }
       }
@@ -186,22 +208,22 @@
         }
       }
     },
+    "%lld izin" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld pending"
+          }
+        }
+      }
+    },
     "%lld izin daha bekliyor" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld more waiting"
-          }
-        }
-      }
-    },
-    "%lld izin, %lld bağlı" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld pending, %lld linked"
           }
         }
       }
@@ -274,6 +296,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld selected"
+          }
+        }
+      }
+    },
+    "%lld worker" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld worker"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld workers"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "+%lld Agent" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+%lld Agent"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+%lld Agents"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "+%lld Agent, %lld izin bekliyor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%lld Agents, %lld waiting for approval"
           }
         }
       }
@@ -498,6 +574,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open"
+          }
+        }
+      }
+    },
+    "Açan: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opened by %@"
           }
         }
       }
@@ -1582,6 +1668,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open Login Items"
+          }
+        }
+      }
+    },
+    "Gizle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide"
           }
         }
       }
@@ -3554,16 +3650,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wants to access the internet"
-          }
-        }
-      }
-    },
-    "İsim" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Name"
           }
         }
       }

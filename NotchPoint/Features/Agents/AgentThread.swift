@@ -30,10 +30,15 @@ struct AgentThread: Identifiable {
     var phase: Phase = .working
     /// Senin son mesajın (hook'tan ya da çentikten gönderdiğin yanıt).
     var userMessage: String? {
-        didSet { messageSender = nil }
+        didSet {
+            messageSender = nil
+            spawnTask = nil
+        }
     }
     /// Son mesaj senden değil başka bir ajandan geldiyse onun adı. Mesajdan sonra yazılır; yeni mesaj siler.
     var messageSender: String?
+    /// Mesaj, sohbeti açan ajanın verdiği ilk göreve benziyor; doğrulanınca mesajın yerine geçer (`AgentInbox.loadDetails`).
+    var spawnTask: String?
     /// Ajanın son cevabı (bitince).
     var response: String? {
         didSet { firstParagraph = response.flatMap { ThreadSummary.firstParagraph($0) } }
@@ -56,8 +61,6 @@ struct AgentThread: Identifiable {
     var closingQuestion: ClosingQuestion?
     /// Claude: tur sürerken oturum kaydının takibi (ClaudeTranscript); tur bitince bırakılır.
     var watch: ThreadWatch?
-    /// Senin verdiğin isim; boşsa yok. Kart kalkınca gider.
-    var name = ""
     /// Sohbetin kendi uygulamasındaki adı (`ThreadTitle`); bulunamadıysa yok.
     var title: String?
     /// Uygulama yeniden açılınca da değişmeyen kimlik (`ThreadOrigin`); bağlar bununla hatırlanır.
@@ -65,7 +68,7 @@ struct AgentThread: Identifiable {
     var linkKey: String { stableID ?? id }
     /// Claude: son olayın geldiği iç kimlik. Claude onu sohbet sürerken değiştirebiliyor, kart aynı kalır.
     var liveSession: String?
-    var displayName: String { name.isEmpty ? title ?? agent.name : name }
+    var displayName: String { title ?? agent.name }
     /// İğnelendiği an; iğneliler bekleyenlerin hemen altında durur. `nil`: iğneli değil.
     var pinnedAt: Date?
     var isPinned: Bool { pinnedAt != nil }
@@ -99,8 +102,9 @@ struct AgentThread: Identifiable {
     }
 
     /// Amblemin köşesindeki durum işareti.
+    static let waitingBadge: (symbol: String, tint: Color) = ("hand.raised.fill", .orange)
     var badge: (symbol: String, tint: Color) {
-        if isWaiting { return ("hand.raised.fill", .orange) }
+        if isWaiting { return Self.waitingBadge }
         switch phase {
         case .working: return ("ellipsis", .blue)
         case .finished: return ("checkmark", .green)

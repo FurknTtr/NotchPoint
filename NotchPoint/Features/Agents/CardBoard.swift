@@ -14,9 +14,11 @@ final class CardBoard {
     var reading: AgentThread.ID?
     /// ⋯ ile düğmeleri açık olan; aynı anda bir tane.
     var openMenu: AgentThread.ID?
-    var naming: AgentThread.ID?
     /// İğneler dolu, bunun için hangisinin kalkacağı soruluyor.
     var asksPin: AgentThread.ID?
+
+    /// Sola geçip bütün alt ekibi gösterilen worker.
+    var focus: AgentThread.ID?
 
     /// İmlecin üstünde olduğu bağlı sohbet: satırı ve amblemi birlikte parlar.
     private(set) var highlighted: AgentThread.ID?
@@ -49,7 +51,7 @@ final class CardBoard {
         let lead = inbox.lead(of: thread)?.id
         let over = inbox.groups.first { frames[$0.id]?.contains(location) == true }?.id
         if over == thread.id || (over != nil && over == lead) { return nil }
-        if let over { return .link(to: over) }
+        if let over { return inbox.hasMembers(thread) ? nil : .link(to: over) }
         return lead == nil ? nil : .detach
     }
 
@@ -72,7 +74,7 @@ final class CardBoard {
 }
 
 extension View {
-    /// Kartı tutup başka bir kartın üstüne (bağlanır) ya da ekibin dışına (ayrılır) sürükleme.
+    /// Kartı tutup başka bir kartın üstüne (bağlanır; kendi bağlısı varsa bağlanmaz) ya da ekibin dışına (ayrılır) sürükleme.
     func cardDrag(_ id: AgentThread.ID, board: CardBoard) -> some View {
         opacity(board.dragged == id ? 0.4 : 1)
             .highPriorityGesture(DragGesture(minimumDistance: 8, coordinateSpace: .named(CardBoard.space))

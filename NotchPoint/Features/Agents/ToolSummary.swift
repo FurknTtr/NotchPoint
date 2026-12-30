@@ -23,6 +23,15 @@ struct ToolSummary {
     let value: String?
     /// İsteğin tamamı: önce en anlatan değer, iç alanlar en sonda.
     let fields: [Field]
+    /// Okuma görünümünde öne çıkanlar: başlık ve en uzun açıklama metni. İkisi de yoksa `nil`.
+    let headline: String?
+    let text: String?
+    /// Öne çıkmayan bilgiler; `fields` ile aynı sırada.
+    let rest: [Field]
+
+    /// Başlık sayılan alanlar (önce gelen seçilir) ve açıklama sayılanlar (en uzunu seçilir).
+    private static let titleKeys = ["title", "subject", "name", "label"]
+    private static let textKeys: Set = ["prompt", "message", "description", "content", "body", "text", "instructions"]
 
     init(tool: String, input: [String: Any]) {
         // `mcp__<sunucu>__<araç>`
@@ -37,8 +46,29 @@ struct ToolSummary {
             .sorted { ($0.rank, $0.key.count, $0.key) < ($1.rank, $1.key.count, $1.key) }
         value = sorted.first { $0.rank < Self.unreadable }
             .map { "\($0.key): " + (Self.text($0.raw) ?? "").split(whereSeparator: \.isWhitespace).joined(separator: " ") }
-        let fields = sorted.flatMap { Self.fields([$0.key], $0.raw) }
-        self.fields = fields.filter { !$0.isInternal } + fields.filter(\.isInternal)
+        func all(except keys: [String?]) -> [Field] {
+            let fields = sorted.filter { !keys.contains($0.key) }.flatMap { Self.fields([$0.key], $0.raw) }
+            return fields.filter { !$0.isInternal } + fields.filter(\.isInternal)
+        }
+        fields = all(except: [])
+
+        func string(_ key: String) -> String? {
+            (input[key] as? String).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
+        }
+        let titleKey = Self.titleKeys.first { string($0) != nil }
+        // Adı tanıdık olmayan uzun metin de açıklamadır.
+        let textKey = sorted.filter { Self.textKeys.contains($0.key) || $0.rank == Self.longText }.map(\.key)
+            .filter { $0 != titleKey && string($0) != nil }
+            .max { (string($0)?.count ?? 0) < (string($1)?.count ?? 0) }
+        guard titleKey != nil || textKey != nil else {
+            (headline, text, rest) = (nil, nil, fields)
+            return
+        }
+        // Başlık yoksa satırdaki tek değer; adıyla, "auto" tek başına bir şey anlatmaz.
+        let valueKey = titleKey ?? sorted.first { $0.rank < Self.longText && $0.key != textKey }?.key
+        headline = titleKey.flatMap(string) ?? valueKey.flatMap { key in Self.text(input[key] ?? "").map { "\(key): \($0)" } }
+        text = textKey.flatMap(string)
+        rest = all(except: [valueKey, textKey])
     }
 
     /// Alt çizgisiz.
@@ -81,6 +111,7 @@ struct ToolSummary {
 
     // MARK: - Tek değer
 
+    private static let longText = 2
     /// Bundan sonrası tek satırda bir şey anlatmaz: liste, nesne, boş değer, iç alan.
     private static let unreadable = 4
 
@@ -91,7 +122,7 @@ struct ToolSummary {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         if text.isEmpty { return unreadable }
         if isIdentifier(key: key, text: text) { return 3 }
-        return text.count <= 60 && !text.contains(where: \.isNewline) ? 0 : 2
+        return text.count <= 60 && !text.contains(where: \.isNewline) ? 0 : longText
     }
 
     private static func isIdentifier(key: String, text: String) -> Bool {

@@ -45,11 +45,10 @@ struct ThreadMenuButtons: View {
     var body: some View {
         Group {
             Button(loc("Aç")) { close { inbox.open(thread) } }
-            Button(loc("İsim")) { close { board.naming = thread.id } }
             Button(thread.isPinned ? loc("İğneyi al") : loc("İğnele")) { close(togglePin) }
             if inbox.lead(of: thread) != nil {
                 Button(loc("Ayır")) { close { inbox.detach(thread.id) } }
-            } else {
+            } else if !inbox.hasMembers(thread) {
                 linkMenu
             }
             if thread.canStop {

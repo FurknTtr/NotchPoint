@@ -126,19 +126,32 @@ final class AgentInbox {
         let id = thread.id
         detailTasks[id]?.cancel()
         detailTasks[id] = Task { [weak self] in
-            for _ in 0..<10 {
+            for attempt in 0..<14 {
                 let title = await ThreadTitle.find(agent: thread.agent, id: id, transcript: thread.transcriptPath)
                 let origin = await ThreadOrigin.find(agent: thread.agent, id: id, hostSession: thread.hostSessionID,
                                                      transcript: thread.transcriptPath)
                 guard let self, !Task.isCancelled else { return }
                 if let title { update(id) { if $0.title != title { $0.title = title } } }
                 if let origin { apply(origin, to: id) }
+                if let task = thread.spawnTask, let origin, origin.parent != nil { await showTask(task, from: origin, in: thread) }
                 // Kime bağlı olduğu öğrenildikten sonra: ekibe girecek sohbet tek başına sayılıp başkasını düşürmesin.
                 trimThreads()
                 if title != nil, origin != nil { return }
-                try? await Task.sleep(for: .seconds(3))
+                // Yeni sohbet ekibine geç girmesin diye önce sık bakılır; o arada tek başına duruyor.
+                try? await Task.sleep(for: attempt < 5 ? .milliseconds(400) : .seconds(3))
                 if Task.isCancelled { return }
             }
+        }
+    }
+
+    /// Sohbeti bir ajan açtıysa ilk görev senin mesajın değil: açanın adıyla, uygulamanın eklediği açıklamalar olmadan yazar.
+    private func showTask(_ task: String, from origin: ThreadOrigin, in thread: AgentThread) async {
+        if let path = thread.transcriptPath, await !ClaudeTranscript.isFirstPrompt(task, path: path) { return }
+        update(thread.id) {
+            // Bu arada yeni bir mesaj gelmiş olabilir.
+            guard $0.spawnTask == task else { return }
+            $0.userMessage = task
+            $0.messageSender = origin.parentName ?? thread.agent.name
         }
     }
 
@@ -152,14 +165,13 @@ final class AgentInbox {
     }
 
     /// Claude sohbet sürerken iç kimliğini değiştirince yeni kimlik ayrı kart açıyordu, eskisi "Durdu" diye kalıyordu.
-    /// Aynı sohbetin kartları bugünkünde birleşir; ismin, iğnen ve yazdığın taslak onunla gelir.
+    /// Aynı sohbetin kartları bugünkünde birleşir; iğnen ve yazdığın taslak onunla gelir.
     private func mergeCards(of stableID: String, into currentID: AgentThread.ID) {
         let same = threads.filter { $0.stableID == stableID }
         guard same.count > 1, let kept = same.first(where: { $0.id == currentID }) ?? same.max(by: { $0.updated < $1.updated })
         else { return }
         for old in same where old.id != kept.id {
             update(kept.id) { thread in
-                if thread.name.isEmpty { thread.name = old.name }
                 if thread.replyDraft.isEmpty { thread.replyDraft = old.replyDraft }
                 thread.pinnedAt = [thread.pinnedAt, old.pinnedAt].compactMap(\.self).min()
                 if thread.userMessage == nil {
@@ -173,10 +185,6 @@ final class AgentInbox {
             replacedIDs[old.id] = kept.id
         }
         sortThreads()
-    }
-
-    func setName(_ id: AgentThread.ID, _ name: String) {
-        update(id) { $0.name = name }
     }
 
     /// İğneler doluysa yeni iğneyle iğnesi kalkacak kart: en alttaki, yani son iğnelenen.

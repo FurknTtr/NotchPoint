@@ -31,6 +31,12 @@ struct StepRow: View {
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.white.opacity(0.95))
                     .lineLimit(step.tool == nil ? 1 : nil)
+                if let server = step.tool?.server {
+                    Text(loc("\(server) aracı"))
+                        .font(.system(size: 11))
+                        .lineLimit(1)
+                        .layoutPriority(-1)
+                }
                 Spacer(minLength: 8)
                 // Codex çentik cevap verene kadar kendi sorusunu göstermiyor; orada cevaplamak isteyen için.
                 if thread.agent == .codex, step.request != nil {
@@ -73,30 +79,64 @@ struct StepRow: View {
     }
 }
 
-/// Aracın sunucusu ve ona verilen bütün bilgiler: solda ad, sağda değer. Uzun değer kesilmez, alt satıra iner.
+/// Araca verilen bilgiler: başlık ve açıklama metni önde, gerisi "6 bilgi daha" düğmesinde. Hiçbiri kaybolmaz.
 private struct ToolDetails: View {
     let tool: ToolSummary
+    @State private var isExpanded = false
+
+    /// Toplam bu kadar bilgi varsa düğmeye gerek yok; öne çıkan yoksa da bu kadarı görünür.
+    private static let fewFields = 3
+
+    private var alwaysShown: Int {
+        if tool.fields.count <= Self.fewFields { return tool.rest.count }
+        return tool.headline == nil && tool.text == nil ? Self.fewFields : 0
+    }
 
     var body: some View {
+        let hidden = tool.rest.count - alwaysShown
         VStack(alignment: .leading, spacing: 5) {
-            if let server = tool.server {
-                Text(loc("\(server) aracı"))
-                    .foregroundStyle(.white.opacity(0.45))
+            if let headline = tool.headline {
+                Text(verbatim: headline)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.95))
+                    .textSelection(.enabled)
             }
-            ForEach(tool.fields.indices, id: \.self) { index in
-                let field = tool.fields[index]
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Text(verbatim: field.name)
-                        .foregroundStyle(.white.opacity(field.isInternal ? 0.35 : 0.5))
-                        .frame(width: 120, alignment: .leading)
-                    Text(verbatim: field.value)
-                        .foregroundStyle(.white.opacity(field.isInternal ? 0.35 : 0.9))
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+            if let text = tool.text {
+                Text(verbatim: text)
+                    .foregroundStyle(.white.opacity(0.75))
+                    .textSelection(.enabled)
+            }
+            list(tool.rest.prefix(alwaysShown))
+            if hidden > 0 {
+                Button { withAnimation(.snappy) { isExpanded.toggle() } } label: {
+                    HStack(spacing: 4) {
+                        Text(isExpanded ? loc("Gizle") : loc("\(hidden) bilgi daha"))
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 8, weight: .bold))
+                            .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                    }
                 }
+                .buttonStyle(RowButtonStyle(isTight: true))
+                if isExpanded { list(tool.rest.dropFirst(alwaysShown)) }
             }
         }
         .font(.system(size: 11))
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Solda ad, sağda değer. Uzun değer kesilmez, alt satıra iner.
+    private func list(_ fields: ArraySlice<ToolSummary.Field>) -> some View {
+        ForEach(fields.indices, id: \.self) { index in
+            let field = fields[index]
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(verbatim: field.name)
+                    .foregroundStyle(.white.opacity(field.isInternal ? 0.35 : 0.5))
+                    .frame(width: 120, alignment: .leading)
+                Text(verbatim: field.value)
+                    .foregroundStyle(.white.opacity(field.isInternal ? 0.35 : 0.9))
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
     }
 }

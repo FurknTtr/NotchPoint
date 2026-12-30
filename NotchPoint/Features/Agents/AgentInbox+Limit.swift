@@ -9,7 +9,7 @@ extension AgentThread {
     /// Bitti, durdu ya da hata verdi ve bir şey beklemiyor. Çalışan ve bekleyen hiç düşmez.
     var isSettled: Bool { phase != .working && !isWaiting }
     /// En son değiştiği an; bitişi her zaman olayla gelmiyor (çentikten durdurma, kayıttan görülen kesilme).
-    fileprivate var lastChange: Date { max(updated, phaseSince) }
+    var lastChange: Date { max(updated, phaseSince) }
 }
 
 /// Kaç kart durur. Sadece bitenler sayılır; sınır aşılınca en eski biten düşer, yani az önce biten hep kalır.
@@ -27,7 +27,8 @@ extension AgentInbox {
 
         for group in groups {
             let members = group.members.filter { !$0.isPinned }
-            let settled = members.filter(\.isSettled).sorted { $0.lastChange < $1.lastChange }
+            // Kendi alt ekibi olan önce düşmez; düşerse altındakiler açansız kalırdı.
+            let settled = members.filter { $0.isSettled && group.subteam(of: $0.id).isEmpty }.sorted { $0.lastChange < $1.lastChange }
             let isLastFresh = settled.last.map { now.timeIntervalSince($0.lastChange) < Self.freshness } ?? false
             settled.dropLast(isLastFresh ? 1 : 0).prefix(max(0, members.count - Self.maxMembers)).forEach { dismissThread($0.id) }
         }

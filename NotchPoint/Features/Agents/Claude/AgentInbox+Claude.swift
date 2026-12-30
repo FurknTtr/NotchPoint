@@ -57,6 +57,7 @@ extension AgentInbox {
                 if let text = message.text {
                     thread.userMessage = text
                     thread.messageSender = message.sender
+                    thread.spawnTask = message.spawnTask
                 }
                 thread.response = nil
                 thread.recap = nil
@@ -283,13 +284,14 @@ extension AgentInbox {
     /// Yazdığın mesaj. Claude uygulaması bazen araya kendi notlarını koyuyor (`<system-reminder>…`); onlar atılır,
     /// geriye bir şey kalmazsa (arka plan işi haberi gibi) bu senin mesajın değildir. Uygulamanın yan oturum haberi
     /// (`<side-sessions-event>…`) de atılır ama yeni bir tur başlatır: tek başına gelirse `text` `nil`, önceki mesajın kalır.
-    private static func claudePrompt(_ raw: String?) -> (text: String?, sender: String?)? {
+    private static func claudePrompt(_ raw: String?) -> (text: String?, sender: String?, spawnTask: String?)? {
         guard let raw else { return nil }
         let withoutEvent = raw.removingTag("side-sessions-event")
         let text = withoutEvent.removingTag("system-reminder").trimmingCharacters(in: .whitespacesAndNewlines)
-        if text.isEmpty || text.hasPrefix("<task-notification") { return withoutEvent == raw ? nil : (nil, nil) }
-        if let message = PeerMessage(text) { return (String(message.text.prefix(2_000)), message.sender) }
-        return (String(text.prefix(2_000)), nil)
+        if text.isEmpty || text.hasPrefix("<task-notification") { return withoutEvent == raw ? nil : (nil, nil, nil) }
+        if let message = PeerMessage(text) { return (String(message.text.prefix(2_000)), message.sender, nil) }
+        // Kalıp kesilmemiş metinde aranır, açıklama bölümü uzun olabiliyor.
+        return (String(text.prefix(2_000)), nil, SpawnTask.text(in: text).map { String($0.prefix(2_000)) })
     }
 }
 

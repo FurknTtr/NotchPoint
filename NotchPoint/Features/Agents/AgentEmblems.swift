@@ -9,6 +9,8 @@ import SwiftUI
 /// bekleyenler başta olduğu için hep görünür.
 struct AgentEmblems: View {
     let threads: [AgentThread]
+    /// Kendisi ya da alt ekibinden biri bekleyenler: el gösterir.
+    let waiting: Set<AgentThread.ID>
     let width: CGFloat
     let onPick: (AgentThread.ID) -> Void
     /// Sayıya basınca: amblemi sığmayan ilk sohbet.
@@ -43,10 +45,12 @@ struct AgentEmblems: View {
 
     private func emblem(_ thread: AgentThread) -> some View {
         let isLit = board.highlighted == thread.id
+        let isWaiting = waiting.contains(thread.id)
+        let badge = isWaiting ? AgentThread.waitingBadge : thread.badge
         return Button { onPick(thread.id) } label: {
-            AgentBadgeIcon(agent: thread.agent, symbol: thread.badge.symbol, tint: thread.badge.tint,
+            AgentBadgeIcon(agent: thread.agent, symbol: badge.symbol, tint: badge.tint,
                            ring: isLit ? .white.opacity(0.9) : AgentLinks.shared.isNew(thread.linkKey) ? .newcomer : .clear,
-                           dimming: thread.phase == .finished && !thread.isWaiting && !isLit ? 0.45 : 1)
+                           dimming: thread.phase == .finished && !isWaiting && !isLit ? 0.45 : 1)
         }
         .buttonStyle(EmblemStyle(isLit: isLit))
         .onHover { board.highlight(thread.id, $0) }

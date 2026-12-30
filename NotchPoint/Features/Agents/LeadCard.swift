@@ -56,15 +56,11 @@ struct LeadCard: View {
     private var header: some View {
         HStack(spacing: 4) {
             if thread.isPinned { PinMark() }
-            if board.naming == thread.id {
-                ThreadNameField(thread: thread) { board.naming = nil }
-            } else {
-                Button { board.open(thread.id) } label: {
-                    MarqueeText(thread.displayName, font: .system(size: 13, weight: .semibold))
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+            Button { board.open(thread.id) } label: {
+                MarqueeText(thread.displayName, font: .system(size: 13, weight: .semibold))
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
             if board.openMenu == thread.id {
                 Spacer(minLength: 0)
                 RowGlyphButton(symbol: "xmark", title: loc("Kapat"), size: 10) {
