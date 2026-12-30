@@ -20,11 +20,12 @@ enum MusicMotionSpeed: String, Codable, CaseIterable, Identifiable {
         }
     }
 
-    /// Orta hıza göre çarpan. Işık Orta'nın süreleriyle kurulur (güçlü ışık 4, soluk 6 sn'de gidip gelir), çarpan
-    /// Core Animation'ın saatini hızlandırır. Sakin 9 / 13 sn, Hızlı 2,5 / 4 sn (kullanıcının denediği değerler).
+    /// Orta hıza göre çarpan. Işık Orta'nın süresiyle kurulur (`HelixPath.passDuration`), çarpan
+    /// Core Animation'ın saatini hızlandırır. Sakin, Dinamik'in alt sınırıyla
+    /// aynı. Hızlı, kullanıcının eski harekette (4 sn'lik git gel) denediği 2,5 sn'den.
     var fixedRate: Double? {
         switch self {
-        case .calm: 4.0 / 9
+        case .calm: MusicTempo.slowest
         case .medium: 1
         case .fast: 4.0 / 2.5
         case .dynamic: nil
@@ -61,11 +62,16 @@ final class MusicTempo {
     /// Orta'ya göre çarpan (1 = Orta).
     private(set) var rate: Double = 1
 
-    /// Alt / üst sınır: en yavaş Sakin'den biraz yavaş, en hızlı Hızlı'dan daha hızlı (güçlü ışık ~1,3 sn).
-    /// Üst sınır önce 2,2'ydi (~1,8 sn): rap'te sözlü yerin çoğu ona dayanıyordu (Lose Yourself'te 93 satırın 89'u),
+    /// En yavaş hız: Sakin'in hızı ve Dinamik'in alt sınırı. Işık paneli ~13 sn'de geçer. Önce 0,44 ve 0,4'tü (18 ve
+    /// 20 sn): ışık kenardan kenara akmaya başlayınca fazla yavaş kaldı.
+    static let slowest = 0.6
+    /// Üst sınır: Hızlı'dan daha hızlı.
+    /// Üst sınır önce 2,2'ydi: rap'te sözlü yerin çoğu ona dayanıyordu (Lose Yourself'te 93 satırın 89'u),
     /// satırlar arası fark görünmüyordu. 3,0 deneniyor (2026-12-23).
-    private let slowest = 0.4
     private let fastest = 3.0
+    /// Hesaptaki çarpanların (tempo, söz hızı) alt sınırı; sonucunki `slowest`. Ayrı: 0,6 olsaydı yavaş söylenen
+    /// satırlar hızlı şarkıları da daha az yavaşlatırdı.
+    private let slowestFactor = 0.4
     /// Saniyede bu kadar hece söyleniyorsa Orta hız (45 şarkının sözlü kısımlarının ortancası 2,09).
     private let mediumSyllablesPerSecond = 2.0
     /// Bir satırın en fazla bu kadarı sözlü sayılır; satır (sonraki satıra kadar) daha uzunsa kalanı sözsüz.
@@ -125,7 +131,10 @@ final class MusicTempo {
     }
 
     private func currentRate() -> Double {
-        if let fixed = settings.musicMotionSpeed.fixedRate { return fixed }
+        settings.musicMotionSpeed.fixedRate ?? max(dynamicRate(), Self.slowest)
+    }
+
+    private func dynamicRate() -> Double {
         let nowPlaying = NowPlaying.shared
         // Seçim sonradan Dinamik yapıldıysa sözler ve BPM burada istenir (varsa bir şey yapmaz).
         LyricsStore.shared.load(for: nowPlaying)
@@ -159,7 +168,7 @@ final class MusicTempo {
     }
 
     private func clamped(_ rate: Double) -> Double {
-        min(max(rate, slowest), fastest)
+        min(max(rate, slowestFactor), fastest)
     }
 
     /// Çalan şarkının BPM'ini bir kez sorar (önbellekte varsa hemen gelir).
