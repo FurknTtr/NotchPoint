@@ -94,6 +94,16 @@ struct AgentThread: Identifiable {
     }
     var canStop: Bool { phase == .working && !isWaiting && acceptsReplies && AccessibilityAccess.shared.isTrusted }
 
+    /// Seçenekli soru çentikten cevaplanabilir mi. Claude'da cevap hook'a yazılır, ötekinde pencereye basılır.
+    var canAnswerQuestions: Bool { agent == .claudeCode || AccessibilityAccess.shared.isTrusted }
+
+    /// Tek soru, tek seçim ve en çok üç seçenekse seçenekleri: düğmeleri satırda durabilir. Değilse `nil`.
+    func shortOptions(of step: AgentStep) -> [AgentQuestion.Option]? {
+        guard canAnswerQuestions, step.questions.count == 1, let question = step.questions.first, !question.allowsMultiple,
+              question.options.count <= 3 else { return nil }
+        return question.options
+    }
+
     /// Sohbeti kendi uygulamasında açan düğmenin adı.
     var openTitle: String {
         if agent == .antigravity { return loc("Gemini'de aç") }

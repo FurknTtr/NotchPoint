@@ -10,24 +10,28 @@ extension View {
     /// - Parameters:
     ///   - alignment: Yazı simgeye ortalı mı, panelin sağ kenarına yakınsa sağa yaslı mı duracak.
     ///   - isForced: İmleç beklemeden hemen göster (ör. üstüne dosya getirilince).
+    ///   - isAbove: Altta yer yoksa üstte çıksın (`maxWidth` verilmişse geçmez).
     ///   - maxWidth: Uzun yazı bu enden sonra alt satıra iner; verilmezse hep tek satır.
     func quickHint(
         _ text: String, isEnabled: Bool = true, isForced: Bool = false, alignment: HorizontalAlignment = .center,
-        maxWidth: CGFloat? = nil
+        isAbove: Bool = false, maxWidth: CGFloat? = nil
     ) -> some View {
-        modifier(QuickHint(text: text, isEnabled: isEnabled, isForced: isForced, alignment: alignment, maxWidth: maxWidth))
+        modifier(QuickHint(text: text, isEnabled: isEnabled, isForced: isForced, alignment: alignment, isAbove: isAbove, maxWidth: maxWidth))
     }
 }
 
-private struct QuickHint: ViewModifier {
+struct QuickHint: ViewModifier {
     let text: String
     let isEnabled: Bool
     let isForced: Bool
     let alignment: HorizontalAlignment
+    let isAbove: Bool
     let maxWidth: CGFloat?
 
     private static let delay: Duration = .milliseconds(300)
-    private static let height: CGFloat = 19
+    nonisolated private static let height: CGFloat = 19
+    /// Tek satırlık ipucunun simgenin kenarından ne kadar taştığı.
+    nonisolated static let reach = height + 4
 
     @State private var isHovering = false
     @State private var isShown = false
@@ -44,7 +48,7 @@ private struct QuickHint: ViewModifier {
                 try? await Task.sleep(for: Self.delay)
                 if !Task.isCancelled { isShown = true }
             }
-            .overlay(alignment: Alignment(horizontal: alignment, vertical: .bottom)) {
+            .overlay(alignment: Alignment(horizontal: alignment, vertical: isAbove ? .top : .bottom)) {
                 if isShown || isForced, isEnabled, let maxWidth {
                     WrappedWidth(max: maxWidth) {
                         Text(text)
@@ -69,8 +73,8 @@ private struct QuickHint: ViewModifier {
                         .padding(.horizontal, 7)
                         .frame(height: Self.height)
                         .background(Capsule().fill(Color(white: 0.2)))
-                        // Simgenin hemen altına.
-                        .offset(y: Self.height + 4)
+                        // Simgenin hemen altına ya da üstüne.
+                        .offset(y: isAbove ? -Self.reach : Self.reach)
                         .transition(.opacity)
                         .allowsHitTesting(false)
                 }

@@ -81,6 +81,21 @@ struct RowStepText: View {
     }
 }
 
+/// Aynı sohbette sırada bekleyen diğer işler: "+1".
+struct MoreStepsMark: View {
+    let thread: AgentThread
+
+    var body: some View {
+        if thread.steps.count > 1 {
+            Text(verbatim: "+\(thread.steps.count - 1)")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.white.opacity(0.6))
+                .fixedSize()
+                .allowsHitTesting(false)
+        }
+    }
+}
+
 /// Soru ve kısa seçenekleri. Seçenek yoksa ya da satıra sığmıyorsa "Cevapla" okuma görünümünü açar.
 struct ChoiceStrip: View {
     let text: String

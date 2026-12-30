@@ -326,6 +326,12 @@ final class AgentInbox {
         }
     }
 
+    /// Satırdaki düğme: tek soruda seçenek hem işaretlenir hem gönderilir.
+    func answer(thread threadID: AgentThread.ID, step stepID: AgentStep.ID, option: Int) {
+        pickOption(thread: threadID, step: stepID, question: 0, option: option)
+        sendAnswers(thread: threadID, step: stepID)
+    }
+
     func typeAnswer(thread threadID: AgentThread.ID, step stepID: AgentStep.ID, question: Int, text: String) {
         updateStep(threadID, stepID) { step in
             step.typed[question] = text

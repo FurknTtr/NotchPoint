@@ -205,7 +205,7 @@ extension AgentInbox {
         case "apply_patch": loc("Dosya değiştirmek istiyor")
         case "request_permissions": loc("Ek izin istiyor")
         case "request_user_input": loc("Sana bir soru soruyor")
-        default: loc("\(tool) aracını kullanmak istiyor")
+        default: loc("Araç kullanmak istiyor")
         }
     }
 

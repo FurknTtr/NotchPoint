@@ -20,8 +20,6 @@ final class RowSwipeTracker<ID: Hashable> {
     private(set) var offset: CGFloat = 0
 
     @ObservationIgnored private var hoveredID: ID?
-    /// İmleç kendisi yana kayan bir şeyin (kod satırı) üstünde: satır kaymaz, o kayar.
-    @ObservationIgnored var isPaused = false
     @ObservationIgnored private var isTracking = false
     @ObservationIgnored private var monitor: Any?
     @ObservationIgnored private var onSwipe: ((ID) -> Void)?
@@ -47,7 +45,6 @@ final class RowSwipeTracker<ID: Hashable> {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
         hoveredID = nil
-        isPaused = false
         reset()
     }
 
@@ -67,7 +64,7 @@ final class RowSwipeTracker<ID: Hashable> {
 
         switch event.phase {
         case .began:
-            guard let hoveredID, !isPaused, abs(event.deltaX) > abs(event.deltaY) else { return false }
+            guard let hoveredID, abs(event.deltaX) > abs(event.deltaY) else { return false }
             isTracking = true
             trackedID = hoveredID
             offset = clamped(event.deltaX)

@@ -107,12 +107,7 @@ struct LeadCard: View {
     private var bottom: some View {
         if let step = thread.steps.first {
             HStack(spacing: 6) {
-                if thread.steps.count > 1 {
-                    Text(verbatim: "+\(thread.steps.count - 1)")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.6))
-                        .allowsHitTesting(false)
-                }
+                MoreStepsMark(thread: thread)
                 Spacer(minLength: 0)
                 if step.questions.isEmpty { StepButtons(thread: thread, step: step) } else { answers(to: step) }
             }
@@ -127,20 +122,14 @@ struct LeadCard: View {
 
     /// Satırdaki kuralın aynısı: kısa ve sığan seçenekler burada, değilse bütün panelde.
     private func answers(to step: AgentStep) -> some View {
-        let question = step.questions[0]
-        let canAnswer = thread.agent == .claudeCode || AccessibilityAccess.shared.isTrusted
-        let isShort = canAnswer && step.questions.count == 1 && !question.allowsMultiple && question.options.count <= 3
-        return ViewThatFits(in: .horizontal) {
-            if isShort {
+        ViewThatFits(in: .horizontal) {
+            if let options = thread.shortOptions(of: step) {
                 HStack(spacing: 6) {
-                    ForEach(question.options.indices, id: \.self) { index in
-                        Button(question.options[index].label) {
-                            inbox.pickOption(thread: thread.id, step: step.id, question: 0, option: index)
-                            inbox.sendAnswers(thread: thread.id, step: step.id)
-                        }
-                        .buttonStyle(RowButtonStyle(tint: index == 0 ? thread.agent.glowColor : nil))
-                        .quickHint(question.options[index].detail ?? "", isEnabled: !(question.options[index].detail ?? "").isEmpty,
-                                   alignment: .leading, maxWidth: 240)
+                    ForEach(options.indices, id: \.self) { index in
+                        Button(options[index].label) { inbox.answer(thread: thread.id, step: step.id, option: index) }
+                            .buttonStyle(RowButtonStyle(tint: index == 0 ? thread.agent.glowColor : nil))
+                            .quickHint(options[index].detail ?? "", isEnabled: !(options[index].detail ?? "").isEmpty,
+                                       alignment: .leading, maxWidth: 240)
                     }
                 }
             }

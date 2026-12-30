@@ -21,16 +21,6 @@
         }
       }
     },
-    "%@ aracını kullanmak istiyor" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wants to use %@"
-          }
-        }
-      }
-    },
     "%@ içinde" : {
       "localizations" : {
         "en" : {
@@ -1502,16 +1492,6 @@
         }
       }
     },
-    "En üste iğnele" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pin to top"
-          }
-        }
-      }
-    },
     "Evet, Temizle" : {
       "localizations" : {
         "en" : {
@@ -2222,16 +2202,6 @@
         }
       }
     },
-    "Kısalt" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Collapse"
-          }
-        }
-      }
-    },
     "Liste boş." : {
       "localizations" : {
         "en" : {
@@ -2590,16 +2560,6 @@
         }
       }
     },
-    "Sadece %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Only %@"
-          }
-        }
-      }
-    },
     "Sadece bu klasörde arıyor. Basınca her yerde arar." : {
       "localizations" : {
         "en" : {
@@ -2676,16 +2636,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You: %@"
-          }
-        }
-      }
-    },
-    "Senin mesajın" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your message"
           }
         }
       }
@@ -3100,16 +3050,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Added to queue: %@"
-          }
-        }
-      }
-    },
-    "Tamamını göster" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show all"
           }
         }
       }

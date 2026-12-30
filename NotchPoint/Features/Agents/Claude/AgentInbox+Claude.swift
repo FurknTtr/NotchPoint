@@ -240,7 +240,7 @@ extension AgentInbox {
         case "WebFetch", "WebSearch": loc("İnternete erişmek istiyor")
         case "AskUserQuestion": loc("Sana bir soru soruyor")
         case "ExitPlanMode": loc("Planını onaylamanı istiyor")
-        default: loc("\(tool) aracını kullanmak istiyor")
+        default: loc("Araç kullanmak istiyor")
         }
     }
 

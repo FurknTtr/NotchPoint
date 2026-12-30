@@ -5,16 +5,16 @@
 
 import SwiftUI
 
-/// Kartın solundaki simge: ajanı taşıyan uygulamanın simgesi (Gemini, Claude, ChatGPT), sağ alt köşesinde durum
+/// Ekipteki amblem: ajanı taşıyan uygulamanın simgesi (Gemini, Claude, ChatGPT), sağ alt köşesinde durum
 /// rozeti (el = onay bekliyor, tik = bitti). Uygulama bulunamazsa sadece rozet simgesi büyük gösterilir.
 struct AgentBadgeIcon: View {
     let agent: CodingAgent
     let symbol: String
     let tint: Color
     /// Simgenin çerçevesi; durum rozetinin altında kalır, onu kesmez.
-    var ring: Color = .clear
+    let ring: Color
     /// Biten sohbette simge ve rozet soluklaşır, çerçeve değil.
-    var dimming: Double = 1
+    let dimming: Double
 
     private var appIcon: NSImage? {
         AgentDetector.shared.found.first { $0.agent == agent }?.apps.first?.icon

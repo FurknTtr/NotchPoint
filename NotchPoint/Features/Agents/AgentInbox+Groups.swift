@@ -19,11 +19,13 @@ struct ThreadGroup: Identifiable {
 }
 
 extension AgentThread {
+    /// Önce bekleyenler, sonra çalışanlar, sonra bitenler.
+    func teamRank(isWaiting: Bool) -> Int { isWaiting ? 0 : phase == .working ? 1 : 2 }
+
     /// Ekip içindeki sıra. `waitingSince`: alt ekibinde bekleyen varsa o da sayılır.
     func comes(before other: AgentThread, waitingSince: (AgentThread) -> Date? = { $0.steps.first?.date }) -> Bool {
         let dates = (waitingSince(self), waitingSince(other))
-        func rank(_ thread: AgentThread, _ date: Date?) -> Int { date != nil ? 0 : thread.phase == .working ? 1 : 2 }
-        let ranks = (rank(self, dates.0), rank(other, dates.1))
+        let ranks = (teamRank(isWaiting: dates.0 != nil), other.teamRank(isWaiting: dates.1 != nil))
         if ranks.0 != ranks.1 { return ranks.0 < ranks.1 }
         if let a = dates.0, let b = dates.1 { return a < b }
         if isPinned != other.isPinned { return isPinned }
@@ -35,7 +37,7 @@ extension AgentInbox {
     /// Sohbetin bağlı olduğu üst ajan. İç içe grup yok: onu açanı da başka bir ajan açtıysa en üstteki, kartı ekranda
     /// olanlardan.
     func lead(of thread: AgentThread) -> AgentThread? {
-        chain(above: thread).compactMap { key in threads.first { $0.linkKey == key && $0.id != thread.id } }.last
+        chain(above: thread).compactMap { card($0, besides: thread) }.last
     }
 
     /// Altında bağlı sohbet var mı (kendisi de bir ekibin içinde olabilir).
@@ -46,7 +48,11 @@ extension AgentInbox {
     /// Onu asıl açan sohbetin kartı; ekranda yoksa `nil`.
     func opener(of thread: AgentThread) -> AgentThread? {
         guard let key = AgentLinks.shared.parent(of: thread.linkKey) else { return nil }
-        return threads.first { $0.linkKey == key && $0.id != thread.id }
+        return card(key, besides: thread)
+    }
+
+    private func card(_ linkKey: String, besides thread: AgentThread) -> AgentThread? {
+        threads.first { $0.linkKey == linkKey && $0.id != thread.id }
     }
 
     /// Sohbetin üstü, onun üstü…
@@ -64,7 +70,7 @@ extension AgentInbox {
     var groups: [ThreadGroup] {
         // Kartı ekranda olan üstler, yakından uzağa.
         let above = Dictionary(threads.map { thread in
-            (thread.id, chain(above: thread).compactMap { key in threads.first { $0.linkKey == key && $0.id != thread.id }?.id })
+            (thread.id, chain(above: thread).compactMap { card($0, besides: thread)?.id })
         }, uniquingKeysWith: { first, _ in first })
         let groups = threads.filter { above[$0.id]?.isEmpty != false }.map { lead in
             let members = threads.filter { above[$0.id]?.last == lead.id }.sorted { $0.comes(before: $1) }

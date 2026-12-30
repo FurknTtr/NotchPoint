@@ -8,7 +8,7 @@ import SwiftUI
 /// AI sekmesinin ekran durumu: hangi sohbet okunuyor, hangi satırın düğmeleri açık, ne sürükleniyor. Panel kapanınca gider.
 @Observable
 final class CardBoard {
-    static let space = "agents"
+    nonisolated static let space = "agents"
 
     /// Bütün panelde okunan sohbet.
     var reading: AgentThread.ID?
@@ -16,7 +16,8 @@ final class CardBoard {
     var openMenu: AgentThread.ID?
     /// İğneler dolu, bunun için hangisinin kalkacağı soruluyor.
     var asksPin: AgentThread.ID?
-
+    /// Ajan adının ipucu üste çıkan satır; ipucu üstteki satırın altında kalmasın diye öne alınır.
+    var hintAbove: AgentThread.ID?
     /// Sola geçip bütün alt ekibi gösterilen worker.
     var focus: AgentThread.ID?
 

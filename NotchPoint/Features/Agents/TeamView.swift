@@ -122,7 +122,7 @@ struct TeamView: View {
                     let targets = rows.subteamTargets(of: index)
                     if !targets.isEmpty { SubteamBranches(targets: targets).offset(y: rows.rowHeight) }
                 }
-                .zIndex(Double(-index))
+                .zIndex(board.hintAbove == item.thread.id ? 1 : Double(-index))
             }
         }
     }
@@ -143,19 +143,15 @@ private struct MemberRows {
     static let header: CGFloat = 34
 
     let items: [TeamItem]
-    private let isTight: Bool
     let scrolls: Bool
 
-    var rowHeight: CGFloat { isTight ? 35 : 38 }
-    var spacing: CGFloat { isTight ? 4 : 6 }
+    var rowHeight: CGFloat { scrolls ? 35 : 38 }
+    var spacing: CGFloat { scrolls ? 4 : 6 }
 
     init(_ items: [TeamItem]) {
         self.items = items
-        func total(row: CGFloat, spacing: CGFloat) -> CGFloat {
-            items.map { Self.height(of: $0, row: row) }.reduce(0, +) + CGFloat(max(0, items.count - 1)) * spacing
-        }
-        isTight = total(row: 38, spacing: 6) > Self.height - Self.header
-        scrolls = total(row: 35, spacing: 4) > Self.height - Self.header
+        let relaxed = items.map { Self.height(of: $0, row: 38) }.reduce(0, +) + CGFloat(max(0, items.count - 1)) * 6
+        scrolls = relaxed > Self.height - Self.header
     }
 
     private static func height(of item: TeamItem, row: CGFloat) -> CGFloat {

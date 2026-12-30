@@ -30,7 +30,7 @@ struct TeamItem: Identifiable {
     let thread: AgentThread
     /// Alt ekipten: girintili.
     let isNested: Bool
-    /// Onu açan, hemen üstteki sahibi değil: adın altında ajanın adı yerine kimin açtığı yazar.
+    /// Onu açan, hemen üstteki sahibi değil: adın altında kimin açtığı yazar.
     var showsOpener = false
 
     var id: String {
@@ -86,8 +86,8 @@ extension ThreadGroup {
 
     /// Önce bekleyen (en eski istek önce), sonra çalışan, sonra biten; son ikisinde en son değişen önce.
     private static func isShownFirst(_ first: AgentThread, _ second: AgentThread) -> Bool {
-        func rank(_ thread: AgentThread) -> Int { thread.isWaiting ? 0 : thread.phase == .working ? 1 : 2 }
-        if rank(first) != rank(second) { return rank(first) < rank(second) }
+        let ranks = (first.teamRank(isWaiting: first.isWaiting), second.teamRank(isWaiting: second.isWaiting))
+        if ranks.0 != ranks.1 { return ranks.0 < ranks.1 }
         if let a = first.steps.first?.date, let b = second.steps.first?.date { return a < b }
         return first.lastChange > second.lastChange
     }

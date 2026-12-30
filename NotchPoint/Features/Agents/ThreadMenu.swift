@@ -34,7 +34,7 @@ struct ThreadMenu: View {
     }
 }
 
-/// Düğmelerin kendisi; satırda yan yana, sol kartta alt alta dizilir.
+/// Düğmelerin kendisi; satırda yan yana, sol kartta sığmayan alt satıra iner.
 struct ThreadMenuButtons: View {
     let thread: AgentThread
     var isTight = false

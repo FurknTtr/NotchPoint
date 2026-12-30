@@ -63,7 +63,7 @@ struct AgentsTab: View {
                         row(group)
                             .cardFrame(group.id, board: board)
                             // Düğmenin ipucu alttaki satırların üstüne taşar.
-                            .zIndex(Double(-index))
+                            .zIndex(board.hintAbove == group.id ? 1 : Double(-index))
                     }
                 }
             }

@@ -5,7 +5,8 @@
 
 import SwiftUI
 
-/// İğneler doluyken yeni bir kart iğnelenmek istenince, o kartın içinde: hangi kartın iğnesinin kalkacağını söyler.
+/// İğneler doluyken yeni bir kart iğnelenmek istenince, o kartın içinde (ekipteyse ekibin altında): hangi kartın
+/// iğnesinin kalkacağını söyler.
 /// "Bir daha gösterme" işaretlenip iğnelenirse bundan sonra sormadan yapılır.
 struct PinLimitNotice: View {
     /// İğnesi kalkacak kart.
@@ -16,7 +17,7 @@ struct PinLimitNotice: View {
     @State private var dontShowAgain = false
 
     private var replacedName: String {
-        if replaced.title != nil { return replaced.displayName }
+        if let title = replaced.title { return title }
         guard let message = replaced.userMessage else { return replaced.agent.name }
         return replaced.agent.name + " · " + message.prefix(40).split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }

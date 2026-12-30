@@ -62,16 +62,13 @@ struct ThreadReader: View {
                     if let message { UserMessageView(text: message, sender: thread.messageSender, lines: 1) }
                     if let preface { ResponseView(text: preface) }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(10)
-                .background(RoundedRectangle(cornerRadius: 10).fill(.white.opacity(0.07)))
+                .messageBox()
             }
             Group {
                 if step.questions.isEmpty {
                     StepRow(thread: thread, step: step)
                 } else {
-                    AgentQuestionView(threadID: thread.id, step: step, agent: thread.agent,
-                                      canAnswer: thread.agent == .claudeCode || AccessibilityAccess.shared.isTrusted)
+                    AgentQuestionView(threadID: thread.id, step: step, agent: thread.agent, canAnswer: thread.canAnswerQuestions)
                 }
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if index == 0 { requestHeight = $0 } }
@@ -79,7 +76,6 @@ struct ThreadReader: View {
         }
     }
 
-    @ViewBuilder
     private var conversation: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let message = thread.userMessage, !thread.isWaiting {
@@ -93,9 +89,7 @@ struct ThreadReader: View {
                                     onChoose: thread.canReply ? { inbox.send($0, to: thread) } : nil) { inbox.open(thread) }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(10)
-        .background(RoundedRectangle(cornerRadius: 10).fill(.white.opacity(0.07)))
+        .messageBox()
     }
 
     private var header: some View {
@@ -153,6 +147,15 @@ struct ThreadReader: View {
         case .failed: return loc("Hata verdi")
         case .stopped: return loc("Durdu")
         }
+    }
+}
+
+private extension View {
+    /// Mesajların ve cevabın zemini.
+    func messageBox() -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+            .padding(10)
+            .background(RoundedRectangle(cornerRadius: 10).fill(.white.opacity(0.07)))
     }
 }
 
