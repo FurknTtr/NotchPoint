@@ -431,6 +431,7 @@ final class NotchWindowController {
         withAnimation(closeAnimation) {
             viewModel.isOpen = false
         } completion: { [weak self] in
+            AgentLinks.shared.panelDidClose()
             self?.resignKeyIfNeeded()
         }
     }

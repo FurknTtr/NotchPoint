@@ -14,12 +14,6 @@ final class AgentInbox {
     private(set) var threads: [AgentThread] = []
     /// İzin ya da cevap bekleyen var mı.
     var hasWaiting: Bool { threads.contains(where: \.isWaiting) }
-    /// Ekrandaki sıra: izin ya da cevap bekleyenler iğnelilerin de üstünde. En eski istek önce: yenisi gelince
-    /// basılacak düğme imlecin altından kaymasın.
-    var ordered: [AgentThread] {
-        let waiting = threads.filter(\.isWaiting).sorted { ($0.steps.first?.date ?? .now) < ($1.steps.first?.date ?? .now) }
-        return waiting + threads.filter { !$0.isWaiting }
-    }
     /// AI sekmesine en son bakılan an.
     private var waitingSeenAt = Date.distantPast
 
@@ -28,10 +22,14 @@ final class AgentInbox {
     /// Ajan uygulamalarının penceresinde aynı anda tek iş: iki sohbete art arda yanıt/onay verilirse biri öbürünün sohbet
     /// değiştirmesine ya da yazısına karışmasın diye sırayla çalışır.
     @ObservationIgnored private var appQueue: Task<Void, Never>?
+    /// Claude'un bıraktığı eski iç kimlik → aynı sohbetin kartı. Geç gelen olaylar da o karta düşer.
+    @ObservationIgnored private var replacedIDs: [AgentThread.ID: AgentThread.ID] = [:]
     @ObservationIgnored private var detailTasks: [AgentThread.ID: Task<Void, Never>] = [:]
 
-    /// İğnelenen kartlar sayılmaz, yer açmak için kaldırılmaz.
-    private static let maxThreads = 8
+    /// Kartın son olayı ve uzun süre ses çıkmadığı için "Durdu" sayılanlar (`AgentInbox+Limit`).
+    @ObservationIgnored var lastEvents: [AgentThread.ID: Date] = [:]
+    @ObservationIgnored var silenced: Set<AgentThread.ID> = []
+
     /// Yeni bildirimler iğnelilerin çok altında kalmasın.
     static let maxPins = 4
 
@@ -46,14 +44,18 @@ final class AgentInbox {
         }
         server.start()
         self.server = server
+        watchSilence()
     }
 
     // MARK: - Kartlar
 
     func dismissThread(_ id: AgentThread.ID) {
-        update(id) { Self.release(&$0.steps) }
+        // `update` değil: kalkmakta olan kart "bitti" sayılıp yer açmaya kalkmasın.
+        if let index = threads.firstIndex(where: { $0.id == id }) { Self.release(&threads[index].steps) }
         threads.removeAll { $0.id == id }
         detailTasks.removeValue(forKey: id)?.cancel()
+        lastEvents[id] = nil
+        silenced.remove(id)
     }
 
     /// Adımları kaldırır; cevap bekleyen hook varsa boş döner, karar ajanın kendi penceresinde kalır.
@@ -83,20 +85,38 @@ final class AgentInbox {
         onAttention?(.preview(agent))
     }
 
+    /// Olayın kimliğine düşen kart.
+    func cardID(_ id: AgentThread.ID) -> AgentThread.ID {
+        var id = id
+        while let next = replacedIDs[id] { id = next }
+        return id
+    }
+
     func update(_ id: AgentThread.ID, _ change: (inout AgentThread) -> Void) {
+        let id = cardID(id)
         guard let index = threads.firstIndex(where: { $0.id == id }) else { return }
+        let wasSettled = threads[index].isSettled
         change(&threads[index])
+        if !wasSettled, threads[index].isSettled { trimThreads() }
+    }
+
+    /// Uzun süredir ses çıkarmayan kart durmuş sayılır; saati son olayın saati, yeni durmuş gibi görünmesin.
+    func markSilent(_ id: AgentThread.ID, since date: Date) {
+        guard let index = threads.firstIndex(where: { $0.id == id }) else { return }
+        Self.setPhase(.stopped, of: &threads[index])
+        threads[index].phaseSince = date
+        silenced.insert(id)
     }
 
     /// Kartı bulur ya da açar, değiştirir ve en üste (iğnelenenlerin altına) taşır.
     func upsert(_ id: AgentThread.ID, agent: CodingAgent, _ change: (inout AgentThread) -> Void) {
+        let id = cardID(id)
         var thread = threads.first { $0.id == id } ?? AgentThread(id: id, agent: agent)
         change(&thread)
         thread.updated = .now
         threads.removeAll { $0.id == id }
         threads.append(thread)
         sortThreads()
-        threads.filter { !$0.isPinned }.dropFirst(Self.maxThreads).forEach { dismissThread($0.id) }
         loadDetails(thread)
     }
 
@@ -113,6 +133,8 @@ final class AgentInbox {
                 guard let self, !Task.isCancelled else { return }
                 if let title { update(id) { if $0.title != title { $0.title = title } } }
                 if let origin { apply(origin, to: id) }
+                // Kime bağlı olduğu öğrenildikten sonra: ekibe girecek sohbet tek başına sayılıp başkasını düşürmesin.
+                trimThreads()
                 if title != nil, origin != nil { return }
                 try? await Task.sleep(for: .seconds(3))
                 if Task.isCancelled { return }
@@ -126,6 +148,31 @@ final class AgentInbox {
             AgentLinks.shared.rename(id, to: origin.stableID)
         }
         if let parent = origin.parent { AgentLinks.shared.adopt(origin.stableID, by: parent) }
+        mergeCards(of: origin.stableID, into: origin.currentID)
+    }
+
+    /// Claude sohbet sürerken iç kimliğini değiştirince yeni kimlik ayrı kart açıyordu, eskisi "Durdu" diye kalıyordu.
+    /// Aynı sohbetin kartları bugünkünde birleşir; ismin, iğnen ve yazdığın taslak onunla gelir.
+    private func mergeCards(of stableID: String, into currentID: AgentThread.ID) {
+        let same = threads.filter { $0.stableID == stableID }
+        guard same.count > 1, let kept = same.first(where: { $0.id == currentID }) ?? same.max(by: { $0.updated < $1.updated })
+        else { return }
+        for old in same where old.id != kept.id {
+            update(kept.id) { thread in
+                if thread.name.isEmpty { thread.name = old.name }
+                if thread.replyDraft.isEmpty { thread.replyDraft = old.replyDraft }
+                thread.pinnedAt = [thread.pinnedAt, old.pinnedAt].compactMap(\.self).min()
+                if thread.userMessage == nil {
+                    thread.userMessage = old.userMessage
+                    thread.messageSender = old.messageSender
+                }
+                thread.steps = old.steps + thread.steps
+            }
+            threads.removeAll { $0.id == old.id }
+            detailTasks.removeValue(forKey: old.id)?.cancel()
+            replacedIDs[old.id] = kept.id
+        }
+        sortThreads()
     }
 
     func setName(_ id: AgentThread.ID, _ name: String) {

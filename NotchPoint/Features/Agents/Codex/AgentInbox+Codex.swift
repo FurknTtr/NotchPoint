@@ -28,6 +28,7 @@ extension AgentInbox {
             return
         }
 
+        noteEvent(session)
         if name == "PermissionRequest" {
             addCodexStep(event, session: session, request: request)
             return
@@ -90,7 +91,9 @@ extension AgentInbox {
         let tool = event["tool_name"] as? String ?? ""
         let step = AgentStep(title: Self.codexAction(tool), target: Self.codexTarget(event), conversationID: session,
                              isCommand: tool == "Bash",
-                             agentName: event["agent_id"] == nil ? nil : event["agent_type"] as? String, request: request)
+                             agentName: event["agent_id"] == nil ? nil : event["agent_type"] as? String, request: request,
+                             tool: ["Bash", "apply_patch"].contains(tool)
+                                 ? nil : ToolSummary(tool: tool, input: event["tool_input"] as? [String: Any] ?? [:]))
         let id = step.id
         var isCancelled = false
         // Codex vazgeçerse (tur kesildi) adım kalkar.

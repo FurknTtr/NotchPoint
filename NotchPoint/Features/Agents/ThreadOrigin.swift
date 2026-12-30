@@ -10,14 +10,16 @@ nonisolated struct ThreadOrigin: Sendable {
     let stableID: String
     /// `nil`: kişi açmış ya da çatallamış.
     let parent: String?
+    /// Uygulamaya göre sohbetin bugünkü kart kimliği (Claude değiştirebiliyor).
+    let currentID: String
 
     /// `nil`: kaydı okunamadı, sohbet tek başına durur.
     @concurrent
     static func find(agent: CodingAgent, id: String, hostSession: String?, transcript: String?) async -> ThreadOrigin? {
         switch agent {
         case .claudeCode: hostSession.flatMap { claude(id: id, hostSession: $0) }
-        case .codex: ThreadOrigin(stableID: id, parent: CodexTranscript.parent(path: transcript))
-        case .antigravity: ThreadOrigin(stableID: id, parent: GeminiConversations.parent(of: id))
+        case .codex: ThreadOrigin(stableID: id, parent: CodexTranscript.parent(path: transcript), currentID: id)
+        case .antigravity: ThreadOrigin(stableID: id, parent: GeminiConversations.parent(of: id), currentID: id)
         }
     }
 
@@ -39,6 +41,7 @@ nonisolated struct ThreadOrigin: Sendable {
         // Kullanıcının çatalında da `spawnedFrom` var, `userFork` ile ayrılıyor (ölçüldü).
         let spawn = record["spawnedFrom"] as? [String: Any]
         let isAgentMade = spawn?["sideSession"] as? Bool == true && spawn?["userFork"] as? Bool != true
-        return ThreadOrigin(stableID: hostSession, parent: isAgentMade ? spawn?["sessionId"] as? String : nil)
+        return ThreadOrigin(stableID: hostSession, parent: isAgentMade ? spawn?["sessionId"] as? String : nil,
+                            currentID: record["cliSessionId"] as? String ?? id)
     }
 }

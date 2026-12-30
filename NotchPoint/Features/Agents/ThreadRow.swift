@@ -13,19 +13,25 @@ struct ThreadRow: View {
         case solo
         /// Ekibin sağında: dar ve boyu sabit.
         case member
-        /// Okuma görünümünün üstündeki bekleyenler: sadece ad ve cevap.
-        case reader
     }
 
     let thread: AgentThread
     var place = Place.solo
+    /// Bağlı satırda komutun yanında etikete de yer var (büyük panel).
+    var isWide = false
+    /// Üstteki ve alttaki boşluk.
+    var padding: CGFloat = 6
 
     @Environment(CardBoard.self) private var board
     @Environment(\.lockedSteps) private var lockedSteps
     @State private var isHovered = false
 
     private var inbox: AgentInbox { .shared }
-    private var showsMenu: Bool { board.openMenu == thread.id && place != .reader }
+    /// Dar satırda izin isterken yer komuta ve düğmelere kalır; amblemin çerçevesi yeter.
+    private var showsNewTag: Bool {
+        place == .member && (isWide || !thread.isWaiting) && AgentLinks.shared.isNew(thread.linkKey)
+    }
+    private var showsMenu: Bool { board.openMenu == thread.id }
     private var problem: String? { thread.steps.first?.problem ?? thread.stopProblem ?? thread.replyProblem }
     private var onOpen: () -> Void { { board.open(thread.id) } }
 
@@ -45,14 +51,17 @@ struct ThreadRow: View {
             }
         }
         .padding(.horizontal, 10)
-        .padding(.vertical, 6)
+        .padding(.vertical, padding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             Button(action: onOpen) { Color.clear }
-                .buttonStyle(RowBackgroundStyle(border: thread.isWaiting ? thread.agent.glowColor : nil, isHovered: isHovered))
+                .buttonStyle(RowBackgroundStyle(border: thread.isWaiting ? thread.agent.glowColor : nil, isHovered: isHovered || board.highlighted == thread.id))
                 .accessibilityLabel(thread.displayName)
         }
-        .onHover { isHovered = $0 }
+        .onHover {
+            isHovered = $0
+            if place == .member { board.highlight(thread.id, $0) }
+        }
     }
 
     // MARK: - İçerik
@@ -66,26 +75,27 @@ struct ThreadRow: View {
                 .allowsHitTesting(false)
         }
         if thread.isPinned { PinMark() }
-        if board.naming == thread.id, place != .reader {
+        if board.naming == thread.id {
             ThreadNameField(thread: thread) { board.naming = nil }
         } else {
             VStack(alignment: .leading, spacing: 0) {
-                // İmleçle kaydığı için basışı zemine geçmiyor, kendi düğmesi var.
-                Button(action: onOpen) {
-                    CappedWidth(width: place == .member && thread.isWaiting ? 72 : 130) {
-                        MarqueeText(thread.displayName, font: .system(size: 12, weight: .semibold))
+                HStack(spacing: 5) {
+                    // İmleçle kaydığı için basışı zemine geçmiyor, kendi düğmesi var.
+                    Button(action: onOpen) {
+                        CappedWidth(width: place == .member && thread.isWaiting ? 72 : 130) {
+                            MarqueeText(thread.displayName, font: .system(size: 12, weight: .semibold))
+                        }
+                        .contentShape(Rectangle())
                     }
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
+                    if showsNewTag { NewTag() }
                 }
-                .buttonStyle(.plain)
                 if place == .member { agentName(size: 10) }
             }
         }
-        if place != .reader {
-            MenuGlyph(thread: thread)
-                .padding(.horizontal, -4)
-            if place == .solo { agentName(size: 11) }
-        }
+        MenuGlyph(thread: thread)
+            .padding(.horizontal, -4)
+        if place == .solo { agentName(size: 11) }
         if let step = thread.steps.first {
             if step.questions.isEmpty {
                 RowStepText(step: step, problem: place == .member ? step.problem : nil)

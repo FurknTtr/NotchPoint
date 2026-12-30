@@ -5,37 +5,20 @@
 
 import SwiftUI
 
-/// Ekip: solda üst ajanın kartı, sağda ona bağlı olanlar (üstte amblemler, altında üç satır), arada dallar. İki taraf aynı
-/// ve sabit boyda; bağlı sayısı boyu değiştirmez.
+/// Ekip: solda üst ajanın kartı, sağda ona bağlı olanlar (üstte amblemler, altında kendi içinde kayan satırlar), arada
+/// dallar. İki taraf aynı ve sabit boyda; bağlı sayısı boyu değiştirmez.
 struct TeamView: View {
     let group: ThreadGroup
     let onRemove: (AgentThread.ID) -> Void
 
     @Environment(CardBoard.self) private var board
     @Environment(RowSwipeTracker<AgentThread.ID>.self) private var swipe
-    /// Amblemine basılan, üçüncü satıra gelen sohbet.
-    @State private var picked: AgentThread.ID?
+    @State private var scroll = MemberScroll()
 
-    private static let rowHeight: CGFloat = 38
-    private static let spacing: CGFloat = 6
-    private static let header: CGFloat = 34
     private static let branchWidth: CGFloat = 26
-    static let rowCount = 3
-    static let height = header + CGFloat(rowCount) * rowHeight + CGFloat(rowCount - 1) * spacing
-
-    private var rows: [AgentThread] {
-        let first = Array(group.members.prefix(Self.rowCount))
-        guard let picked = group.members.first(where: { $0.id == picked }), !first.contains(where: { $0.id == picked.id })
-        else { return first }
-        return first.dropLast() + [picked]
-    }
-
-    private static func rowCenter(_ index: Int) -> CGFloat {
-        header + CGFloat(index) * (rowHeight + spacing) + rowHeight / 2
-    }
 
     var body: some View {
-        VStack(spacing: Self.spacing) {
+        VStack(spacing: 6) {
             GeometryReader { area in
                 let left = (area.size.width * 0.34).rounded()
                 HStack(spacing: 0) {
@@ -43,41 +26,64 @@ struct TeamView: View {
                         .cardSwipe(group.lead.id, tracker: swipe) { onRemove(group.lead.id) }
                         .cardDrag(group.lead.id, board: board)
                         .frame(width: left)
-                    branches
+                    Branches(members: group.members, rows: rows, scroll: scroll)
                         .frame(width: Self.branchWidth)
                     members(width: area.size.width - left - Self.branchWidth)
                 }
             }
-            .frame(height: Self.height)
+            .frame(height: MemberRows.height)
             PinLimitAsk(threads: group.threads)
         }
-        // Yeni bir izin gelince ilk üç sıra yine bekleyenlerin.
-        .onChange(of: group.members.filter(\.isWaiting).map(\.id)) { picked = nil }
+        .onChange(of: group.members.map(\.linkKey), initial: true) { _, keys in AgentLinks.shared.markSeen(keys) }
     }
 
+    private var rows: MemberRows { MemberRows(count: group.members.count) }
+
     private func members(width: CGFloat) -> some View {
-        VStack(spacing: Self.spacing) {
-            HStack(spacing: 8) {
-                AgentEmblems(threads: group.members, width: width - 110, picked: picked) { id in
-                    withAnimation(.snappy) { picked = id }
+        ScrollViewReader { proxy in
+            VStack(spacing: 0) {
+                HStack(spacing: 8) {
+                    AgentEmblems(threads: group.members, width: width - 110) { id in
+                        withAnimation(.snappy) { proxy.scrollTo(id, anchor: .center) }
+                    } onMore: { id in
+                        withAnimation(.snappy) { proxy.scrollTo(id, anchor: .top) }
+                    }
+                    Spacer(minLength: 0)
+                    Text(summary)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.white.opacity(0.5))
+                        .fixedSize()
                 }
-                Spacer(minLength: 0)
-                Text(summary)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.white.opacity(0.5))
-                    .fixedSize()
+                .frame(height: MemberRows.header, alignment: .top)
+                // Amblemin ipucu satırların üstüne taşar.
+                .zIndex(1)
+                if rows.scrolls {
+                    ScrollView { list(width: width) }
+                        .scrollIndicators(.never)
+                        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { scroll.offset = $1 }
+                        // Yeni bir izin en üste gelir; liste aşağıdaysa görünmezdi.
+                        .onChange(of: group.members.filter(\.isWaiting).map(\.id)) { old, new in
+                            guard let first = new.first, !Set(new).isSubset(of: old) else { return }
+                            withAnimation(.snappy) { proxy.scrollTo(first, anchor: .top) }
+                        }
+                        .onDisappear { scroll.offset = 0 }
+                } else {
+                    list(width: width)
+                }
             }
-            .frame(height: Self.header - Self.spacing, alignment: .top)
-            // Amblemin ipucu satırların üstüne taşar.
-            .zIndex(1)
-            ForEach(Array(rows.enumerated()), id: \.element.id) { index, thread in
-                ThreadRow(thread: thread, place: .member)
+            .frame(width: width, height: MemberRows.height, alignment: .top)
+        }
+    }
+
+    private func list(width: CGFloat) -> some View {
+        VStack(spacing: rows.spacing) {
+            ForEach(Array(group.members.enumerated()), id: \.element.id) { index, thread in
+                ThreadRow(thread: thread, place: .member, isWide: width > 420, padding: (rows.rowHeight - 26) / 2)
                     .cardSwipe(thread.id, tracker: swipe) { onRemove(thread.id) }
                     .cardDrag(thread.id, board: board)
                     .zIndex(Double(-index))
             }
         }
-        .frame(width: width, height: Self.height, alignment: .top)
     }
 
     /// "2 izin, 6 bağlı"; aralarında soru da varsa "2 bekleyen".
@@ -88,16 +94,51 @@ struct TeamView: View {
         let hasQuestion = waiting.contains { $0.steps.first?.questions.isEmpty == false }
         return hasQuestion ? loc("\(waiting.count) bekleyen, \(count) bağlı") : loc("\(waiting.count) izin, \(count) bağlı")
     }
+}
 
-    /// Bekleyenin dalı ajanının renginde ve grilerin üstünde.
-    private var branches: some View {
+/// Sağ taraftaki satırların ölçüleri. Üçe kadar tam sığar; fazlasında satırlar biraz sıkışır, dördüncünün ucu görünür ve
+/// devamı olduğu anlaşılır.
+private struct MemberRows {
+    static let height: CGFloat = 160
+    static let header: CGFloat = 34
+
+    let count: Int
+
+    var scrolls: Bool { count > 3 }
+    var rowHeight: CGFloat { scrolls ? 35 : 38 }
+    var spacing: CGFloat { scrolls ? 4 : 6 }
+
+    /// Satırın ortası ve ne kadarının göründüğü (0–1).
+    func place(of index: Int, offset: CGFloat) -> (center: CGFloat, visible: CGFloat) {
+        let top = Self.header + CGFloat(index) * (rowHeight + spacing) - offset
+        let shown = min(top + rowHeight, Self.height) - max(top, Self.header)
+        return (top + rowHeight / 2, max(0, shown) / rowHeight)
+    }
+}
+
+/// Listenin kaydığı yer. Ayrı durur: kayarken satırlar değil sadece dallar yeniden çizilsin.
+@Observable
+private final class MemberScroll {
+    var offset: CGFloat = 0
+}
+
+/// Sol kartın ortasından görünen satırlara giden dallar; liste kayınca satırla birlikte hareket eder, satır yarıya kadar
+/// gizlenince solar. Bekleyenin dalı ajanının renginde ve grilerin üstünde.
+private struct Branches: View {
+    let members: [AgentThread]
+    let rows: MemberRows
+    let scroll: MemberScroll
+
+    var body: some View {
         ZStack {
-            let rows = Array(rows.enumerated())
-            ForEach(rows.filter { !$0.element.isWaiting }, id: \.element.id) { index, _ in
-                Branch(target: Self.rowCenter(index)).stroke(.white.opacity(0.35), lineWidth: 1.5)
-            }
-            ForEach(rows.filter(\.element.isWaiting), id: \.element.id) { index, thread in
-                Branch(target: Self.rowCenter(index)).stroke(thread.agent.glowColor, lineWidth: 2)
+            ForEach(Array(members.enumerated()), id: \.element.id) { index, thread in
+                let place = rows.place(of: index, offset: rows.scrolls ? scroll.offset : 0)
+                if place.visible > 0.5 {
+                    Branch(target: place.center)
+                        .stroke(thread.isWaiting ? thread.agent.glowColor : .white.opacity(0.35), lineWidth: thread.isWaiting ? 2 : 1.5)
+                        .opacity(min(1, (place.visible - 0.5) * 4))
+                        .zIndex(thread.isWaiting ? 1 : 0)
+                }
             }
         }
     }

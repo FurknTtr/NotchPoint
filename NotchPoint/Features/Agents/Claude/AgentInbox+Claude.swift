@@ -13,8 +13,11 @@ extension AgentInbox {
         let bundleID: String?
         let sessionID: String?
         let transcriptPath: String?
+        /// Claude Code'un kendi oturum kimliği.
+        let session: String?
 
         func apply(to thread: inout AgentThread) {
+            thread.liveSession = session ?? thread.liveSession
             thread.hostBundleID = bundleID ?? thread.hostBundleID
             thread.hostSessionID = sessionID ?? thread.hostSessionID
             thread.transcriptPath = transcriptPath ?? thread.transcriptPath
@@ -28,12 +31,14 @@ extension AgentInbox {
             address?.queryItems?.first { $0.name == name }?.value.flatMap { $0.isEmpty ? nil : $0 }
         }
         let host = Host(bundleID: parameter("app"), sessionID: parameter("session"),
-                        transcriptPath: event["transcript_path"] as? String)
+                        transcriptPath: event["transcript_path"] as? String,
+                        session: event["session_id"] as? String)
         guard let session = event["session_id"] as? String, !session.isEmpty else {
             request.reply(Data())
             return
         }
         let name = address?.path.components(separatedBy: "/").last ?? ""
+        noteEvent(session)
         if name == "PermissionRequest" {
             addClaudeStep(event, session: session, host: host, request: request)
             return
@@ -45,7 +50,7 @@ extension AgentInbox {
         case "UserPromptSubmit":
             guard let message = Self.claudePrompt(event["prompt"] as? String) else { return }
             // Senden bir şey yoksa olmayan kart açılmaz, varsa çalışmaya geçer.
-            guard message.text != nil || threads.contains(where: { $0.id == session }) else { return }
+            guard message.text != nil || threads.contains(where: { $0.id == cardID(session) }) else { return }
             upsert(session, agent: .claudeCode) { thread in
                 Self.releaseMainSteps(of: &thread)
                 host.apply(to: &thread)
@@ -93,6 +98,8 @@ extension AgentInbox {
             onAttention?(.notice(.claudeCode))
         case "SessionEnd":
             update(session) { thread in
+                // Bırakılan eski kimliğin kapanışı, yenisiyle süren sohbeti durdurmaz.
+                guard thread.liveSession ?? session == session else { return }
                 Self.release(&thread.steps)
                 if thread.phase == .working { Self.setPhase(.stopped, of: &thread) }
                 thread.watch = nil
@@ -130,6 +137,7 @@ extension AgentInbox {
             agentName: agentID == nil ? nil : event["agent_type"] as? String,
             request: needsClaude ? nil : request,
             isPlan: isPlan,
+            tool: Self.isKnownClaudeTool(tool) ? nil : ToolSummary(tool: tool, input: input),
             questions: needsClaude ? [] : questions,
             input: questions.isEmpty ? [:] : input
         )
@@ -148,6 +156,13 @@ extension AgentInbox {
             Self.setPhase(.working, of: &thread)
         }
         if agentID == nil { watchClaude(session, event: event) }
+        if let path = event["transcript_path"] as? String {
+            let path = agentID.map { Self.subagentTranscript($0, of: path) } ?? path
+            Task { [target = step.target] in
+                guard let text = await StepPreface.claude(path: path, target: target) else { return }
+                updateStep(session, id) { $0.preface = text }
+            }
+        }
         onAttention?(.notice(.claudeCode))
     }
 
@@ -164,13 +179,17 @@ extension AgentInbox {
         }
     }
 
-    /// Alt ajanın konuşması ayrı dosyada (`<oturum>/subagents/agent-<kimlik>.jsonl`); isteği Claude'un penceresinden
-    /// cevaplanırsa adım kalkar.
+    /// Alt ajanın konuşması ayrı dosyada: `<oturum>/subagents/agent-<kimlik>.jsonl`.
+    private static func subagentTranscript(_ agentID: String, of path: String) -> String {
+        (path as NSString).deletingPathExtension + "/subagents/agent-\(agentID).jsonl"
+    }
+
+    /// Alt ajanın isteği Claude'un penceresinden cevaplanırsa adım kalkar.
     private func watchSubagent(_ agentID: String, step: AgentStep.ID, target: String, session: String, event: [String: Any]) -> ThreadWatch? {
-        guard let path = event["transcript_path"] as? String, path.hasSuffix(".jsonl") else { return nil }
+        guard let path = event["transcript_path"] as? String else { return nil }
         let start = Date.now
         return ThreadWatch(Task { [weak self] in
-            await ClaudeTranscript.follow(path: path.dropLast(6) + "/subagents/agent-\(agentID).jsonl", since: start) { event in
+            await ClaudeTranscript.follow(path: Self.subagentTranscript(agentID, of: path), since: start) { event in
                 guard case .answered(target, _) = event else { return }
                 self?.update(session) { thread in
                     guard let index = thread.steps.firstIndex(where: { $0.id == step }) else { return }
@@ -206,6 +225,11 @@ extension AgentInbox {
     }
 
     // MARK: - Olaydan yazıya
+
+    private static func isKnownClaudeTool(_ tool: String) -> Bool {
+        ["Bash", "Write", "Edit", "MultiEdit", "NotebookEdit", "Read", "Glob", "Grep", "WebFetch", "WebSearch", "AskUserQuestion",
+         "ExitPlanMode"].contains(tool)
+    }
 
     private static func claudeAction(tool: String) -> String {
         switch tool {

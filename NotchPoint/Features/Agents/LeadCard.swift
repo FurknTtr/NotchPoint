@@ -80,7 +80,9 @@ struct LeadCard: View {
     @ViewBuilder
     private var content: some View {
         if let step = thread.steps.first {
-            if step.questions.isEmpty {
+            if let tool = step.tool {
+                ToolSummaryView(tool: tool, agentName: step.agentName)
+            } else if step.questions.isEmpty {
                 RowStepText(step: step, lines: 3)
                     .allowsHitTesting(false)
             } else {
@@ -164,5 +166,35 @@ struct LeadCard: View {
                 .accessibilityLabel(loc("Yanıt yaz"))
         }
         .disabled(thread.isSending)
+    }
+}
+
+/// Araç izni: ne istendiği, aracın adı ve isteği anlatan değer.
+private struct ToolSummaryView: View {
+    let tool: ToolSummary
+    let agentName: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text([agentName, loc("Araç kullanmak istiyor")].compactMap(\.self).joined(separator: " · "))
+                .font(.system(size: 11))
+                .foregroundStyle(.white.opacity(0.5))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: tool.name)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.95))
+                if let value = tool.value {
+                    Text(verbatim: value)
+                        .font(.system(size: 10))
+                        .foregroundStyle(.white.opacity(0.5))
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 7).fill(.black.opacity(0.6)))
+        }
+        .lineLimit(1)
+        .allowsHitTesting(false)
     }
 }

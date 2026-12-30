@@ -63,6 +63,8 @@ struct AgentThread: Identifiable {
     /// Uygulama yeniden açılınca da değişmeyen kimlik (`ThreadOrigin`); bağlar bununla hatırlanır.
     var stableID: String?
     var linkKey: String { stableID ?? id }
+    /// Claude: son olayın geldiği iç kimlik. Claude onu sohbet sürerken değiştirebiliyor, kart aynı kalır.
+    var liveSession: String?
     var displayName: String { name.isEmpty ? title ?? agent.name : name }
     /// İğnelendiği an; iğneliler bekleyenlerin hemen altında durur. `nil`: iğneli değil.
     var pinnedAt: Date?
@@ -169,6 +171,8 @@ struct AgentStep: Identifiable {
     /// Adımın geldiği konuşma (alt ajansa ana sohbetten farklı); soruyu Gemini'de bulmak için.
     let conversationID: String
     let date = Date.now
+    /// Ajanın bunu istemeden hemen önce yazdığı metin (`StepPreface`); okuma görünümünde isteğin üstünde durur.
+    var preface: String?
     /// `target` bir komut; satırda tek başına anlaşılır (dosya yolunda ne yapılacağı da yazılır).
     var isCommand = false
     /// Claude: işi isteyen alt ajan. Arka planda çalışabilir; ana turun bitmesi onun isteğini düşürmez.
@@ -184,6 +188,8 @@ struct AgentStep: Identifiable {
     var windowPromptReason: String?
     /// Claude'un planı: çentikte okunmaz ve onaylanmaz (uzun iş, en geniş yetki), kart sadece oturumu açar.
     var isPlan = false
+    /// Özel başlığı olmayan araçta (ör. MCP) ekranda `title` ve `target` yerine görünen okunur hâli.
+    var tool: ToolSummary?
     /// Claude'un seçenekli sorusu: sorular, aracın girdisi (cevapla birlikte geri verilir), işaretlenenler
     /// (soru sırası → seçenek sıraları) ve kendi yazdığın cevaplar. Modelde durur, panel kapanıp açılınca kaybolmaz.
     var questions: [AgentQuestion] = []

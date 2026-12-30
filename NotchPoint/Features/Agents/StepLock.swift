@@ -18,19 +18,17 @@ struct StepLock: ViewModifier {
     @State private var locked: Set<AgentStep.ID> = []
     @State private var release: Task<Void, Never>?
 
-    /// Ekrandaki yer → oradaki iş: sıralar ve ekiplerin satırları, okuma görünümünün üstündeki bekleyenler, sohbetin kendi
-    /// içindekiler.
+    /// Ekrandaki yer → oradaki iş: sıralar ve ekiplerin satırları, okuma görünümünde sohbetin kendi içindekiler.
     private var places: [String: AgentStep.ID] {
         let inbox = AgentInbox.shared
         var places: [String: AgentStep.ID] = [:]
         for (index, group) in inbox.groups.enumerated() {
             places["\(index)"] = group.lead.steps.first?.id
-            for (row, member) in group.members.prefix(TeamView.rowCount).enumerated() {
+            for (row, member) in group.members.enumerated() {
                 places["\(index).\(row)"] = member.steps.first?.id
             }
         }
-        for (index, thread) in inbox.ordered.filter(\.isWaiting).enumerated() {
-            places["okuma \(index)"] = thread.steps.first?.id
+        for thread in inbox.threads {
             for (row, step) in thread.steps.enumerated() { places["\(thread.id) \(row)"] = step.id }
         }
         return places

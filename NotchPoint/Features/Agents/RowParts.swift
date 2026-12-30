@@ -36,7 +36,7 @@ struct RowStepText: View {
 
     /// İsteyen yardımcının adı ve (komutta değil) ne yapılacağı.
     private var heading: String? {
-        let parts = [step.agentName, step.isCommand ? nil : step.title].compactMap(\.self)
+        let parts = [step.agentName, step.isCommand || step.tool != nil ? nil : step.title].compactMap(\.self)
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
@@ -48,7 +48,25 @@ struct RowStepText: View {
                     .foregroundStyle(problem == nil ? AnyShapeStyle(.white.opacity(0.9)) : AnyShapeStyle(.orange))
                     .lineLimit(1)
             }
-            if !step.isPlan {
+            if let tool = step.tool {
+                let name = Text(verbatim: tool.name)
+                    .fontWeight(.medium)
+                    .foregroundStyle(.white.opacity(0.95))
+                // Yer yetmezse önce değer kısalır; birkaç harfi bile sığmıyorsa hiç yazmaz.
+                ViewThatFits(in: .horizontal) {
+                    if let value = tool.value {
+                        HStack(spacing: 8) {
+                            name.fixedSize()
+                            Text(verbatim: value)
+                                .foregroundStyle(.white.opacity(0.5))
+                                .frame(minWidth: 40, idealWidth: 40, maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                    name
+                }
+                .font(.system(size: heading == nil && problem == nil ? 11 : 10))
+                .lineLimit(1)
+            } else if !step.isPlan {
                 Text(verbatim: step.target.split(whereSeparator: \.isNewline).joined(separator: " "))
                     .font(.system(size: heading == nil && problem == nil ? 11 : 10, design: .monospaced))
                     .foregroundStyle(.white.opacity(0.8))

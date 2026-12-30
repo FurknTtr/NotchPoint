@@ -18,6 +18,13 @@ final class CardBoard {
     /// İğneler dolu, bunun için hangisinin kalkacağı soruluyor.
     var asksPin: AgentThread.ID?
 
+    /// İmlecin üstünde olduğu bağlı sohbet: satırı ve amblemi birlikte parlar.
+    private(set) var highlighted: AgentThread.ID?
+
+    func highlight(_ id: AgentThread.ID, _ isInside: Bool) {
+        if isInside { highlighted = id } else if highlighted == id { highlighted = nil }
+    }
+
     func open(_ id: AgentThread.ID) {
         openMenu = nil
         reading = id

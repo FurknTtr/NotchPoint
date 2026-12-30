@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// Okuma görünümünde bekleyen tek iş: başlık ve düğmeler, altında komutun ya da yolun tamamı.
+/// Okuma görünümünde bekleyen tek iş: başlık ve düğmeler, altında komutun, yolun ya da araca verilen bilgilerin tamamı.
 struct StepRow: View {
     let thread: AgentThread
     let step: AgentStep
@@ -27,10 +27,10 @@ struct StepRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 6) {
-                Text(step.agentName.map { $0 + " · " + step.title } ?? step.title)
+                Text([step.agentName, step.tool?.name ?? step.title].compactMap(\.self).joined(separator: " · "))
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.white.opacity(0.95))
-                    .lineLimit(1)
+                    .lineLimit(step.tool == nil ? 1 : nil)
                 Spacer(minLength: 8)
                 // Codex çentik cevap verene kadar kendi sorusunu göstermiyor; orada cevaplamak isteyen için.
                 if thread.agent == .codex, step.request != nil {
@@ -42,7 +42,9 @@ struct StepRow: View {
                 }
                 StepButtons(thread: thread, step: step)
             }
-            if !step.isPlan {
+            if let tool = step.tool {
+                ToolDetails(tool: tool)
+            } else if !step.isPlan {
                 Text(verbatim: step.target)
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(.white.opacity(0.8))
@@ -68,5 +70,33 @@ struct StepRow: View {
         .padding(8)
         .background(RoundedRectangle(cornerRadius: 8).fill(.black.opacity(0.4)))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(thread.agent.glowColor))
+    }
+}
+
+/// Aracın sunucusu ve ona verilen bütün bilgiler: solda ad, sağda değer. Uzun değer kesilmez, alt satıra iner.
+private struct ToolDetails: View {
+    let tool: ToolSummary
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            if let server = tool.server {
+                Text(loc("\(server) aracı"))
+                    .foregroundStyle(.white.opacity(0.45))
+            }
+            ForEach(tool.fields.indices, id: \.self) { index in
+                let field = tool.fields[index]
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(verbatim: field.name)
+                        .foregroundStyle(.white.opacity(field.isInternal ? 0.35 : 0.5))
+                        .frame(width: 120, alignment: .leading)
+                    Text(verbatim: field.value)
+                        .foregroundStyle(.white.opacity(field.isInternal ? 0.35 : 0.9))
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+        .font(.system(size: 11))
+        .fixedSize(horizontal: false, vertical: true)
     }
 }

@@ -11,6 +11,16 @@
         }
       }
     },
+    "%@ aracı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tool"
+          }
+        }
+      }
+    },
     "%@ aracını kullanmak istiyor" : {
       "localizations" : {
         "en" : {
@@ -172,6 +182,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lldd"
+          }
+        }
+      }
+    },
+    "%lld izin daha bekliyor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld more waiting"
           }
         }
       }
@@ -408,6 +428,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clear search"
+          }
+        }
+      }
+    },
+    "Araç kullanmak istiyor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wants to use a tool"
           }
         }
       }
@@ -708,16 +738,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Drag together"
-          }
-        }
-      }
-    },
-    "Bitenler" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Finished"
           }
         }
       }
@@ -1272,16 +1292,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pause"
-          }
-        }
-      }
-    },
-    "Duranlar" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stopped"
           }
         }
       }
@@ -2978,16 +2988,6 @@
         }
       }
     },
-    "Sürenler" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In progress"
-          }
-        }
-      }
-    },
     "Sıraya ekle (veya satırı iki parmakla kaydır)" : {
       "localizations" : {
         "en" : {
@@ -3194,6 +3194,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Write: %@"
+          }
+        }
+      }
+    },
+    "Yeni" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New"
           }
         }
       }

@@ -11,6 +11,7 @@ extension AgentInbox {
     func handleGemini(_ request: AgentSocketRequest) {
         let event = (try? JSONSerialization.jsonObject(with: request.body)) as? [String: Any] ?? [:]
         let name = event["hookEventName"] as? String ?? request.path.components(separatedBy: "/").last ?? ""
+        if let id = Self.threadID(event) { noteEvent(id) }
         switch name {
         case "PreToolUse":
             request.reply(Data(#"{"decision":"allow"}"#.utf8))
@@ -141,6 +142,10 @@ extension AgentInbox {
             Self.setPhase(.working, of: &thread)
         }
         onAttention?(.notice(.antigravity))
+        Task {
+            guard let text = await StepPreface.gemini(conversation: step.conversationID, tool: tool) else { return }
+            updateStep(threadID, step.id) { $0.preface = text }
+        }
     }
 
     /// İş çalıştıysa sorusu Gemini'nin kendi penceresinden cevaplanmıştır; adım karttan kalkar.

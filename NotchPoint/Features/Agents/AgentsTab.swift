@@ -17,15 +17,12 @@ struct AgentsTab: View {
         Group {
             if inbox.threads.isEmpty {
                 if launchable.isEmpty { emptyState } else { AgentLauncher(agents: launchable) }
-            } else if let thread = inbox.threads.first(where: { $0.id == board.reading }) {
-                ThreadReader(thread: thread, waiting: inbox.ordered.filter { $0.isWaiting && $0.id != thread.id })
+            } else if let thread = inbox.threads.first(where: { $0.id == board.reading.map(inbox.cardID) }) {
+                ThreadReader(thread: thread)
                     // Başka sohbete geçince baştan başlasın (kaydırma yeri, açık mesaj).
                     .id(thread.id)
             } else {
-                HStack(alignment: .top, spacing: 8) {
-                    rows
-                    CardFilterBar(filter: Binding { CardFilter.saved } set: { CardFilter.saved = $0 })
-                }
+                rows
             }
         }
         .environment(board)
@@ -57,40 +54,31 @@ struct AgentsTab: View {
 
     private var hasCodexCard: Bool { inbox.threads.contains { $0.agent == .codex } }
 
-    @ViewBuilder
     private var rows: some View {
-        // Ekip, içinden biri filtreye uyuyorsa bütün görünür.
-        let shown = inbox.groups.filter { $0.threads.contains(where: CardFilter.saved.matches) }
-        if shown.isEmpty {
-            Text(loc("Bu filtrede kart yok"))
-                .font(.callout)
-                .foregroundStyle(.white.opacity(0.5))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(spacing: 6) {
-                        ForEach(Array(shown.enumerated()), id: \.element.id) { index, group in
-                            row(group)
-                                .cardFrame(group.id, board: board)
-                                // Düğmenin ipucu alttaki satırların üstüne taşar.
-                                .zIndex(Double(-index))
-                        }
+        let shown = inbox.groups
+        return ScrollViewReader { proxy in
+            ScrollView {
+                VStack(spacing: 6) {
+                    ForEach(Array(shown.enumerated()), id: \.element.id) { index, group in
+                        row(group)
+                            .cardFrame(group.id, board: board)
+                            // Düğmenin ipucu alttaki satırların üstüne taşar.
+                            .zIndex(Double(-index))
                     }
                 }
-                .scrollIndicators(.never)
-                // İğne sınırı uyarısı sırayı uzatır; dört iğnelinin altında kaldığı için görünür yere kaydırılır.
-                .task(id: board.asksPin) {
-                    guard let id = board.asksPin, let group = shown.first(where: { $0.threads.contains { $0.id == id } }) else { return }
-                    // Önce uzasın, yoksa eski boyuna göre kayıyor.
-                    try? await Task.sleep(for: .milliseconds(400))
-                    withAnimation(.snappy) { proxy.scrollTo(group.id, anchor: .bottom) }
-                }
             }
-            .environment(swipe)
-            .coordinateSpace(.named(CardBoard.space))
-            .overlay { CardDragOverlay(board: board) }
+            .scrollIndicators(.never)
+            // İğne sınırı uyarısı sırayı uzatır; dört iğnelinin altında kaldığı için görünür yere kaydırılır.
+            .task(id: board.asksPin) {
+                guard let id = board.asksPin, let group = shown.first(where: { $0.threads.contains { $0.id == id } }) else { return }
+                // Önce uzasın, yoksa eski boyuna göre kayıyor.
+                try? await Task.sleep(for: .milliseconds(400))
+                withAnimation(.snappy) { proxy.scrollTo(group.id, anchor: .bottom) }
+            }
         }
+        .environment(swipe)
+        .coordinateSpace(.named(CardBoard.space))
+        .overlay { CardDragOverlay(board: board) }
     }
 
     @ViewBuilder

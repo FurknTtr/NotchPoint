@@ -6,49 +6,85 @@
 import SwiftUI
 
 /// Satıra basınca bütün paneli kaplayan sohbet (sadece son tur): bekleyen işler, senin mesajın, cevabın tamamı ve yanıt
-/// yeri. Başka sohbetlerin bekleyenleri üstte, burada da tek tıkla cevaplanır.
+/// yeri. Başka sohbetlerde bekleyen varsa başlıkta sayısı yazar.
 struct ThreadReader: View {
     let thread: AgentThread
-    /// İzin ya da cevap bekleyen diğer sohbetler.
-    let waiting: [AgentThread]
 
     @Environment(CardBoard.self) private var board
-    @State private var width: CGFloat = 0
+    @State private var visibleHeight: CGFloat = 0
+    /// İlk bekleyen isteğin boyu.
+    @State private var requestHeight: CGFloat = 0
 
     private var inbox: AgentInbox { .shared }
     private var question: AgentStep? { thread.steps.first { !$0.questions.isEmpty } }
 
-    /// Mesajı bilinmeyen sohbetin ilk izninde henüz yazacak bir şey yok.
-    private var hasConversation: Bool {
-        thread.userMessage != nil || thread.response != nil || thread.steps.isEmpty
-    }
+    /// Beklerken mesajın isteğin üstünde durur, altta cevaptan başka bir şey kalmaz.
+    private var hasConversation: Bool { !thread.isWaiting || thread.response != nil }
 
     var body: some View {
         VStack(spacing: 8) {
             header
-            // Düğmenin ipucu altındaki yazının üstüne taşar.
-            if !waiting.isEmpty { waitingRows.zIndex(1) }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 8) {
-                    if let question {
-                        AgentQuestionView(threadID: thread.id, step: question, agent: thread.agent,
-                                          canAnswer: thread.agent == .claudeCode || AccessibilityAccess.shared.isTrusted)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 8) {
+                        if thread.isWaiting { requests }
+                        // Soruda altına bir şey gelmez.
+                        if question == nil, hasConversation { conversation }
                     }
-                    ForEach(thread.steps.filter(\.questions.isEmpty)) { StepRow(thread: thread, step: $0) }
-                    // Soru bütün paneli alır.
-                    if question == nil, hasConversation { conversation }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .scrollIndicators(.never)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { visibleHeight = $0 }
+                // Üstündeki uzun metin isteği ekrandan itmesin: açılışta (metin sonradan gelirse o zaman da) istek görünür.
+                .task(id: [thread.steps.first?.id.uuidString, thread.steps.first?.preface]) {
+                    guard let step = thread.steps.first else { return }
+                    // Ölçü ilk yerleşimden sonra gelir.
+                    try? await Task.sleep(for: .milliseconds(50))
+                    if !Task.isCancelled { proxy.scrollTo(Self.requestID(step), anchor: requestHeight > visibleHeight ? .top : .bottom) }
+                }
+            }
+            if thread.canReply { ReplyComposer(thread: thread) }
+        }
+    }
+
+    /// `step.id` olmaz: `ForEach`'in kimliğiyle aynı, kaydırma isteğin üstündeki metne gidiyor.
+    private static func requestID(_ step: AgentStep) -> String { "istek " + step.id.uuidString }
+
+    /// Bekleyen istekler: mesajın, ajanın istemeden hemen önce yazdığı ve isteğin kendisi.
+    @ViewBuilder
+    private var requests: some View {
+        ForEach(Array(thread.steps.enumerated()), id: \.element.id) { index, step in
+            // Aynı anda istenen işlerin metni ortak, bir kez yazılır.
+            let preface = index > 0 && thread.steps[index - 1].preface == step.preface ? nil : step.preface
+            let message = index == 0 ? thread.userMessage : nil
+            if message != nil || preface != nil {
+                VStack(alignment: .leading, spacing: 8) {
+                    if let message { UserMessageView(text: message, sender: thread.messageSender, lines: 1) }
+                    if let preface { ResponseView(text: preface) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(10)
+                .background(RoundedRectangle(cornerRadius: 10).fill(.white.opacity(0.07)))
             }
-            .scrollIndicators(.never)
-            if thread.canReply { ReplyComposer(thread: thread) }
+            Group {
+                if step.questions.isEmpty {
+                    StepRow(thread: thread, step: step)
+                } else {
+                    AgentQuestionView(threadID: thread.id, step: step, agent: thread.agent,
+                                      canAnswer: thread.agent == .claudeCode || AccessibilityAccess.shared.isTrusted)
+                }
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if index == 0 { requestHeight = $0 } }
+            .id(Self.requestID(step))
         }
     }
 
     @ViewBuilder
     private var conversation: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if let message = thread.userMessage { UserMessageView(text: message, sender: thread.messageSender) }
+            if let message = thread.userMessage, !thread.isWaiting {
+                UserMessageView(text: message, sender: thread.messageSender, lines: 2)
+            }
             if thread.phase == .working, thread.steps.isEmpty { WorkingRow(thread: thread) }
             if let response = thread.response { ResponseView(text: response) }
             if thread.phase != .working, let question = thread.closingQuestion {
@@ -65,6 +101,13 @@ struct ThreadReader: View {
     private var header: some View {
         HStack(spacing: 6) {
             RowGlyphButton(symbol: "chevron.left", title: loc("Geri"), action: { board.reading = nil })
+            if let lead = inbox.lead(of: thread) {
+                Text(verbatim: lead.displayName + " ›")
+                    .foregroundStyle(.white.opacity(0.45))
+                    .lineLimit(1)
+                    .frame(maxWidth: 160)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
             MarqueeText(thread.displayName, font: .system(size: 14, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.95))
             if thread.displayName != thread.agent.name {
@@ -75,7 +118,10 @@ struct ThreadReader: View {
             Spacer(minLength: 8)
             HStack(spacing: 4) {
                 Text(status)
-                if thread.phase == .working {
+                if let step = question ?? thread.steps.first {
+                    // İsteğin geldiği andan; ajan saatlerdir çalışıyor olabilir.
+                    Text(step.date, style: .relative)
+                } else if thread.phase == .working {
                     Text(thread.phaseSince, style: .relative)
                 } else {
                     Text(thread.updated, style: .time)
@@ -83,32 +129,19 @@ struct ThreadReader: View {
             }
             .foregroundStyle(.white.opacity(0.5))
             .fixedSize()
-            if let team = inbox.groups.first(where: { $0.threads.contains { $0.id == thread.id } }), !team.members.isEmpty {
-                AgentEmblems(threads: team.members, width: width * 0.3)
+            if waitingElsewhere > 0 {
+                Button(loc("\(waitingElsewhere) izin daha bekliyor")) { board.reading = nil }
+                    .buttonStyle(RowButtonStyle(isTight: true))
                     .padding(.leading, 6)
             }
         }
         .font(.system(size: 11))
-        .frame(height: 22)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .frame(height: 24)
     }
 
-    /// İkiye kadar olduğu gibi; fazlası kendi içinde kayar, okunacak yer kalsın.
-    @ViewBuilder
-    private var waitingRows: some View {
-        let rows = VStack(spacing: 6) {
-            ForEach(Array(waiting.enumerated()), id: \.element.id) { index, other in
-                ThreadRow(thread: other, place: .reader)
-                    .zIndex(Double(-index))
-            }
-        }
-        if waiting.count <= 2 {
-            rows
-        } else {
-            ScrollView { rows }
-                .scrollIndicators(.never)
-                .frame(height: 100)
-        }
+    /// Diğer sohbetlerde bekleyen izin ve sorular.
+    private var waitingElsewhere: Int {
+        inbox.threads.filter { $0.id != thread.id }.map(\.steps.count).reduce(0, +)
     }
 
     private var status: String {
@@ -147,21 +180,22 @@ private struct WorkingRow: View {
     }
 }
 
-/// Son mesaj (senin ya da başka bir ajanın): cevabın üstünde soluk; uzunsa iki satırı görünür, basınca tamamı.
+/// Son mesaj (senin ya da başka bir ajanın): soluk; uzunsa ilk `lines` satırı görünür, basınca tamamı.
 private struct UserMessageView: View {
     let text: String
     /// Mesajı yazan başka bir ajansa adı.
     let sender: String?
+    let lines: Int
     @State private var isExpanded = false
     @State private var isHovered = false
 
-    private var isLong: Bool { text.count > 160 || text.contains("\n") }
+    private var isLong: Bool { text.count > 80 * lines || text.contains("\n") }
 
     var body: some View {
         Text(sender.map { "\($0): \(text)" } ?? loc("Sen: \(text)"))
             .font(.system(size: 11))
             .foregroundStyle(.white.opacity(isLong && isHovered ? 0.8 : 0.5))
-            .lineLimit(isExpanded ? nil : 2)
+            .lineLimit(isExpanded ? nil : lines)
             .fixedSize(horizontal: false, vertical: true)
             .contentShape(Rectangle())
             .onHover { isHovered = $0 }

@@ -10,10 +10,11 @@ import SwiftUI
 struct AgentEmblems: View {
     let threads: [AgentThread]
     let width: CGFloat
-    /// Üçüncü satıra getirilen sohbet.
-    var picked: AgentThread.ID?
-    /// `nil`: sadece gösterir.
-    var onPick: ((AgentThread.ID) -> Void)?
+    let onPick: (AgentThread.ID) -> Void
+    /// Sayıya basınca: amblemi sığmayan ilk sohbet.
+    let onMore: (AgentThread.ID) -> Void
+
+    @Environment(CardBoard.self) private var board
 
     private static let size: CGFloat = 26
     private static let overlap: CGFloat = 3
@@ -32,54 +33,65 @@ struct AgentEmblems: View {
                     .zIndex(Double(-index))
             }
             if threads.count > shownCount {
-                Text(verbatim: "+\(threads.count - shownCount)")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.8))
-                    .frame(width: Self.size, height: Self.size)
-                    .background(Circle().fill(Color(white: 0.2)))
+                Button("+\(threads.count - shownCount)") { onMore(threads[shownCount].id) }
+                    // Üstüne gelinen satırın amblemi burada.
+                    .buttonStyle(MoreStyle(size: Self.size, isLit: threads.dropFirst(shownCount).contains { $0.id == board.highlighted }))
                     .zIndex(-100)
             }
         }
     }
 
-    @ViewBuilder
     private func emblem(_ thread: AgentThread) -> some View {
-        if let onPick {
-            Button { onPick(thread.id) } label: { icon(thread) }
-                .buttonStyle(EmblemStyle(isPicked: picked == thread.id))
-                .quickHint(thread.displayName, alignment: .leading)
-                .accessibilityLabel(thread.displayName)
-        } else {
-            icon(thread)
+        let isLit = board.highlighted == thread.id
+        return Button { onPick(thread.id) } label: {
+            AgentBadgeIcon(agent: thread.agent, symbol: thread.badge.symbol, tint: thread.badge.tint,
+                           ring: isLit ? .white.opacity(0.9) : AgentLinks.shared.isNew(thread.linkKey) ? .newcomer : .clear,
+                           dimming: thread.phase == .finished && !thread.isWaiting && !isLit ? 0.45 : 1)
         }
-    }
-
-    private func icon(_ thread: AgentThread) -> some View {
-        AgentBadgeIcon(agent: thread.agent, symbol: thread.badge.symbol, tint: thread.badge.tint)
-            .opacity(thread.phase == .finished && !thread.isWaiting ? 0.45 : 1)
+        .buttonStyle(EmblemStyle(isLit: isLit))
+        .onHover { board.highlight(thread.id, $0) }
+        .quickHint(thread.displayName, alignment: .leading)
+        .accessibilityLabel(thread.displayName)
     }
 
     private struct EmblemStyle: ButtonStyle {
-        let isPicked: Bool
+        let isLit: Bool
 
         func makeBody(configuration: Configuration) -> some View {
-            Face(isPicked: isPicked, isPressed: configuration.isPressed) { configuration.label }
+            configuration.label
+                .brightness(isLit ? 0.12 : 0)
+                .scaleEffect(configuration.isPressed ? 0.92 : 1)
+                .contentShape(Rectangle())
+                .animation(.easeOut(duration: 0.12), value: isLit)
+        }
+    }
+
+    private struct MoreStyle: ButtonStyle {
+        let size: CGFloat
+        let isLit: Bool
+
+        func makeBody(configuration: Configuration) -> some View {
+            Face(size: size, isLit: isLit, isPressed: configuration.isPressed) { configuration.label }
         }
 
         private struct Face<Label: View>: View {
-            let isPicked: Bool
+            let size: CGFloat
+            let isLit: Bool
             let isPressed: Bool
             @ViewBuilder let label: Label
             @State private var isHovered = false
 
             var body: some View {
                 label
-                    .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(.white, lineWidth: 1.5).opacity(isPicked ? 0.9 : 0))
-                    .brightness(isHovered ? 0.15 : 0)
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.white.opacity(isHovered || isLit ? 1 : 0.8))
+                    .frame(width: size, height: size)
+                    .background(Circle().fill(Color(white: isHovered || isLit ? 0.36 : 0.2)))
+                    .overlay(Circle().strokeBorder(.white, lineWidth: 1.5).opacity(isLit ? 0.9 : 0))
                     .scaleEffect(isPressed ? 0.92 : 1)
-                    .contentShape(Rectangle())
+                    .contentShape(Circle())
                     .onHover { isHovered = $0 }
-                    .animation(.easeOut(duration: 0.12), value: isHovered)
+                    .animation(.easeOut(duration: 0.12), value: isHovered || isLit)
             }
         }
     }
