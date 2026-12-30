@@ -411,6 +411,8 @@ final class NotchWindowController {
         let event = latestEvent.take()
         if isDraggingFileFromOutside {
             showFilesForOutsideDrag()
+        } else if showingLatestEvent, viewModel.opensOnWaitingAgent {
+            show(.agent)
         } else if showingLatestEvent, let event {
             show(event)
         }

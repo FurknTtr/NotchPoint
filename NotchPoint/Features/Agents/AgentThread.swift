@@ -3,7 +3,7 @@
 //  NotchPoint
 //
 
-import Foundation
+import SwiftUI
 
 /// Panelin / çentiğin ajan yüzünden tepki vermesi gereken durumlar (`NotchWindowController` dinler).
 enum AgentAttention {
@@ -29,24 +29,42 @@ struct AgentThread: Identifiable {
     let agent: CodingAgent
     var phase: Phase = .working
     /// Senin son mesajın (hook'tan ya da çentikten gönderdiğin yanıt).
-    var userMessage: String?
+    var userMessage: String? {
+        didSet { messageSender = nil }
+    }
+    /// Son mesaj senden değil başka bir ajandan geldiyse onun adı. Mesajdan sonra yazılır; yeni mesaj siler.
+    var messageSender: String?
     /// Ajanın son cevabı (bitince).
-    var response: String?
+    var response: String? {
+        didSet { firstParagraph = response.flatMap { ThreadSummary.firstParagraph($0) } }
+    }
+    /// Cevabın ilk paragrafı; her çizimde uzun cevap yeniden taranmasın diye saklanır.
+    private(set) var firstParagraph: String?
+    /// Claude'un tur sonunda kendi yazdığı kısa özet (`wrap_up`).
+    var recap: String?
+    /// Süren turda gelen özet; tur bitince `recap` olur. Özetsiz biten turda eskisi yeni cevabın yanında kalmasın.
+    var nextRecap: String?
     /// Onay bekleyen işler.
     var steps: [AgentStep] = []
     /// Claude: oturumun açık olduğu uygulama (Claude, Terminal, VS Code…).
     var hostBundleID: String?
-    /// Claude uygulamasının bu oturuma verdiği kimlik (`local_…`); ↗ ile tam o oturum açılır. Terminalde yok.
+    /// Claude uygulamasının bu oturuma verdiği kimlik (`local_…`); "Aç" ile tam o oturum açılır. Terminalde yok.
     var hostSessionID: String?
-    /// Claude: oturum kaydının dosyası; mesaj gönderirken oturumun başlığı buradan okunur.
+    /// Claude ve Codex: oturum kaydının dosyası; başlık ve sohbeti kimin açtığı buradan okunur.
     var transcriptPath: String?
     /// Claude uygulamasının tur sonunda çizdiği soru kutusu ("Commit'leyeyim mi?" + düğmeler).
     var closingQuestion: ClosingQuestion?
     /// Claude: tur sürerken oturum kaydının takibi (ClaudeTranscript); tur bitince bırakılır.
     var watch: ThreadWatch?
-    /// Etiketle verilen isim; boşsa yok. Kart kalkınca gider.
+    /// Senin verdiğin isim; boşsa yok. Kart kalkınca gider.
     var name = ""
-    /// Sağ üstteki iğnenin basıldığı an; iğneli kart hep en üstte durur. `nil`: iğneli değil.
+    /// Sohbetin kendi uygulamasındaki adı (`ThreadTitle`); bulunamadıysa yok.
+    var title: String?
+    /// Uygulama yeniden açılınca da değişmeyen kimlik (`ThreadOrigin`); bağlar bununla hatırlanır.
+    var stableID: String?
+    var linkKey: String { stableID ?? id }
+    var displayName: String { name.isEmpty ? title ?? agent.name : name }
+    /// İğnelendiği an; iğneliler bekleyenlerin hemen altında durur. `nil`: iğneli değil.
     var pinnedAt: Date?
     var isPinned: Bool { pinnedAt != nil }
     var updated = Date.now
@@ -61,6 +79,42 @@ struct AgentThread: Identifiable {
     var stopProblem: String?
 
     var isWaiting: Bool { !steps.isEmpty }
+
+    /// Satırdaki kısa özet: Claude'un kendi özeti, yoksa cevabın ilk paragrafı.
+    var summary: String? { phase == .working ? nil : recap ?? firstParagraph }
+
+    /// Şu an çentikten yazılabilir mi. Bağlı sohbete yazılmaz, yanıt üst ajana gider.
+    var canReply: Bool {
+        phase != .working && acceptsReplies && AccessibilityAccess.shared.isTrusted && AgentInbox.shared.lead(of: self) == nil
+    }
+    var canStop: Bool { phase == .working && !isWaiting && acceptsReplies && AccessibilityAccess.shared.isTrusted }
+
+    /// Sohbeti kendi uygulamasında açan düğmenin adı.
+    var openTitle: String {
+        if agent == .antigravity { return loc("Gemini'de aç") }
+        if agent == .codex, hostSessionID != nil { return loc("ChatGPT'de aç") }
+        return hostSessionID != nil ? loc("Claude'da aç") : loc("Uygulamayı öne getir")
+    }
+
+    /// Amblemin köşesindeki durum işareti.
+    var badge: (symbol: String, tint: Color) {
+        if isWaiting { return ("hand.raised.fill", .orange) }
+        switch phase {
+        case .working: return ("ellipsis", .blue)
+        case .finished: return ("checkmark", .green)
+        case .failed: return ("exclamationmark", .red)
+        case .stopped: return ("stop.fill", .gray)
+        }
+    }
+
+    var statusText: String {
+        switch phase {
+        case .working: isStopping ? loc("Durduruluyor…") : loc("Çalışıyor")
+        case .finished: loc("Bitti")
+        case .failed: loc("Hata verdi")
+        case .stopped: loc("Durdu")
+        }
+    }
 
     /// Çentikten mesaj gönderilebilir mi (izin ayrıca gerekir). Claude'da oturum Claude uygulamasında olmalı;
     /// terminaldeki ya da VS Code'daki oturuma yazılamaz.
@@ -115,6 +169,14 @@ struct AgentStep: Identifiable {
     /// Adımın geldiği konuşma (alt ajansa ana sohbetten farklı); soruyu Gemini'de bulmak için.
     let conversationID: String
     let date = Date.now
+    /// `target` bir komut; satırda tek başına anlaşılır (dosya yolunda ne yapılacağı da yazılır).
+    var isCommand = false
+    /// Claude: işi isteyen alt ajan. Arka planda çalışabilir; ana turun bitmesi onun isteğini düşürmez.
+    var agentID: String?
+    /// O alt ajanın adı ("Explore", "code-reviewer"…).
+    var agentName: String?
+    /// Alt ajanın kendi kaydının takibi (Claude'un penceresinden cevaplanırsa adım kalksın).
+    var watch: ThreadWatch?
     /// Claude: kararı bekleyen hook (İzin ver / Reddet buna yazılır). Gemini'de yok, orada pencereye basılır.
     var request: AgentSocketRequest?
     /// Codex: izni ChatGPT penceresindeki soruya basarak verilen iş; değer, sorunun altında yazan gerekçe (doğru soruyu

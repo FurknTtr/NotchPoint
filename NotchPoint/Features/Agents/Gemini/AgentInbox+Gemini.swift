@@ -126,6 +126,7 @@ extension AgentInbox {
             title: Self.action(tool: tool),
             target: Self.detail(tool: tool, arguments: arguments),
             conversationID: event["conversationId"] as? String ?? threadID,
+            isCommand: tool == "run_command",
             questions: (arguments["questions"] as? [[String: Any]] ?? []).compactMap { AgentQuestion(gemini: $0) }
         )
         upsert(threadID, agent: .antigravity) { thread in

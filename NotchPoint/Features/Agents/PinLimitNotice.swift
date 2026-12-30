@@ -16,7 +16,7 @@ struct PinLimitNotice: View {
     @State private var dontShowAgain = false
 
     private var replacedName: String {
-        if !replaced.name.isEmpty { return replaced.name }
+        if !replaced.name.isEmpty || replaced.title != nil { return replaced.displayName }
         guard let message = replaced.userMessage else { return replaced.agent.name }
         return replaced.agent.name + " · " + message.prefix(40).split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }

@@ -82,6 +82,26 @@
         }
       }
     },
+    "%lld bağlı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld linked"
+          }
+        }
+      }
+    },
+    "%lld bekleyen, %lld bağlı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld waiting, %lld linked"
+          }
+        }
+      }
+    },
     "%lld dk" : {
       "localizations" : {
         "en" : {
@@ -152,6 +172,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lldd"
+          }
+        }
+      }
+    },
+    "%lld izin, %lld bağlı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld pending, %lld linked"
           }
         }
       }
@@ -422,6 +452,16 @@
         }
       }
     },
+    "Ayır" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detach"
+          }
+        }
+      }
+    },
     "Aç" : {
       "localizations" : {
         "en" : {
@@ -518,6 +558,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not connected"
+          }
+        }
+      }
+    },
+    "Başka bir ajan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another agent"
           }
         }
       }
@@ -663,6 +713,16 @@
       }
     },
     "Bitenler" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finished"
+          }
+        }
+      }
+    },
+    "Bitti" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -848,6 +908,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waiting for your answer"
+          }
+        }
+      }
+    },
+    "Cevapla" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer"
           }
         }
       }
@@ -1082,6 +1152,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dynamic: the overall speed comes from the song's tempo (BPM) and the movement within the song from its timed lyrics. For this, lyrics load in the background and the song's title and artist are looked up on Deezer for the tempo. Without a tempo it follows the lyrics alone, and without lyrics it moves at Medium."
+          }
+        }
+      }
+    },
+    "Diğer izin seçenekleri" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other permission options"
           }
         }
       }
@@ -1756,6 +1836,16 @@
         }
       }
     },
+    "Kaldır" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
+          }
+        }
+      }
+    },
     "Kapat" : {
       "localizations" : {
         "en" : {
@@ -2190,12 +2280,12 @@
         }
       }
     },
-    "NotchPoint bu sohbeti bulamadı; mesaj simgesine basıp uygulamada açabilirsin." : {
+    "NotchPoint bu sohbeti bulamadı; ⋯ içindeki Aç ile uygulamada açabilirsin." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NotchPoint couldn't find this conversation; press the message icon to open it in the app."
+            "value" : "NotchPoint couldn't find this conversation; open it in the app with Open under ⋯."
           }
         }
       }
@@ -2474,6 +2564,16 @@
         }
       }
     },
+    "Sen: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You: %@"
+          }
+        }
+      }
+    },
     "Senin mesajın" : {
       "localizations" : {
         "en" : {
@@ -2490,6 +2590,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose"
+          }
+        }
+      }
+    },
+    "Seçenekler" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Options"
           }
         }
       }
@@ -3058,6 +3168,16 @@
         }
       }
     },
+    "Yanıt yaz" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write a reply"
+          }
+        }
+      }
+    },
     "Yanıt yazma" : {
       "localizations" : {
         "en" : {
@@ -3428,6 +3548,16 @@
         }
       }
     },
+    "İsim" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        }
+      }
+    },
     "İsim ver" : {
       "localizations" : {
         "en" : {
@@ -3514,6 +3644,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pinned"
+          }
+        }
+      }
+    },
+    "İğneyi al" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unpin"
           }
         }
       }

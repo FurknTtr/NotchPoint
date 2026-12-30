@@ -12,6 +12,14 @@ final class AgentInbox {
 
     /// Sohbet başına bir kart: iğnelenenler en üstte (ilk iğnelenen önce), sonra en son değişen önce.
     private(set) var threads: [AgentThread] = []
+    /// İzin ya da cevap bekleyen var mı.
+    var hasWaiting: Bool { threads.contains(where: \.isWaiting) }
+    /// Ekrandaki sıra: izin ya da cevap bekleyenler iğnelilerin de üstünde. En eski istek önce: yenisi gelince
+    /// basılacak düğme imlecin altından kaymasın.
+    var ordered: [AgentThread] {
+        let waiting = threads.filter(\.isWaiting).sorted { ($0.steps.first?.date ?? .now) < ($1.steps.first?.date ?? .now) }
+        return waiting + threads.filter { !$0.isWaiting }
+    }
     /// AI sekmesine en son bakılan an.
     private var waitingSeenAt = Date.distantPast
 
@@ -20,6 +28,7 @@ final class AgentInbox {
     /// Ajan uygulamalarının penceresinde aynı anda tek iş: iki sohbete art arda yanıt/onay verilirse biri öbürünün sohbet
     /// değiştirmesine ya da yazısına karışmasın diye sırayla çalışır.
     @ObservationIgnored private var appQueue: Task<Void, Never>?
+    @ObservationIgnored private var detailTasks: [AgentThread.ID: Task<Void, Never>] = [:]
 
     /// İğnelenen kartlar sayılmaz, yer açmak için kaldırılmaz.
     private static let maxThreads = 8
@@ -44,6 +53,7 @@ final class AgentInbox {
     func dismissThread(_ id: AgentThread.ID) {
         update(id) { Self.release(&$0.steps) }
         threads.removeAll { $0.id == id }
+        detailTasks.removeValue(forKey: id)?.cancel()
     }
 
     /// Adımları kaldırır; cevap bekleyen hook varsa boş döner, karar ajanın kendi penceresinde kalır.
@@ -87,6 +97,35 @@ final class AgentInbox {
         threads.append(thread)
         sortThreads()
         threads.filter { !$0.isPinned }.dropFirst(Self.maxThreads).forEach { dismissThread($0.id) }
+        loadDetails(thread)
+    }
+
+    /// Sohbetin adını ve onu kimin açtığını kendi uygulamasının kaydından okur. Yeni sohbette ad ilk mesajdan biraz sonra
+    /// yazılıyor, bir süre yeniden bakılır; sonraki her olayda da tazelenir (uygulamada değiştirilmiş olabilir).
+    private func loadDetails(_ thread: AgentThread) {
+        let id = thread.id
+        detailTasks[id]?.cancel()
+        detailTasks[id] = Task { [weak self] in
+            for _ in 0..<10 {
+                let title = await ThreadTitle.find(agent: thread.agent, id: id, transcript: thread.transcriptPath)
+                let origin = await ThreadOrigin.find(agent: thread.agent, id: id, hostSession: thread.hostSessionID,
+                                                     transcript: thread.transcriptPath)
+                guard let self, !Task.isCancelled else { return }
+                if let title { update(id) { if $0.title != title { $0.title = title } } }
+                if let origin { apply(origin, to: id) }
+                if title != nil, origin != nil { return }
+                try? await Task.sleep(for: .seconds(3))
+                if Task.isCancelled { return }
+            }
+        }
+    }
+
+    private func apply(_ origin: ThreadOrigin, to id: AgentThread.ID) {
+        if threads.first(where: { $0.id == id })?.stableID != origin.stableID {
+            update(id) { $0.stableID = origin.stableID }
+            AgentLinks.shared.rename(id, to: origin.stableID)
+        }
+        if let parent = origin.parent { AgentLinks.shared.adopt(origin.stableID, by: parent) }
     }
 
     func setName(_ id: AgentThread.ID, _ name: String) {
@@ -198,11 +237,12 @@ final class AgentInbox {
                 case .sent:
                     thread.userMessage = text
                     thread.response = nil
+                    thread.recap = nil
                     thread.closingQuestion = nil
                     if thread.replyDraft.trimmingCharacters(in: .whitespacesAndNewlines) == text { thread.replyDraft = "" }
                     Self.setPhase(.working, of: &thread)
                 case .conversationNotFound:
-                    thread.replyProblem = loc("NotchPoint bu sohbeti bulamadı; mesaj simgesine basıp uygulamada açabilirsin.")
+                    thread.replyProblem = loc("NotchPoint bu sohbeti bulamadı; ⋯ içindeki Aç ile uygulamada açabilirsin.")
                 case .draftInBox:
                     thread.replyProblem = loc("Uygulamanın mesaj kutusunda yazılmış bir taslak var; NotchPoint üzerine yazmadı.")
                 case .failed:
@@ -306,7 +346,7 @@ final class AgentInbox {
                 guard thread.phase == .working else { return }
                 switch outcome {
                 case .sent: Self.setPhase(.stopped, of: &thread)
-                case .conversationNotFound: thread.stopProblem = loc("NotchPoint bu sohbeti bulamadı; mesaj simgesine basıp uygulamada açabilirsin.")
+                case .conversationNotFound: thread.stopProblem = loc("NotchPoint bu sohbeti bulamadı; ⋯ içindeki Aç ile uygulamada açabilirsin.")
                 case .failed, .draftInBox: thread.stopProblem = loc("Durdurulamadı, uygulamanın kendisinden durdur.")
                 case .windowHidden: thread.stopProblem = loc("Pencere küçültülmüş ya da gizli.")
                 case .notTrusted: AccessibilityAccess.shared.refresh()

@@ -43,6 +43,7 @@ extension AgentInbox {
                 Self.release(&thread.steps)
                 // Codex hook'a hangi uygulamada çalıştığını söylemiyor (ölçüldü); oturum kimliği sohbetin kimliği.
                 thread.hostSessionID = session
+                thread.transcriptPath = event["transcript_path"] as? String ?? thread.transcriptPath
                 thread.userMessage = String(message.prefix(2_000))
                 thread.response = nil
                 thread.closingQuestion = nil
@@ -53,6 +54,7 @@ extension AgentInbox {
             upsert(session, agent: .codex) { thread in
                 Self.release(&thread.steps)
                 thread.hostSessionID = session
+                thread.transcriptPath = event["transcript_path"] as? String ?? thread.transcriptPath
                 thread.response = response.isEmpty ? nil : String(response.prefix(20_000))
                 Self.setPhase(.finished, of: &thread)
             }
@@ -85,8 +87,10 @@ extension AgentInbox {
     private static let codexApprovalWait: Duration = .seconds(60)
 
     private func addCodexStep(_ event: [String: Any], session: String, request: AgentSocketRequest) {
-        let step = AgentStep(title: Self.codexAction(event["tool_name"] as? String ?? ""), target: Self.codexTarget(event),
-                             conversationID: session, request: request)
+        let tool = event["tool_name"] as? String ?? ""
+        let step = AgentStep(title: Self.codexAction(tool), target: Self.codexTarget(event), conversationID: session,
+                             isCommand: tool == "Bash",
+                             agentName: event["agent_id"] == nil ? nil : event["agent_type"] as? String, request: request)
         let id = step.id
         var isCancelled = false
         // Codex vazgeçerse (tur kesildi) adım kalkar.
@@ -105,6 +109,7 @@ extension AgentInbox {
             upsert(session, agent: .codex) { thread in
                 if thread.phase != .working { thread.response = nil }
                 thread.hostSessionID = session
+                thread.transcriptPath = event["transcript_path"] as? String ?? thread.transcriptPath
                 thread.steps.append(step)
                 Self.setPhase(.working, of: &thread)
             }
@@ -135,6 +140,7 @@ extension AgentInbox {
             upsert(session, agent: .codex) { thread in
                 if thread.phase != .working { thread.response = nil }
                 thread.hostSessionID = session
+                thread.transcriptPath = event["transcript_path"] as? String ?? thread.transcriptPath
                 thread.steps.append(step)
                 Self.setPhase(.working, of: &thread)
             }
