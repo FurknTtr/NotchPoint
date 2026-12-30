@@ -148,14 +148,6 @@ final class AppSettings {
         didSet { save() }
     }
 
-    /// AI sekmesinde seçili kart filtreleri (`CardFilter`); son seçim hatırlanır.
-    var aiFilterProgress: String? = nil {
-        didSet { save() }
-    }
-    var aiFilterAgent: String? = nil {
-        didSet { save() }
-    }
-
     // MARK: - Kalıcılık
 
     /// Diske yazılan biçim. Yeni ayarlar eklendikçe buraya opsiyonel alan olarak eklenir.
@@ -177,8 +169,6 @@ final class AppSettings {
         var agentGlowColors: [String: String]?
         var codexHooksConfirmed: Bool?
         var skipsPinLimitNotice: Bool?
-        var aiFilterProgress: String?
-        var aiFilterAgent: String?
         var language: AppLanguage?
     }
 
@@ -205,8 +195,6 @@ final class AppSettings {
             agentGlowColors = stored.agentGlowColors ?? [:]
             codexHooksConfirmed = stored.codexHooksConfirmed ?? false
             skipsPinLimitNotice = stored.skipsPinLimitNotice ?? false
-            aiFilterProgress = stored.aiFilterProgress
-            aiFilterAgent = stored.aiFilterAgent
             chosenLanguage = stored.language
         }
         AppLanguage.current = language
@@ -231,8 +219,6 @@ final class AppSettings {
             agentGlowColors: agentGlowColors,
             codexHooksConfirmed: codexHooksConfirmed,
             skipsPinLimitNotice: skipsPinLimitNotice,
-            aiFilterProgress: aiFilterProgress,
-            aiFilterAgent: aiFilterAgent,
             language: chosenLanguage
         )
         let encoder = JSONEncoder()

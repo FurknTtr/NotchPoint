@@ -11,12 +11,12 @@
         }
       }
     },
-    "%@ aracını kullanmak istiyor" : {
+    "%@ aracı" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wants to use %@"
+            "value" : "%@ tool"
           }
         }
       }
@@ -78,6 +78,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete %lld links?"
+          }
+        }
+      }
+    },
+    "%lld bağlı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld linked"
+          }
+        }
+      }
+    },
+    "%lld bekleyen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld waiting"
+          }
+        }
+      }
+    },
+    "%lld bilgi daha" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more detail"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more details"
+                }
+              }
+            }
           }
         }
       }
@@ -156,6 +198,26 @@
         }
       }
     },
+    "%lld izin" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld pending"
+          }
+        }
+      }
+    },
+    "%lld izin daha bekliyor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld more waiting"
+          }
+        }
+      }
+    },
     "%lld iğne dolu, önce birini kaldır" : {
       "localizations" : {
         "en" : {
@@ -224,6 +286,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld selected"
+          }
+        }
+      }
+    },
+    "%lld worker" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld worker"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld workers"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "+%lld Agent" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+%lld Agent"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+%lld Agents"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "+%lld Agent, %lld izin bekliyor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%lld Agents, %lld waiting for approval"
           }
         }
       }
@@ -382,6 +498,16 @@
         }
       }
     },
+    "Araç kullanmak istiyor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wants to use a tool"
+          }
+        }
+      }
+    },
     "Arşivler" : {
       "localizations" : {
         "en" : {
@@ -422,12 +548,32 @@
         }
       }
     },
+    "Ayır" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detach"
+          }
+        }
+      }
+    },
     "Aç" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open"
+          }
+        }
+      }
+    },
+    "Açan: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opened by %@"
           }
         }
       }
@@ -518,6 +664,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not connected"
+          }
+        }
+      }
+    },
+    "Başka bir ajan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another agent"
           }
         }
       }
@@ -662,7 +818,7 @@
         }
       }
     },
-    "Bitenler" : {
+    "Bitti" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -848,6 +1004,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waiting for your answer"
+          }
+        }
+      }
+    },
+    "Cevapla" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer"
           }
         }
       }
@@ -1086,6 +1252,16 @@
         }
       }
     },
+    "Diğer izin seçenekleri" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other permission options"
+          }
+        }
+      }
+    },
     "Diğer sekmeler" : {
       "localizations" : {
         "en" : {
@@ -1192,16 +1368,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pause"
-          }
-        }
-      }
-    },
-    "Duranlar" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stopped"
           }
         }
       }
@@ -1322,16 +1488,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You can pin up to %lld cards. Pinning this one unpins the bottom one:"
-          }
-        }
-      }
-    },
-    "En üste iğnele" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pin to top"
           }
         }
       }
@@ -1492,6 +1648,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open Login Items"
+          }
+        }
+      }
+    },
+    "Gizle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide"
           }
         }
       }
@@ -1752,6 +1918,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Light speed"
+          }
+        }
+      }
+    },
+    "Kaldır" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
           }
         }
       }
@@ -2026,16 +2202,6 @@
         }
       }
     },
-    "Kısalt" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Collapse"
-          }
-        }
-      }
-    },
     "Liste boş." : {
       "localizations" : {
         "en" : {
@@ -2190,12 +2356,12 @@
         }
       }
     },
-    "NotchPoint bu sohbeti bulamadı; mesaj simgesine basıp uygulamada açabilirsin." : {
+    "NotchPoint bu sohbeti bulamadı; ⋯ içindeki Aç ile uygulamada açabilirsin." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NotchPoint couldn't find this conversation; press the message icon to open it in the app."
+            "value" : "NotchPoint couldn't find this conversation; open it in the app with Open under ⋯."
           }
         }
       }
@@ -2394,16 +2560,6 @@
         }
       }
     },
-    "Sadece %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Only %@"
-          }
-        }
-      }
-    },
     "Sadece bu klasörde arıyor. Basınca her yerde arar." : {
       "localizations" : {
         "en" : {
@@ -2474,12 +2630,12 @@
         }
       }
     },
-    "Senin mesajın" : {
+    "Sen: %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your message"
+            "value" : "You: %@"
           }
         }
       }
@@ -2490,6 +2646,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose"
+          }
+        }
+      }
+    },
+    "Seçenekler" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Options"
           }
         }
       }
@@ -2868,16 +3034,6 @@
         }
       }
     },
-    "Sürenler" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In progress"
-          }
-        }
-      }
-    },
     "Sıraya ekle (veya satırı iki parmakla kaydır)" : {
       "localizations" : {
         "en" : {
@@ -2894,16 +3050,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Added to queue: %@"
-          }
-        }
-      }
-    },
-    "Tamamını göster" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show all"
           }
         }
       }
@@ -3058,6 +3204,16 @@
         }
       }
     },
+    "Yanıt yaz" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write a reply"
+          }
+        }
+      }
+    },
     "Yanıt yazma" : {
       "localizations" : {
         "en" : {
@@ -3074,6 +3230,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Write: %@"
+          }
+        }
+      }
+    },
+    "Yeni" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New"
           }
         }
       }
@@ -3514,6 +3680,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pinned"
+          }
+        }
+      }
+    },
+    "İğneyi al" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unpin"
           }
         }
       }

@@ -12,6 +12,8 @@ final class AgentInbox {
 
     /// Sohbet başına bir kart: iğnelenenler en üstte (ilk iğnelenen önce), sonra en son değişen önce.
     private(set) var threads: [AgentThread] = []
+    /// İzin ya da cevap bekleyen var mı.
+    var hasWaiting: Bool { threads.contains(where: \.isWaiting) }
     /// AI sekmesine en son bakılan an.
     private var waitingSeenAt = Date.distantPast
 
@@ -20,9 +22,14 @@ final class AgentInbox {
     /// Ajan uygulamalarının penceresinde aynı anda tek iş: iki sohbete art arda yanıt/onay verilirse biri öbürünün sohbet
     /// değiştirmesine ya da yazısına karışmasın diye sırayla çalışır.
     @ObservationIgnored private var appQueue: Task<Void, Never>?
+    /// Claude'un bıraktığı eski iç kimlik → aynı sohbetin kartı. Geç gelen olaylar da o karta düşer.
+    @ObservationIgnored private var replacedIDs: [AgentThread.ID: AgentThread.ID] = [:]
+    @ObservationIgnored private var detailTasks: [AgentThread.ID: Task<Void, Never>] = [:]
 
-    /// İğnelenen kartlar sayılmaz, yer açmak için kaldırılmaz.
-    private static let maxThreads = 8
+    /// Kartın son olayı ve uzun süre ses çıkmadığı için "Durdu" sayılanlar (`AgentInbox+Limit`).
+    @ObservationIgnored var lastEvents: [AgentThread.ID: Date] = [:]
+    @ObservationIgnored var silenced: Set<AgentThread.ID> = []
+
     /// Yeni bildirimler iğnelilerin çok altında kalmasın.
     static let maxPins = 4
 
@@ -37,13 +44,18 @@ final class AgentInbox {
         }
         server.start()
         self.server = server
+        watchSilence()
     }
 
     // MARK: - Kartlar
 
     func dismissThread(_ id: AgentThread.ID) {
-        update(id) { Self.release(&$0.steps) }
+        // `update` değil: kalkmakta olan kart "bitti" sayılıp yer açmaya kalkmasın.
+        if let index = threads.firstIndex(where: { $0.id == id }) { Self.release(&threads[index].steps) }
         threads.removeAll { $0.id == id }
+        detailTasks.removeValue(forKey: id)?.cancel()
+        lastEvents[id] = nil
+        silenced.remove(id)
     }
 
     /// Adımları kaldırır; cevap bekleyen hook varsa boş döner, karar ajanın kendi penceresinde kalır.
@@ -73,24 +85,106 @@ final class AgentInbox {
         onAttention?(.preview(agent))
     }
 
+    /// Olayın kimliğine düşen kart.
+    func cardID(_ id: AgentThread.ID) -> AgentThread.ID {
+        var id = id
+        while let next = replacedIDs[id] { id = next }
+        return id
+    }
+
     func update(_ id: AgentThread.ID, _ change: (inout AgentThread) -> Void) {
+        let id = cardID(id)
         guard let index = threads.firstIndex(where: { $0.id == id }) else { return }
+        let wasSettled = threads[index].isSettled
         change(&threads[index])
+        if !wasSettled, threads[index].isSettled { trimThreads() }
+    }
+
+    /// Uzun süredir ses çıkarmayan kart durmuş sayılır; saati son olayın saati, yeni durmuş gibi görünmesin.
+    func markSilent(_ id: AgentThread.ID, since date: Date) {
+        guard let index = threads.firstIndex(where: { $0.id == id }) else { return }
+        Self.setPhase(.stopped, of: &threads[index])
+        threads[index].phaseSince = date
+        silenced.insert(id)
     }
 
     /// Kartı bulur ya da açar, değiştirir ve en üste (iğnelenenlerin altına) taşır.
     func upsert(_ id: AgentThread.ID, agent: CodingAgent, _ change: (inout AgentThread) -> Void) {
+        let id = cardID(id)
         var thread = threads.first { $0.id == id } ?? AgentThread(id: id, agent: agent)
         change(&thread)
         thread.updated = .now
         threads.removeAll { $0.id == id }
         threads.append(thread)
         sortThreads()
-        threads.filter { !$0.isPinned }.dropFirst(Self.maxThreads).forEach { dismissThread($0.id) }
+        loadDetails(thread)
     }
 
-    func setName(_ id: AgentThread.ID, _ name: String) {
-        update(id) { $0.name = name }
+    /// Sohbetin adını ve onu kimin açtığını kendi uygulamasının kaydından okur. Yeni sohbette ad ilk mesajdan biraz sonra
+    /// yazılıyor, bir süre yeniden bakılır; sonraki her olayda da tazelenir (uygulamada değiştirilmiş olabilir).
+    private func loadDetails(_ thread: AgentThread) {
+        let id = thread.id
+        detailTasks[id]?.cancel()
+        detailTasks[id] = Task { [weak self] in
+            for attempt in 0..<14 {
+                let title = await ThreadTitle.find(agent: thread.agent, id: id, transcript: thread.transcriptPath)
+                let origin = await ThreadOrigin.find(agent: thread.agent, id: id, hostSession: thread.hostSessionID,
+                                                     transcript: thread.transcriptPath)
+                guard let self, !Task.isCancelled else { return }
+                if let title { update(id) { if $0.title != title { $0.title = title } } }
+                if let origin { apply(origin, to: id) }
+                if let task = thread.spawnTask, let origin, origin.parent != nil { await showTask(task, from: origin, in: thread) }
+                // Kime bağlı olduğu öğrenildikten sonra: ekibe girecek sohbet tek başına sayılıp başkasını düşürmesin.
+                trimThreads()
+                if title != nil, origin != nil { return }
+                // Yeni sohbet ekibine geç girmesin diye önce sık bakılır; o arada tek başına duruyor.
+                try? await Task.sleep(for: attempt < 5 ? .milliseconds(400) : .seconds(3))
+                if Task.isCancelled { return }
+            }
+        }
+    }
+
+    /// Sohbeti bir ajan açtıysa ilk görev senin mesajın değil: açanın adıyla, uygulamanın eklediği açıklamalar olmadan yazar.
+    private func showTask(_ task: String, from origin: ThreadOrigin, in thread: AgentThread) async {
+        if let path = thread.transcriptPath, await !ClaudeTranscript.isFirstPrompt(task, path: path) { return }
+        update(thread.id) {
+            // Bu arada yeni bir mesaj gelmiş olabilir.
+            guard $0.spawnTask == task else { return }
+            $0.userMessage = task
+            $0.messageSender = origin.parentName ?? thread.agent.name
+        }
+    }
+
+    private func apply(_ origin: ThreadOrigin, to id: AgentThread.ID) {
+        if threads.first(where: { $0.id == id })?.stableID != origin.stableID {
+            update(id) { $0.stableID = origin.stableID }
+            AgentLinks.shared.rename(id, to: origin.stableID)
+        }
+        if let parent = origin.parent { AgentLinks.shared.adopt(origin.stableID, by: parent) }
+        mergeCards(of: origin.stableID, into: origin.currentID)
+    }
+
+    /// Claude sohbet sürerken iç kimliğini değiştirince yeni kimlik ayrı kart açıyordu, eskisi "Durdu" diye kalıyordu.
+    /// Aynı sohbetin kartları bugünkünde birleşir; iğnen ve yazdığın taslak onunla gelir.
+    private func mergeCards(of stableID: String, into currentID: AgentThread.ID) {
+        let same = threads.filter { $0.stableID == stableID }
+        guard same.count > 1, let kept = same.first(where: { $0.id == currentID }) ?? same.max(by: { $0.updated < $1.updated })
+        else { return }
+        for old in same where old.id != kept.id {
+            update(kept.id) { thread in
+                if thread.replyDraft.isEmpty { thread.replyDraft = old.replyDraft }
+                thread.pinnedAt = [thread.pinnedAt, old.pinnedAt].compactMap(\.self).min()
+                if thread.userMessage == nil {
+                    thread.userMessage = old.userMessage
+                    thread.messageSender = old.messageSender
+                }
+                thread.steps = old.steps + thread.steps
+            }
+            threads.removeAll { $0.id == old.id }
+            detailTasks.removeValue(forKey: old.id)?.cancel()
+            replacedIDs[old.id] = kept.id
+        }
+        sortThreads()
     }
 
     /// İğneler doluysa yeni iğneyle iğnesi kalkacak kart: en alttaki, yani son iğnelenen.
@@ -198,11 +292,12 @@ final class AgentInbox {
                 case .sent:
                     thread.userMessage = text
                     thread.response = nil
+                    thread.recap = nil
                     thread.closingQuestion = nil
                     if thread.replyDraft.trimmingCharacters(in: .whitespacesAndNewlines) == text { thread.replyDraft = "" }
                     Self.setPhase(.working, of: &thread)
                 case .conversationNotFound:
-                    thread.replyProblem = loc("NotchPoint bu sohbeti bulamadı; mesaj simgesine basıp uygulamada açabilirsin.")
+                    thread.replyProblem = loc("NotchPoint bu sohbeti bulamadı; ⋯ içindeki Aç ile uygulamada açabilirsin.")
                 case .draftInBox:
                     thread.replyProblem = loc("Uygulamanın mesaj kutusunda yazılmış bir taslak var; NotchPoint üzerine yazmadı.")
                 case .failed:
@@ -229,6 +324,12 @@ final class AgentInbox {
             }
             step.picks[question] = picked
         }
+    }
+
+    /// Satırdaki düğme: tek soruda seçenek hem işaretlenir hem gönderilir.
+    func answer(thread threadID: AgentThread.ID, step stepID: AgentStep.ID, option: Int) {
+        pickOption(thread: threadID, step: stepID, question: 0, option: option)
+        sendAnswers(thread: threadID, step: stepID)
     }
 
     func typeAnswer(thread threadID: AgentThread.ID, step stepID: AgentStep.ID, question: Int, text: String) {
@@ -306,7 +407,7 @@ final class AgentInbox {
                 guard thread.phase == .working else { return }
                 switch outcome {
                 case .sent: Self.setPhase(.stopped, of: &thread)
-                case .conversationNotFound: thread.stopProblem = loc("NotchPoint bu sohbeti bulamadı; mesaj simgesine basıp uygulamada açabilirsin.")
+                case .conversationNotFound: thread.stopProblem = loc("NotchPoint bu sohbeti bulamadı; ⋯ içindeki Aç ile uygulamada açabilirsin.")
                 case .failed, .draftInBox: thread.stopProblem = loc("Durdurulamadı, uygulamanın kendisinden durdur.")
                 case .windowHidden: thread.stopProblem = loc("Pencere küçültülmüş ya da gizli.")
                 case .notTrusted: AccessibilityAccess.shared.refresh()

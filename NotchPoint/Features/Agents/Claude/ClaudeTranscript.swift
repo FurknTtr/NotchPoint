@@ -70,6 +70,22 @@ nonisolated enum ClaudeTranscript {
         return nil
     }
 
+    /// Oturumun ilk mesajı `text` ile aynı mı. Yeni oturumda kayıt daha yazılmamış olabilir, o zaman da ilktir.
+    @concurrent
+    static func isFirstPrompt(_ text: String, path: String) async -> Bool {
+        guard let handle = FileHandle(forReadingAtPath: path) else { return true }
+        defer { try? handle.close() }
+        guard let start = try? handle.read(upToCount: Int(lookBack)) else { return true }
+        for line in start.split(separator: UInt8(ascii: "\n")) {
+            guard let entry = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any], entry["type"] as? String == "user",
+                  entry["isMeta"] as? Bool != true, let content = (entry["message"] as? [String: Any])?["content"] else { continue }
+            let first = content as? String
+                ?? (content as? [[String: Any]] ?? []).compactMap { $0["text"] as? String }.joined(separator: "\n")
+            return first.contains(text)
+        }
+        return true
+    }
+
     private static func event(in line: Data, calls: inout [String: String], since start: Date) -> Event? {
         guard line.range(of: Data("\"tool_".utf8)) != nil || line.range(of: Data("[Request interrupted".utf8)) != nil,
               let entry = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any],
