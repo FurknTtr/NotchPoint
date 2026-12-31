@@ -33,9 +33,15 @@ struct ThreadRow: View {
     @State private var hintIsAbove = false
 
     private var inbox: AgentInbox { .shared }
-    /// Dar satırda izin isterken yer komuta ve düğmelere kalır; amblemin çerçevesi yeter.
+    /// Dar bağlı satırda izin isterken yer komuta ve düğmelere kalır; amblemin çerçevesi yeter.
     private var showsNewTag: Bool {
-        place == .member && (isWide || !thread.isWaiting) && AgentLinks.shared.isNew(thread.linkKey)
+        (place == .solo || isWide || !thread.isWaiting) && AgentLinks.shared.isNew(thread.linkKey)
+    }
+    /// Tek satırda soru varken etiket adın altına iner; yanda dursa seçenekler sığmayıp "Cevapla"ya dönebilirdi.
+    private var tagIsBelow: Bool {
+        guard place == .solo else { return false }
+        if let step = thread.steps.first { return !step.questions.isEmpty }
+        return thread.phase != .working && thread.closingQuestion != nil
     }
     /// Adı bulunamayan sohbette ajanın adı zaten yazıyor.
     private var isNamedAfterAgent: Bool { thread.displayName == thread.agent.name }
@@ -73,6 +79,8 @@ struct ThreadRow: View {
         .onChange(of: isHovered && hintIsAbove) { _, isRaised in
             if isRaised { board.hintAbove = thread.id } else if board.hintAbove == thread.id { board.hintAbove = nil }
         }
+        // Ekiptekileri `TeamView` işaretler.
+        .onChange(of: thread.linkKey, initial: true) { _, key in if place == .solo { AgentLinks.shared.markSeen([key]) } }
         // Satıra basılıp okumaya geçilince imlecin çıktığı bildirilmez.
         .onDisappear { if board.hintAbove == thread.id { board.hintAbove = nil } }
     }
@@ -107,8 +115,9 @@ struct ThreadRow: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(isNamedAfterAgent ? thread.displayName : thread.displayName + ", " + thread.agent.name)
-                if showsNewTag { NewTag() }
+                if showsNewTag, !tagIsBelow { NewTag() }
             }
+            if showsNewTag, tagIsBelow { NewTag().padding(.leading, 16) }
             if showsOpener, let opener = inbox.opener(of: thread) { openerName(opener) }
         }
         // Ajanın adı satırda yazmaz; nokta ve sohbetin adı üstünde ipucu olarak çıkar.

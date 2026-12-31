@@ -11,7 +11,7 @@ extension Color {
     static let onNewcomer = Color(red: 0x04 / 255, green: 0x34 / 255, blue: 0x2C / 255)
 }
 
-/// Ekibe kendiliğinden yeni bağlanan sohbetin adının yanında; görülüp panel kapanınca kalkar (`AgentLinks`).
+/// İlk kez gelen kartta, adın yanında; görülüp panel kapanınca kalkar (`AgentLinks`).
 struct NewTag: View {
     var body: some View {
         Text(loc("Yeni"))

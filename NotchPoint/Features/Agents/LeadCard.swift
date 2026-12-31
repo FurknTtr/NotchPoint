@@ -21,15 +21,19 @@ struct LeadCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            header
+            if AgentLinks.shared.isNew(thread.linkKey) {
+                // Etiket adı daraltmasın: yanına sığmıyorsa alttaki mesajın başına iner.
+                ViewThatFits(in: .horizontal) {
+                    top(tag: .besideName)
+                    top(tag: .below)
+                }
+            } else {
+                top(tag: nil)
+            }
             if board.openMenu == thread.id {
                 WrappingRow { ThreadMenuButtons(thread: thread) }
                 Spacer(minLength: 0)
             } else {
-                if let message = thread.userMessage {
-                    RowText(thread.messageSender.map { "\($0): \(message)" } ?? loc("Sen: \(message)"), isStrong: false)
-                        .opacity(0.7)
-                }
                 content
                 if let problem {
                     Text(problem)
@@ -53,7 +57,27 @@ struct LeadCard: View {
         .onChange(of: thread.closingQuestion == nil) { isWriting = false }
     }
 
-    private var header: some View {
+    private enum TagPlace { case besideName, below }
+
+    /// Ad ve altındaki son mesaj.
+    private func top(tag: TagPlace?) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            header(showsTag: tag == .besideName)
+            if board.openMenu != thread.id, tag == .below || thread.userMessage != nil {
+                HStack(spacing: 5) {
+                    if tag == .below { NewTag() }
+                    if let message = thread.userMessage {
+                        RowText(thread.messageSender.map { "\($0): \(message)" } ?? loc("Sen: \(message)"), isStrong: false)
+                            .opacity(0.7)
+                    }
+                }
+                // Etiketin adın yanına sığıp sığmadığına mesajın uzunluğu karışmasın.
+                .frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private func header(showsTag: Bool) -> some View {
         HStack(spacing: 4) {
             if thread.isPinned { PinMark() }
             Button { board.open(thread.id) } label: {
@@ -61,6 +85,7 @@ struct LeadCard: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            if showsTag { NewTag() }
             if board.openMenu == thread.id {
                 Spacer(minLength: 0)
                 RowGlyphButton(symbol: "xmark", title: loc("Kapat"), size: 10) {
