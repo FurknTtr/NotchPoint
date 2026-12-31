@@ -44,9 +44,10 @@ final class MusicBackdropView: NSView {
     private let main = [CAGradientLayer(), CAGradientLayer()]
     private let soft = [CAGradientLayer(), CAGradientLayer()]
 
-    /// Işıkların kökteki gücü. Eşit: 0,42'ye 0,2 iken ikinci renk seçilmiyor, ana renk daha hızlı gidiyor gibi duruyordu.
+    /// Işıkların kökteki gücü. İkinci renk biraz daha soluk; çok kısılmaz: 0,42'ye 0,2 iken seçilmiyor, ana renk daha
+    /// hızlı gidiyor gibi duruyordu.
     private static let mainStrength = 0.38
-    private static let softStrength = 0.38
+    private static let softStrength = 0.3
 
     private var laidOutSize: CGSize = .zero
     private var isAnimated = true
@@ -123,12 +124,13 @@ final class MusicBackdropView: NSView {
         CATransaction.setDisableActions(true)
         // Katman koordinatları alttan yukarı. Konumlar hareketsiz hâl için: ana renk ortanın biraz altında solda,
         // ikinci renk sağ altta. Hareket varken yeri `HelixPath` belirler.
-        for light in main {
+        for light in main + soft {
             light.bounds = CGRect(x: 0, y: 0, width: width * 1.0, height: height * 2.2)
+        }
+        for light in main {
             light.position = CGPoint(x: width * 0.15, y: height * 0.45)
         }
         for light in soft {
-            light.bounds = CGRect(x: 0, y: 0, width: width * 0.8, height: height * 1.8)
             light.position = CGPoint(x: width * 0.85, y: height * 0.1)
         }
         CATransaction.commit()
