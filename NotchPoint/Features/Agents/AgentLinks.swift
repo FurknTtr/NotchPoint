@@ -13,8 +13,10 @@ final class AgentLinks {
 
     /// Sohbet → üstü (`AgentThread.linkKey`). Boş yazı: kişi ayırdı, bir daha kendiliğinden bağlanmaz.
     private var parents: [String: String] = [:]
-    /// Kendiliğinden ilk kez bağlanıp daha görülmeyenler ("Yeni"). Diske yazılmaz: yeniden açılınca eski bağ yeni sayılmasın.
+    /// İlk kez gelip daha görülmeyenler ("Yeni").
     private var newcomers: Set<String> = []
+    /// Uygulama açıldığından beri kartı gelmiş olanlar; kalkıp geri gelen kart yeniden "Yeni" olmaz. Diske yazılmaz.
+    @ObservationIgnored private var arrived: Set<String> = []
     /// Ekranda görülenler; panel kapanınca "Yeni" kalkar.
     @ObservationIgnored private var seen: Set<String> = []
     @ObservationIgnored private let file = AppSupport.directory.appending(path: "agent-links.json")
@@ -46,14 +48,18 @@ final class AgentLinks {
     func adopt(_ key: String, by parent: String) {
         guard parents[key] == nil, key != parent else { return }
         set(key, parent)
-        newcomers.insert(key)
     }
 
     // MARK: - "Yeni"
 
     func isNew(_ key: String) -> Bool { newcomers.contains(key) }
 
-    /// Ekip ekranda.
+    /// Kart açıldı.
+    func cardArrived(_ key: String) {
+        if arrived.insert(key).inserted { newcomers.insert(key) }
+    }
+
+    /// Satırı ya da kartı ekranda.
     func markSeen(_ keys: [String]) {
         seen.formUnion(newcomers.intersection(keys))
     }
@@ -64,9 +70,13 @@ final class AgentLinks {
         seen = []
     }
 
-    /// Bağ kurulduğunda değişmeyen kimlik daha okunmamıştı; kayıt yeni kimliğe geçer.
+    /// Kart geldiğinde ya da bağlandığında değişmeyen kimlik daha okunmamıştı; kayıt ve "Yeni" ona geçer.
     func rename(_ old: String, to new: String) {
         guard old != new else { return }
+        // Aynı sohbet daha önce başka bir iç kimlikle gelmişse bu yeni bir kart değil.
+        let isFirst = arrived.insert(new).inserted
+        if newcomers.remove(old) != nil, isFirst { newcomers.insert(new) }
+        if seen.remove(old) != nil { seen.insert(new) }
         for (key, parent) in parents where parent == old { set(key, new) }
         guard let parent = parents.removeValue(forKey: old) else { return }
         set(new, parent)

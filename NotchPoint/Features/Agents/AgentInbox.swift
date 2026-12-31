@@ -111,6 +111,7 @@ final class AgentInbox {
     /// Kartı bulur ya da açar, değiştirir ve en üste (iğnelenenlerin altına) taşır.
     func upsert(_ id: AgentThread.ID, agent: CodingAgent, _ change: (inout AgentThread) -> Void) {
         let id = cardID(id)
+        if !threads.contains(where: { $0.id == id }) { AgentLinks.shared.cardArrived(id) }
         var thread = threads.first { $0.id == id } ?? AgentThread(id: id, agent: agent)
         change(&thread)
         thread.updated = .now

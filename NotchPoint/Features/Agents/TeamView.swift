@@ -46,7 +46,7 @@ struct TeamView: View {
             PinLimitAsk(threads: group.threads)
         }
         // Alt ekipte görünmeyen yeni sohbet, bütün ekip ekranı açılana kadar görülmüş sayılmaz.
-        .onChange(of: items.map(\.thread.linkKey), initial: true) { _, keys in AgentLinks.shared.markSeen(keys) }
+        .onChange(of: [(focus ?? group.lead).linkKey] + items.map(\.thread.linkKey), initial: true) { _, keys in AgentLinks.shared.markSeen(keys) }
     }
 
     private func members(_ rows: MemberRows, focus: AgentThread?, width: CGFloat) -> some View {
