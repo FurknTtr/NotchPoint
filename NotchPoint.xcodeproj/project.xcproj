@@ -59,6 +59,7 @@
         "ENABLE_USER_SELECTED_FILES": "readonly",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "NotchPoint/Info.plist",
+        "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.utilities",
         "INFOPLIST_KEY_LSUIElement": "YES",
         "INFOPLIST_KEY_NSAppleEventsUsageDescription": "NotchPoint, çalan şarkıyı göstermek ve kontrol etmek için Spotify ve Müzik uygulamalarıyla iletişim kurar.",
         "INFOPLIST_KEY_NSDesktopFolderUsageDescription": "NotchPoint, Masaüstündeki dosyaları çentik panelinde gösterip sürükleyebilmen için erişim ister.",
