@@ -46,6 +46,7 @@ struct AppleMusicSearchPane: View {
         .onChange(of: search.searchText) { keys.resetSelection() }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onAppear {
+            search.paneDidAppear()
             keys.start(onExit: onExit)
             // Arama sonuçları ve açık çalma listesinin şarkıları aynı izleyiciyi kullanır.
             swipe.start { id in
@@ -139,7 +140,9 @@ private struct SongRow: View {
     @State private var isHovering = false
 
     private var search: AppleMusicSearch { .shared }
-    private var isCurrent: Bool { search.isCurrent(song) }
+    private var isStarting: Bool { search.startingSongID == song.id }
+    /// Yeni şarkı başlarken eski şarkının satırı seçili kalmaz.
+    private var isCurrent: Bool { search.startingSongID == nil ? search.isCurrent(song) : isStarting }
     private var showsPause: Bool { isCurrent && NowPlaying.shared.isPlaying }
 
     var body: some View {
@@ -199,7 +202,10 @@ private struct SongRow: View {
             }
             .frame(width: 28, height: 28)
             .overlay {
-                if isHovering {
+                if isStarting {
+                    Color.black.opacity(0.45)
+                    ProgressView().controlSize(.mini)
+                } else if isHovering {
                     Color.black.opacity(0.45)
                     Image(systemName: showsPause ? "pause.fill" : "play.fill")
                         .font(.system(size: 11))

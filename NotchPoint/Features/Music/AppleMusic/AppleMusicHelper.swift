@@ -39,9 +39,13 @@ enum AppleMusicHelper {
 /// Müzik'in "çalıyor" bildirimini bir kez bekler.
 private final class PlaybackStart {
     private var hasStarted = false
+    /// Aynı adlı başka bir kayıt seçildiyse eski şarkının bildirimi yenisi sanılmasın: önce Müzik'in yüklemeye
+    /// başladığı ("durdu" ya da adsız "çalıyor") görülür.
+    private var isNewTitle: Bool
     private var observer: NSObjectProtocol?
 
     init(title: String) {
+        isNewTitle = !Self.same(NowPlaying.shared.title, title)
         observer = DistributedNotificationCenter.default().addObserver(
             forName: AppleMusicController.notificationName, object: nil, queue: .main
         ) { [weak self] notification in
@@ -49,12 +53,18 @@ private final class PlaybackStart {
             MainActor.assumeIsolated {
                 // Araya çalan eski şarkının bildirimi de girebiliyor; ada bakılır.
                 let update = AppleMusicController.parse(info)
-                guard update.state == .playing,
-                      update.title?.compare(title, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
-                else { return }
-                self?.hasStarted = true
+                guard let self, update.state != .paused else { return }
+                guard update.state == .playing, let name = update.title, !name.isEmpty else {
+                    self.isNewTitle = true
+                    return
+                }
+                if self.isNewTitle, Self.same(name, title) { self.hasStarted = true }
             }
         }
+    }
+
+    private static func same(_ lhs: String, _ rhs: String) -> Bool {
+        lhs.compare(rhs, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
     }
 
     func wait(for limit: Duration) async -> Bool {

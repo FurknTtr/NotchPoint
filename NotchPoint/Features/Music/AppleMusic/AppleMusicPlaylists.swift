@@ -154,7 +154,11 @@ final class AppleMusicPlaylistBrowser {
     func loadCover(of playlist: AppleMusicPlaylist) {
         guard requestedCovers.insert(playlist.id).inserted else { return }
         Task {
-            guard let data = await AppleMusicController.fetchCover(of: playlist), let image = await Self.thumbnail(data) else { return }
+            guard let data = await AppleMusicController.fetchCover(of: playlist), let image = await Self.thumbnail(data) else {
+                // Müzik o an cevap veremediyse satır yeniden görününce bir daha denenir.
+                requestedCovers.remove(playlist.id)
+                return
+            }
             covers[playlist.id] = NSImage(cgImage: image, size: NSSize(width: 28, height: 28))
         }
     }

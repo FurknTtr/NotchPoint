@@ -47,14 +47,19 @@ final class AppleMusicSearch {
     private(set) var needsPermission = false
     /// Kısa bilgi ya da hata (ör. "Sıraya eklendi"); birkaç saniye görünür.
     private(set) var notice: String?
+    /// Basılan, Müzik'te henüz başlamamış şarkı: satırı hemen seçili görünür, kapağında işaret döner.
+    private(set) var startingSongID: AppleMusicSong.ID?
 
     var isSearchActive: Bool { !query.isEmpty }
     private var query: String { searchText.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    private static let pageSize = 10
+    private nonisolated static let pageSize = 10
 
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     @ObservationIgnored private var playTask: Task<Void, Never>?
+    @ObservationIgnored private var queueTask: Task<Void, Never>?
+    /// Buradan çalınan son şarkı ve Müzik'in ona verdiği kimlik: albüm adı Müzik'te başka yazılsa da satırı bulunur.
+    private var played: (songID: String, trackID: String?)?
     @ObservationIgnored private var noticeTask: Task<Void, Never>?
 
     private init() {}
@@ -64,7 +69,12 @@ final class AppleMusicSearch {
     /// Büyütece basıldı. İzin ilk basışta istenir: yazarken araya pencere girmez, kişi neden sorulduğunu görür.
     func toggle() {
         showsSearch.toggle()
-        if showsSearch { Task { await Self.requestPermissionIfNeeded() } }
+        guard showsSearch else { return }
+        Task {
+            guard await Self.requestPermissionIfNeeded(), !isSearchActive else { return }
+            // Anahtar, mağaza ve bağlantı kişi yazmaya başlamadan hazır olsun; ilk arama bunları beklemesin.
+            _ = try? await Self.search("a", offset: 0, limit: 1)
+        }
     }
 
     private static func requestPermissionIfNeeded() async -> Bool {
@@ -77,6 +87,11 @@ final class AppleMusicSearch {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Media") {
             NSWorkspace.shared.open(url)
         }
+    }
+
+    /// Alan göründü: izin bu arada Sistem Ayarları'ndan verildiyse yazılan aranır.
+    func paneDidAppear() {
+        if needsPermission, MusicAuthorization.currentStatus == .authorized { scheduleSearch() }
     }
 
     // MARK: - Arama
@@ -131,28 +146,35 @@ final class AppleMusicSearch {
         }
     }
 
-    private static func search(_ text: String, offset: Int) async throws -> (songs: [AppleMusicSong], isFull: Bool) {
+    private static func search(_ text: String, offset: Int, limit: Int = pageSize) async throws -> (songs: [AppleMusicSong], isFull: Bool) {
         var request = MusicCatalogSearchRequest(term: text, types: [Song.self])
-        request.limit = pageSize
+        request.limit = limit
         request.offset = offset
-        let response: MusicCatalogSearchResponse
-        do {
-            response = try await request.response()
-        } catch where !isOffline(error) && !Task.isCancelled {
-            // Apple'ın sunucusu arada isteği boş cevapla (401) geri çeviriyor, MusicKit bunu "bozuk veri" diye
-            // bildiriyor (ölçüldü, 2027-01-01). Bir kez daha denenir. MusicKit anahtar hatasını saklayıp Apple'a bir
-            // daha sormuyor (ölçüldü: tek 404'ten sonra bütün aramalar); bu yüzden anahtar yeniden istenir.
-            try await Task.sleep(for: .seconds(1))
-            _ = try await MusicDataRequest.tokenProvider.developerToken(options: .ignoreCache)
-            MusicDataRequest.tokenProvider = DefaultMusicTokenProvider()
-            response = try await request.response()
-        }
+        let response = try await response(to: request)
         // Çalınamayan şarkılar (ör. henüz yayınlanmamış) gösterilmez: Müzik onda hata vermeden duruyor (ölçüldü).
         let songs = response.songs.filter { $0.playParameters != nil }.map { song in
             AppleMusicSong(songID: song.id.rawValue, title: song.title, artist: song.artistName, album: song.albumTitle ?? "",
                            imageURL: song.artwork?.url(width: 56, height: 56))
         }
-        return (songs, response.songs.count == pageSize)
+        return (songs, response.songs.count == limit)
+    }
+
+    /// Yeni kayıtlı uygulamada Apple'ın sunucusu arada isteği geri çeviriyor (ölçüldü, 2027-01-01); beklemeden, en çok
+    /// iki kez daha sorulur.
+    private static func response(to request: MusicCatalogSearchRequest) async throws -> MusicCatalogSearchResponse {
+        for _ in 1...2 {
+            do {
+                return try await request.response()
+            } catch is DecodingError {
+                // Boş cevap (401); MusicKit bunu "bozuk veri" diye bildiriyor.
+            } catch is MusicTokenRequestError {
+                // MusicKit anahtar hatasını saklayıp Apple'a bir daha sormuyor; anahtar yeniden istenir.
+                _ = try await MusicDataRequest.tokenProvider.developerToken(options: .ignoreCache)
+                MusicDataRequest.tokenProvider = DefaultMusicTokenProvider()
+            }
+            try Task.checkCancellation()
+        }
+        return try await request.response()
     }
 
     private static func isOffline(_ error: Error) -> Bool {
@@ -166,13 +188,21 @@ final class AppleMusicSearch {
     // MARK: - Çalma
 
     func play(_ song: AppleMusicSong) {
+        // Başlamasını beklerken yeniden basmak şarkıyı baştan başlatmasın.
+        guard startingSongID != song.id else { return }
         playTask?.cancel()
         notice = nil
+        startingSongID = song.id
         playTask = Task {
+            defer { if !Task.isCancelled { startingSongID = nil } }
             guard await hasSubscription(), !Task.isCancelled else { return }
             let started = await AppleMusicHelper.play(songID: song.songID, title: song.title)
-            guard !started, !Task.isCancelled else { return }
-            show(loc("Şarkı çalınamadı: \(song.title)"))
+            guard !Task.isCancelled else { return }
+            if started {
+                played = (song.songID, NowPlaying.shared.trackID)
+            } else {
+                show(loc("Şarkı çalınamadı: \(song.title)"))
+            }
         }
     }
 
@@ -186,12 +216,23 @@ final class AppleMusicSearch {
     // MARK: - Sıra
 
     func addToQueue(_ song: AppleMusicSong) {
-        Task { await enqueue(song) }
+        // Yazı yardımcının kapanmasını beklemez (~0,4 sn); eklenemezse düzeltilir.
+        show(loc("Sıraya eklendi: \(song.title)"))
+        inOrder { await self.enqueue(song) }
+    }
+
+    /// Art arda eklenenler basıldıkları sırayla gider; listeden eklenen önce arandığı için öne geçilebiliyordu.
+    private func inOrder(_ work: @escaping () async -> Void) {
+        let previous = queueTask
+        queueTask = Task {
+            await previous?.value
+            await work()
+        }
     }
 
     /// Çalma listesindeki şarkı: Müzik listelerde katalog numarasını vermiyor, şarkı önce aramayla bulunur.
     func addToQueue(_ track: AppleMusicPlaylistTrack) {
-        Task {
+        inOrder { [self] in
             guard await Self.requestPermissionIfNeeded() else {
                 show(loc("Sıraya eklemek için Apple Music izni gerekiyor."))
                 return
@@ -209,14 +250,14 @@ final class AppleMusicSearch {
                 show(loc("Sıraya eklenemedi: \(track.title)"))
                 return
             }
+            show(loc("Sıraya eklendi: \(song.title)"))
             await enqueue(song)
         }
     }
 
     private func enqueue(_ song: AppleMusicSong) async {
         guard await hasSubscription() else { return }
-        let added = await AppleMusicHelper.addToQueue(songID: song.songID)
-        show(added ? loc("Sıraya eklendi: \(song.title)") : loc("Sıraya eklenemedi: \(song.title)"))
+        if !(await AppleMusicHelper.addToQueue(songID: song.songID)) { show(loc("Sıraya eklenemedi: \(song.title)")) }
     }
 
     private static func same(_ lhs: String, _ rhs: String) -> Bool {
@@ -227,11 +268,13 @@ final class AppleMusicSearch {
 
     /// Kapağa basınca ve boşlukta: çalan şarkıda duraklat / devam, diğerlerinde çal.
     func playOrToggle(_ song: AppleMusicSong) {
-        if isCurrent(song) { NowPlaying.shared.playPause() } else { play(song) }
+        if startingSongID == nil, isCurrent(song) { NowPlaying.shared.playPause() } else { play(song) }
     }
 
     func isCurrent(_ song: AppleMusicSong) -> Bool {
-        NowPlaying.shared.source == .appleMusic && NowPlaying.shared.trackID == song.trackID
+        guard NowPlaying.shared.source == .appleMusic, let current = NowPlaying.shared.trackID else { return false }
+        if let played, played.trackID == current { return played.songID == song.songID }
+        return current == song.trackID
     }
 
     private func show(_ message: String) {

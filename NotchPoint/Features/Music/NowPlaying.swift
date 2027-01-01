@@ -87,6 +87,12 @@ final class NowPlaying {
     private var artworkTask: Task<Void, Never>?
     /// Müzik'in "durdu" bildirimi; arkasından yeni şarkı gelmezse uygulanır.
     @ObservationIgnored private var appleMusicStopTask: Task<Void, Never>?
+    /// Müzik yeni şarkıyı yüklüyor ("durdu" ya da adsız "çalıyor" dedi, adını henüz vermedi).
+    @ObservationIgnored private var isAppleMusicLoading = false
+    /// Yeni başlayan şarkının yerini bir kez soran iş; sürerken başka soru sorulmaz.
+    @ObservationIgnored private var appleMusicStartTask: Task<Void, Never>?
+    /// Şarkı göründü ama sesi henüz gelmedi: konum 0'da bekler, sözler erken akmaz.
+    @ObservationIgnored private var isWaitingForSound = false
     private var observers: [NSObjectProtocol] = []
 
     /// Şarkıyı / çalmayı medya tuşlarıyla (F7 / F8 / F9) sen değiştirince (çentik Müzik'ten açılsın diye).
@@ -109,12 +115,22 @@ final class NowPlaying {
                         // Spotify konumu bildirimle verir; hemen işlenir (sıra korunur).
                         self?.handle(SpotifyController.parse(info))
                     } else {
-                        // Müzik konumu vermez; arka planda sorulup sonra işlenir.
+                        // Müzik konumu vermez; arka planda ayrıca sorulur.
                         self?.receiveAppleMusic(AppleMusicController.parse(info))
                     }
                 }
             })
         }
+        // Müzik kapanınca son şarkı ekranda kalmasın (kapanırken haber verip vermediği bilinmiyor).
+        observers.append(NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] notification in
+            let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            MainActor.assumeIsolated {
+                guard app?.bundleIdentifier == AppleMusicController.bundleID else { return }
+                self?.receiveAppleMusic(Update(source: .appleMusic, state: .stopped))
+            }
+        })
         Task { await refresh() }
     }
 
@@ -158,14 +174,14 @@ final class NowPlaying {
 
     /// Verilen andaki tahmini konum (saniye).
     func position(at date: Date) -> Double {
-        let elapsed = isPlaying ? date.timeIntervalSince(positionDate) : 0
+        let elapsed = isPlaying && !isWaitingForSound ? date.timeIntervalSince(positionDate) : 0
         let position = positionBase + elapsed
         return duration > 0 ? min(position, duration) : position
     }
 
     /// Konumu uygulamadan yeniden okur (ileri/geri sarmayı yakalamak için).
     func syncPosition() {
-        guard let source else { return }
+        guard let source, appleMusicStartTask == nil else { return }
         Task {
             let position: Double? = switch source {
             case .spotify: await SpotifyController.fetchPosition()
@@ -180,6 +196,7 @@ final class NowPlaying {
     /// ayrıca sorulmaz.
     func seek(to seconds: Double) {
         guard let source else { return }
+        cancelAppleMusicStart()
         Task {
             switch source {
             case .spotify: await SpotifyController.seek(to: seconds)
@@ -202,10 +219,14 @@ final class NowPlaying {
     /// 0,04–0,5 sn sonra geliyor (ölçüldü). Hemen uygulanınca sekme o arada boş ekrana dönüp kararıyordu: durma 1 sn
     /// bekletilir, adsız bildirim atlanır.
     private func receiveAppleMusic(_ update: Update) {
-        if update.state == .playing, update.title?.isEmpty != false { return }
+        if update.state == .playing, update.title?.isEmpty != false {
+            isAppleMusicLoading = true
+            return
+        }
         appleMusicStopTask?.cancel()
         appleMusicStopTask = nil
         if update.state == .stopped {
+            isAppleMusicLoading = true
             appleMusicStopTask = Task {
                 try? await Task.sleep(for: .seconds(1))
                 guard !Task.isCancelled else { return }
@@ -213,11 +234,56 @@ final class NowPlaying {
             }
             return
         }
-        Task {
-            var update = update
-            update.position = await AppleMusicController.fetchPosition()
-            handle(update)
+        let isLoading = isAppleMusicLoading
+        isAppleMusicLoading = false
+        let isNewSong = update.state == .playing && (isLoading || (source == .appleMusic && trackID != update.trackID))
+        // Konumu sormak 0,2 sn sürebiliyor; durum beklemeden gösterilir, konum gelince düzelir.
+        handle(update)
+        if isNewSong {
+            startAppleMusicSong(isLoading: isLoading)
+            return
         }
+        // Müzik yeni şarkının adını iki kez bildiriyor; ikincisi için ayrıca sorulmaz.
+        if update.state == .playing, appleMusicStartTask != nil { return }
+        // Ekranda Spotify varken Müzik'e sorulmaz.
+        guard source == .appleMusic else { return }
+        cancelAppleMusicStart()
+        Task {
+            guard let position = await AppleMusicController.fetchPosition(),
+                  source == .appleMusic, trackID == update.trackID else { return }
+            setPosition(position)
+        }
+    }
+
+    /// Yeni şarkı sormadan 0'dan başlar. Seçilen şarkıda ses addan 0,5–2 sn sonra geliyor (ölçüldü), o arada konum
+    /// bekletilir; sonraki / önceki şarkıda ses hemen sürdüğü için bekletilmez. Yeri arkada bir kez sorulur; ses hâlâ
+    /// gelmediyse (konum 0) biraz sonra yeniden.
+    private func startAppleMusicSong(isLoading: Bool) {
+        cancelAppleMusicStart()
+        guard source == .appleMusic else { return }
+        setPosition(0)
+        isWaitingForSound = isLoading
+        let song = trackID
+        appleMusicStartTask = Task {
+            var position: Double?
+            for seconds in [1.5, 1, 1, 2, 3] {
+                try? await Task.sleep(for: .seconds(seconds))
+                guard !Task.isCancelled else { return }
+                position = await AppleMusicController.fetchPosition()
+                guard !Task.isCancelled else { return }
+                guard position == 0 else { break }
+            }
+            let isSameSong = source == .appleMusic && trackID == song
+            let current = self.position(at: .now)
+            cancelAppleMusicStart()
+            if isSameSong { setPosition(position ?? current) }
+        }
+    }
+
+    private func cancelAppleMusicStart() {
+        appleMusicStartTask?.cancel()
+        appleMusicStartTask = nil
+        isWaitingForSound = false
     }
 
     private func handle(_ update: Update) {
@@ -244,6 +310,7 @@ final class NowPlaying {
 
     private func apply(_ update: Update) {
         let trackChanged = update.source != source || update.trackID != trackID
+        if trackChanged { cancelAppleMusicStart() }
         // Konum, durum değişmeden önce sabitlenir (duraklarken geçen süre eklenmesin).
         if let position = update.position {
             setPosition(position)

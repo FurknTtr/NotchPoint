@@ -190,18 +190,18 @@ enum AppleMusicController {
         )
     }
 
-    static func setShuffling(_ isOn: Bool) async { await send("set shuffle enabled to \(isOn)") }
+    // Yazan komutlar `false` dönerse Müzik kabul etmedi.
+    static func setShuffling(_ isOn: Bool) async -> Bool { await send("set shuffle enabled to \(isOn)") }
 
-    static func setRepeatMode(_ mode: MusicRepeatMode) async {
+    static func setRepeatMode(_ mode: MusicRepeatMode) async -> Bool {
         let value = switch mode {
         case .off: "off"
         case .context: "all"
         case .track: "one"
         }
-        await send("set song repeat to \(value)")
+        return await send("set song repeat to \(value)")
     }
 
-    /// `false`: Müzik komutu kabul etmedi.
     static func setFavorite(_ isFavorite: Bool) async -> Bool { await send("set favorited of current track to \(isFavorite)") }
 
     @discardableResult
