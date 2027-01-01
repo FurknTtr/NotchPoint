@@ -91,9 +91,10 @@ struct AgentThread: Identifiable {
     var summary: String? { phase == .working ? nil : recap ?? firstParagraph }
 
     /// Şu an çentikten yazılabilir mi. Bağlı sohbete yazılmaz, yanıt üst ajana gider.
-    var canReply: Bool {
-        phase != .working && acceptsReplies && AccessibilityAccess.shared.isTrusted && AgentInbox.shared.lead(of: self) == nil
-    }
+    var canReply: Bool { takesReply && AccessibilityAccess.shared.isTrusted }
+    /// Yazılamamasının tek sebebi Erişilebilirlik izni.
+    var needsAccessToReply: Bool { takesReply && !AccessibilityAccess.shared.isTrusted }
+    private var takesReply: Bool { phase != .working && acceptsReplies && AgentInbox.shared.lead(of: self) == nil }
     /// İzin olsa tur sonu sorusu çentikten cevaplanır mı. Bağlı sohbette de, ama sadece hazır seçenekle; cevap üst ajana değil
     /// ona gider.
     private var takesClosingAnswer: Bool {

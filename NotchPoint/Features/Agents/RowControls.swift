@@ -11,14 +11,17 @@ struct RowButtonStyle: ButtonStyle {
     var tint: Color?
     /// Dar yerde yanlardaki boşluk azalır.
     var isTight = false
+    /// Yanları tam yuvarlak; yuvarlak köşeli kutunun içinde.
+    var isPill = false
 
     func makeBody(configuration: Configuration) -> some View {
-        Face(tint: tint, isTight: isTight, isPressed: configuration.isPressed) { configuration.label }
+        Face(tint: tint, isTight: isTight, isPill: isPill, isPressed: configuration.isPressed) { configuration.label }
     }
 
     private struct Face<Label: View>: View {
         let tint: Color?
         let isTight: Bool
+        let isPill: Bool
         let isPressed: Bool
         @ViewBuilder let label: Label
         @Environment(\.isEnabled) private var isEnabled
@@ -33,7 +36,7 @@ struct RowButtonStyle: ButtonStyle {
                 .padding(.horizontal, isTight ? 6 : 10)
                 .frame(height: 24)
                 .background {
-                    RoundedRectangle(cornerRadius: 7)
+                    RoundedRectangle(cornerRadius: isPill ? 12 : 7)
                         .fill(tint ?? .white.opacity(isHovered ? 0.26 : 0.15))
                         .brightness(tint != nil && isHovered ? 0.1 : 0)
                 }

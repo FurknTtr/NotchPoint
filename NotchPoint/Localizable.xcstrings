@@ -958,6 +958,16 @@
         }
       }
     },
+    "Buradan yanıt yazmak için NotchPoint'e izin ver" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To reply from here, allow NotchPoint"
+          }
+        }
+      }
+    },
     "Buraya dosya sürükle" : {
       "localizations" : {
         "en" : {
