@@ -215,6 +215,8 @@ final class AgentInbox {
         if thread.phase != phase {
             thread.phaseSince = .now
             thread.stopProblem = nil
+            // Bağlı satırda sorun sorunun yerine yazıyor; eski turunki yeni soruyu örtmesin.
+            thread.replyProblem = nil
         }
         thread.phase = phase
     }

@@ -52,6 +52,11 @@ extension ThreadGroup {
         }
     }
 
+    /// Sola geçip alt ekibi gösterilen worker; kartı ya da ekibi kalktıysa `nil`, üst ajana dönülür.
+    func focused(_ id: AgentThread.ID?) -> AgentThread? {
+        members.first { $0.id == id && !subteam(of: $0.id).isEmpty }
+    }
+
     /// Üst ajanın doğrudan bağlıları; alt ekibinde bekleyen olan da bekleyen gibi üste çıkar.
     var direct: [AgentThread] {
         let direct = members.filter { openers[$0.id] == lead.id }

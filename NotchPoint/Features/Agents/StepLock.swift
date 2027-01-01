@@ -6,32 +6,36 @@
 import SwiftUI
 
 extension EnvironmentValues {
-    /// Az önce başka bir işin yerine geçen, düğmeleri daha basılmayan işler.
-    @Entry var lockedSteps: Set<AgentStep.ID> = []
+    /// Az önce başka bir işin yerine geçen, düğmeleri daha basılmayan işler ve tur sonu soruları.
+    @Entry var lockedSteps: Set<UUID> = []
 }
 
 /// Bir izin cevaplanınca (ya da üste yenisi gelince) düğmelerin yerine başka bir işinkiler geçiyor; hızlı ikinci basış onu
-/// görülmeden onaylamasın diye yeri değişen iş yarım saniye basılmaz. Yeri değişmeyen işler etkilenmez.
+/// görülmeden onaylamasın diye yeri değişen iş yarım saniye basılmaz. Yeri değişmeyen işler etkilenmez. Tur sonu sorusunun
+/// düğmeleri de öyle: ikinci basış başka bir sohbete cevap göndermesin.
 struct StepLock: ViewModifier {
     static let duration: Duration = .milliseconds(500)
 
     let board: CardBoard
-    @State private var locked: Set<AgentStep.ID> = []
+    @State private var locked: Set<UUID> = []
     @State private var release: Task<Void, Never>?
 
-    /// Ekrandaki yer → oradaki iş: sıralar ve ekiplerin satırları, okuma görünümünde sohbetin kendi içindekiler.
-    private var places: [String: AgentStep.ID] {
+    /// Ekrandaki yer → oradaki iş ya da soru: sıralar ve ekiplerin satırları, okuma görünümünde sohbetin kendi içindekiler.
+    private var places: [String: UUID] {
         let inbox = AgentInbox.shared
-        var places: [String: AgentStep.ID] = [:]
+        var places: [String: UUID] = [:]
+        func shown(_ thread: AgentThread) -> UUID? { thread.steps.first?.id ?? thread.shownClosingQuestion?.id }
         for (index, group) in inbox.groups.enumerated() {
-            places["\(index)"] = group.lead.steps.first?.id
-            let focus = group.members.contains { $0.id == board.focus } ? board.focus : nil
-            for (row, item) in group.items(focus: focus).enumerated() {
-                if case .row = item.kind { places["\(index).\(row)"] = item.thread.steps.first?.id }
+            let focus = group.focused(board.focus)
+            places["\(index)"] = shown(focus ?? group.lead)
+            for (row, item) in group.items(focus: focus?.id).enumerated() {
+                if case .row = item.kind { places["\(index).\(row)"] = shown(item.thread) }
             }
         }
         for thread in inbox.threads {
             for (row, step) in thread.steps.enumerated() { places["\(thread.id) \(row)"] = step.id }
+            // Okuma görünümünde soru bekleyen işlerin altında durur, onlar kalkınca yukarı kayar.
+            if thread.phase != .working, let question = thread.closingQuestion { places["\(thread.id) \(thread.steps.count)"] = question.id }
         }
         return places
     }

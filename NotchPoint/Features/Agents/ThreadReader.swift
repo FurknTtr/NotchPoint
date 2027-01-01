@@ -11,6 +11,7 @@ struct ThreadReader: View {
     let thread: AgentThread
 
     @Environment(CardBoard.self) private var board
+    @Environment(\.lockedSteps) private var lockedSteps
     @State private var visibleHeight: CGFloat = 0
     /// İlk bekleyen isteğin boyu.
     @State private var requestHeight: CGFloat = 0
@@ -84,12 +85,28 @@ struct ThreadReader: View {
             if thread.phase == .working, thread.steps.isEmpty { WorkingRow(thread: thread) }
             if let response = thread.response { ResponseView(text: response) }
             if thread.phase != .working, let question = thread.closingQuestion {
-                ClosingQuestionView(question: question, isSending: thread.isSending,
-                                    answerHint: thread.agent == .codex ? loc("Cevabını Codex'te ver.") : loc("Cevabını Claude'da ver."),
-                                    onChoose: thread.canReply ? { inbox.send($0, to: thread) } : nil) { inbox.open(thread) }
+                ClosingQuestionView(question: question, isDisabled: thread.isSending || lockedSteps.contains(question.id),
+                                    answerHint: closingHint, needsAccess: thread.needsAccessForClosing,
+                                    onChoose: thread.canAnswerClosing ? { inbox.send($0, to: thread) } : nil) { inbox.open(thread) }
+                // Yanıt yeri varken sorun orada yazar.
+                if !thread.canReply, let problem = thread.replyProblem {
+                    Text(problem)
+                        .font(.system(size: 10))
+                        .foregroundStyle(.orange)
+                }
             }
         }
         .messageBox()
+    }
+
+    /// Soru buradan cevaplanamıyorsa nerede cevaplanacağı.
+    private var closingHint: String {
+        switch (thread.agent == .codex, thread.needsAccessForClosing) {
+        case (true, true): loc("Cevabını Codex'te ver ya da buradan cevaplamak için NotchPoint'e izin ver.")
+        case (true, false): loc("Cevabını Codex'te ver.")
+        case (false, true): loc("Cevabını Claude'da ver ya da buradan cevaplamak için NotchPoint'e izin ver.")
+        case (false, false): loc("Cevabını Claude'da ver.")
+        }
     }
 
     private var header: some View {

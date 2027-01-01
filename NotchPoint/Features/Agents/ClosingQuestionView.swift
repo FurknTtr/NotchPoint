@@ -9,9 +9,12 @@ import SwiftUI
 /// sohbete mesaj olarak gider; yoksa (izin yok, oturum terminalde) kutuya tıklayınca cevap verilecek uygulama açılır.
 struct ClosingQuestionView: View {
     let question: ClosingQuestion
-    let isSending: Bool
+    /// Cevap gidiyor ya da düğmeler yerine yeni geldi (`StepLock`).
+    let isDisabled: Bool
     /// Düğme yokken: cevabın nerede verileceği.
     let answerHint: String
+    /// Düğmeler sadece Erişilebilirlik izni olmadığı için yok: izin buradan istenir.
+    let needsAccess: Bool
     let onChoose: ((String) -> Void)?
     let onOpen: () -> Void
 
@@ -27,17 +30,27 @@ struct ClosingQuestionView: View {
                     HStack(spacing: 8) { choices(onChoose) }
                     VStack(alignment: .leading, spacing: 6) { choices(onChoose) }
                 }
-                .disabled(isSending)
-                .opacity(isSending ? 0.5 : 1)
+                .disabled(isDisabled)
+                .opacity(isDisabled ? 0.5 : 1)
             } else {
                 if !question.choices.isEmpty {
                     Text(verbatim: question.choices.joined(separator: "  ·  "))
                         .font(.system(size: 11))
                         .foregroundStyle(.white.opacity(0.65))
                 }
-                Label(answerHint, systemImage: "arrow.up.forward.app")
-                    .font(.system(size: 10))
-                    .foregroundStyle(.white.opacity(0.45))
+                if needsAccess {
+                    HStack(spacing: 6) {
+                        Text(answerHint)
+                            .font(.system(size: 10))
+                            .foregroundStyle(.white.opacity(0.5))
+                        Button(loc("İzin ver")) { AccessibilityAccess.shared.request() }
+                            .controlSize(.small)
+                    }
+                } else {
+                    Label(answerHint, systemImage: "arrow.up.forward.app")
+                        .font(.system(size: 10))
+                        .foregroundStyle(.white.opacity(0.45))
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
