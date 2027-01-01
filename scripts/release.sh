@@ -67,6 +67,9 @@ xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportPath "$EXPORT" \
 
 [[ -d $APP ]] || fail "Dışa aktarılan uygulama bulunamadı: $APP"
 codesign --verify --strict --deep "$APP" || fail "İmza doğrulanamadı."
+# Yalnızca Apple çipi (projedeki ARCHS); Apple'a göndermeden önce bakılır.
+ARCHS=$(lipo -archs "$APP/Contents/MacOS/NotchPoint")
+[[ $ARCHS == arm64 ]] || fail "Uygulama yalnızca arm64 olmalı, içinde şunlar var: $ARCHS"
 VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")
 BUILD=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Contents/Info.plist")
 
