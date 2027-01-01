@@ -45,7 +45,7 @@ private final class PlaybackStart {
     private var observer: NSObjectProtocol?
 
     init(title: String) {
-        isNewTitle = !Self.same(NowPlaying.shared.title, title)
+        isNewTitle = !NowPlaying.isSame(NowPlaying.shared.settled.title, title)
         observer = DistributedNotificationCenter.default().addObserver(
             forName: AppleMusicController.notificationName, object: nil, queue: .main
         ) { [weak self] notification in
@@ -58,13 +58,9 @@ private final class PlaybackStart {
                     self.isNewTitle = true
                     return
                 }
-                if self.isNewTitle, Self.same(name, title) { self.hasStarted = true }
+                if self.isNewTitle, NowPlaying.isSame(name, title) { self.hasStarted = true }
             }
         }
-    }
-
-    private static func same(_ lhs: String, _ rhs: String) -> Bool {
-        lhs.compare(rhs, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
     }
 
     func wait(for limit: Duration) async -> Bool {

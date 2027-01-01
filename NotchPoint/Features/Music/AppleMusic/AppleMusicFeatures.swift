@@ -46,6 +46,9 @@ final class AppleMusicFeatures {
         refresh(isNewTrack: true)
     }
 
+    /// Basılan şarkı Müzik'te başladı: eski şarkının yıldızı yenisinde bir an bile görünmesin.
+    func forgetFavorite() { isFavorite = nil }
+
     /// Müzik paneli açıldı.
     func panelDidAppear() {
         guard NowPlaying.shared.source == .appleMusic else { return }

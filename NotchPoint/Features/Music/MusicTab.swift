@@ -138,6 +138,9 @@ struct MusicTab: View {
                     .help(modes.likeHelp(isLiked: isLiked))
                 } else if showsLockedSpotifyButtons {
                     lockedButton(symbol: "heart", size: 14, lockOffset: CGSize(width: 1, height: 1))
+                } else if nowPlaying.source == .appleMusic {
+                    // Yıldız henüz bilinmiyor: yeri boş durur, ad ve sanatçı zıplamaz.
+                    Image(systemName: "star").font(.system(size: 14)).padding(3).hidden()
                 }
             }
             ArtistNameButton()
@@ -458,7 +461,8 @@ struct MusicTab: View {
             Text(loc("Şu an bir şey çalmıyor"))
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(.secondary)
-            Text(loc("Spotify veya Müzik'te çalan şarkı burada görünür."))
+            // Aramadan basılan şarkı çalmayıp Müzik'i durdurduysa nedeni burada yazar.
+            Text(appleSearch.notice ?? loc("Spotify veya Müzik'te çalan şarkı burada görünür."))
                 .font(.system(size: 11))
                 .foregroundStyle(.tertiary)
         }

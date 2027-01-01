@@ -41,7 +41,8 @@ struct MusicModes {
     var isLiked: Bool? {
         switch source {
         case .spotify: spotify.isConnected ? spotify.isLiked : nil
-        case .appleMusic: appleMusic.isFavorite
+        // Basılan şarkının favori olup olmadığı Müzik başlatınca belli olur; o ana kadar yıldız gösterilmez.
+        case .appleMusic: NowPlaying.shared.isPreviewing ? nil : appleMusic.isFavorite
         case nil: nil
         }
     }

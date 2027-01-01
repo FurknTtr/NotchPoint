@@ -14,7 +14,11 @@ struct AppleMusicSong: Identifiable {
     let title: String
     let artist: String
     let album: String
+    /// Satırdaki küçük kapak.
     let imageURL: URL?
+    var duration: Double = 0
+    /// Soldaki büyük kapak.
+    var coverURL: URL?
 
     /// Müzik'in bildirdiği şarkıyla aynı biçimde kimlik: çalan satır bununla bulunur.
     var trackID: String? { AppleMusicController.trackID(name: title, artist: artist, album: album) }
@@ -154,7 +158,8 @@ final class AppleMusicSearch {
         // Çalınamayan şarkılar (ör. henüz yayınlanmamış) gösterilmez: Müzik onda hata vermeden duruyor (ölçüldü).
         let songs = response.songs.filter { $0.playParameters != nil }.map { song in
             AppleMusicSong(songID: song.id.rawValue, title: song.title, artist: song.artistName, album: song.albumTitle ?? "",
-                           imageURL: song.artwork?.url(width: 56, height: 56))
+                           imageURL: song.artwork?.url(width: 56, height: 56), duration: song.duration ?? 0,
+                           coverURL: song.artwork?.url(width: 300, height: 300))
         }
         return (songs, response.songs.count == limit)
     }
@@ -193,10 +198,19 @@ final class AppleMusicSearch {
         playTask?.cancel()
         notice = nil
         startingSongID = song.id
+        let pressedOver = NowPlaying.shared.settled.trackID
         playTask = Task {
-            defer { if !Task.isCancelled { startingSongID = nil } }
+            defer {
+                if !Task.isCancelled {
+                    startingSongID = nil
+                    // Başladıysa yerini zaten gerçeğine bırakmıştır; çalmadıysa eskisine dönülür.
+                    NowPlaying.shared.endPreview()
+                }
+            }
             guard await hasSubscription(), !Task.isCancelled else { return }
+            let previewTask = Task { await showPreview(of: song, pressedOver: pressedOver) }
             let started = await AppleMusicHelper.play(songID: song.songID, title: song.title)
+            previewTask.cancel()
             guard !Task.isCancelled else { return }
             if started {
                 played = (song.songID, NowPlaying.shared.trackID)
@@ -204,6 +218,24 @@ final class AppleMusicSearch {
                 show(loc("Şarkı çalınamadı: \(song.title)"))
             }
         }
+    }
+
+    /// Ad, kapak ve renk birlikte geçsin diye önce satırdaki kapak alınır (zaten inmiş, ~1 ms); büyüğü gelince
+    /// yerine geçer.
+    private func showPreview(of song: AppleMusicSong, pressedOver: String?) async {
+        guard let small = await Self.cover(at: song.imageURL), !Task.isCancelled else { return }
+        let nowPlaying = NowPlaying.shared
+        nowPlaying.show(.init(title: song.title, artist: song.artist, album: song.album, trackID: song.trackID,
+                              duration: song.duration, cover: small), pressedOver: pressedOver)
+        guard let large = await Self.cover(at: song.coverURL), !Task.isCancelled else { return }
+        nowPlaying.sharpenPreview(large, of: song.trackID)
+    }
+
+    private static func cover(at url: URL?) async -> NowPlaying.Cover? {
+        guard let url else { return nil }
+        let request = URLRequest(url: url, cachePolicy: .returnCacheDataElseLoad)
+        guard let (data, _) = try? await URLSession.shared.data(for: request) else { return nil }
+        return await NowPlaying.cover(from: data)
     }
 
     /// Abonelik yoksa bunu söyler. Okunamazsa engel olunmaz; çalmazsa zaten hata yazısı çıkar.
@@ -244,9 +276,9 @@ final class AppleMusicSearch {
                 show(Self.message(for: error))
                 return
             }
-            let same = found.filter { Self.same($0.title, track.title) && Self.same($0.artist, track.artist) }
+            let same = found.filter { NowPlaying.isSame($0.title, track.title) && NowPlaying.isSame($0.artist, track.artist) }
             // Başka bir şarkıyı eklemektense eklenemediği söylenir.
-            guard let song = same.first(where: { Self.same($0.album, track.album) }) ?? same.first else {
+            guard let song = same.first(where: { NowPlaying.isSame($0.album, track.album) }) ?? same.first else {
                 show(loc("Sıraya eklenemedi: \(track.title)"))
                 return
             }
@@ -258,10 +290,6 @@ final class AppleMusicSearch {
     private func enqueue(_ song: AppleMusicSong) async {
         guard await hasSubscription() else { return }
         if !(await AppleMusicHelper.addToQueue(songID: song.songID)) { show(loc("Sıraya eklenemedi: \(song.title)")) }
-    }
-
-    private static func same(_ lhs: String, _ rhs: String) -> Bool {
-        lhs.compare(rhs, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
     }
 
     // MARK: - Çalan şarkı
