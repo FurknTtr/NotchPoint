@@ -15,7 +15,7 @@ nonisolated struct MusicArtist: Sendable, Hashable, Identifiable {
 
 /// Sanatçı adına basılınca: şarkının sanatçıları bulunur; tek sanatçıysa profili hemen açılır, birden çoksa seçtirilir.
 /// Uygulama (Spotify ya da Müzik) öne gelir. Spotify'da Web API bağlantısı gerekir (sanatçının kimliği oradan gelir);
-/// Apple Music'te sanatçı iTunes aramasından bulunur.
+/// Apple Music'te MusicKit'ten bulunur, izin ilk basışta istenir.
 ///
 /// Spotify uygulaması (bildirimi de AppleScript de) ortak şarkılarda sadece ilk sanatçıyı veriyor (ölçüldü, 2026-12-22:
 /// "Starlight"); hepsi Web API'de. Müzik sekmesi açıkken şarkı başına bir kez alınır ve satırda hepsi yazar; sekme kapalıyken
@@ -52,6 +52,7 @@ final class ArtistProfile {
         let nowPlaying = NowPlaying.shared
         guard nowPlaying.hasTrack, !isLoading, let source = nowPlaying.source else { return }
         let (title, artist, trackID) = (nowPlaying.title, nowPlaying.artist, nowPlaying.trackID)
+        let (album, duration) = (nowPlaying.album, nowPlaying.duration)
 
         if source == .spotify, !SpotifyFeatures.shared.isConnected {
             SpotifyFeatures.shared.explainArtistLocked()
@@ -65,10 +66,16 @@ final class ArtistProfile {
             do {
                 switch source {
                 case .spotify: artists = try await fetchSpotifyArtists(trackID ?? "")
-                case .appleMusic: artists = await AppleMusicArtists.find(title: title, artist: artist)
+                case .appleMusic:
+                    guard await AppleMusicSearch.requestPermissionIfNeeded() else {
+                        showNotice(loc("Sanatçının profilini açmak için Apple Music izni gerekiyor."))
+                        return
+                    }
+                    artists = try await AppleMusicArtists.find(
+                        songID: AppleMusicSearch.shared.currentSongID, title: title, artist: artist, album: album, duration: duration)
                 }
             } catch {
-                showNotice(error.localizedDescription)
+                showNotice(source == .appleMusic ? AppleMusicSearch.message(for: error) : error.localizedDescription)
                 return
             }
             // Bu arada şarkı değiştiyse eski şarkının sanatçısı açılmaz.

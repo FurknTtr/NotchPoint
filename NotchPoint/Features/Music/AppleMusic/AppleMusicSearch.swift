@@ -81,7 +81,7 @@ final class AppleMusicSearch {
         }
     }
 
-    private static func requestPermissionIfNeeded() async -> Bool {
+    static func requestPermissionIfNeeded() async -> Bool {
         let status = MusicAuthorization.currentStatus
         return await (status == .notDetermined ? MusicAuthorization.request() : status) == .authorized
     }
@@ -154,7 +154,7 @@ final class AppleMusicSearch {
         var request = MusicCatalogSearchRequest(term: text, types: [Song.self])
         request.limit = limit
         request.offset = offset
-        let response = try await response(to: request)
+        let response = try await retrying { try await request.response() }
         // Çalınamayan şarkılar (ör. henüz yayınlanmamış) gösterilmez: Müzik onda hata vermeden duruyor (ölçüldü).
         let songs = response.songs.filter { $0.playParameters != nil }.map { song in
             AppleMusicSong(songID: song.id.rawValue, title: song.title, artist: song.artistName, album: song.albumTitle ?? "",
@@ -166,10 +166,10 @@ final class AppleMusicSearch {
 
     /// Yeni kayıtlı uygulamada Apple'ın sunucusu arada isteği geri çeviriyor (ölçüldü, 2027-01-01); beklemeden, en çok
     /// iki kez daha sorulur.
-    private static func response(to request: MusicCatalogSearchRequest) async throws -> MusicCatalogSearchResponse {
+    static func retrying<Response>(_ request: () async throws -> Response) async throws -> Response {
         for _ in 1...2 {
             do {
-                return try await request.response()
+                return try await request()
             } catch is DecodingError {
                 // Boş cevap (401); MusicKit bunu "bozuk veri" diye bildiriyor.
             } catch is MusicTokenRequestError {
@@ -179,14 +179,14 @@ final class AppleMusicSearch {
             }
             try Task.checkCancellation()
         }
-        return try await request.response()
+        return try await request()
     }
 
     private static func isOffline(_ error: Error) -> Bool {
         [.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed].contains((error as? URLError)?.code)
     }
 
-    private static func message(for error: Error) -> String {
+    static func message(for error: Error) -> String {
         isOffline(error) ? loc("İnternet bağlantısı yok.") : loc("Apple Music cevap vermedi. Biraz sonra yeniden dene.")
     }
 
@@ -297,6 +297,12 @@ final class AppleMusicSearch {
     /// Kapağa basınca ve boşlukta: çalan şarkıda duraklat / devam, diğerlerinde çal.
     func playOrToggle(_ song: AppleMusicSong) {
         if startingSongID == nil, isCurrent(song) { NowPlaying.shared.playPause() } else { play(song) }
+    }
+
+    /// Çalan şarkı buradan açıldıysa katalog numarası.
+    var currentSongID: String? {
+        guard let played, played.trackID == NowPlaying.shared.trackID else { return nil }
+        return played.songID
     }
 
     func isCurrent(_ song: AppleMusicSong) -> Bool {
