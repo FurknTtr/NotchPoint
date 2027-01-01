@@ -18,13 +18,8 @@ struct TeamView: View {
 
     private static let branchWidth: CGFloat = 26
 
-    /// Alt ekibi gösterilen worker; kartı ya da ekibi kalktıysa üst ajana dönülür.
-    private var focus: AgentThread? {
-        group.members.first { $0.id == board.focus && !group.subteam(of: $0.id).isEmpty }
-    }
-
     var body: some View {
-        let focus = focus
+        let focus = group.focused(board.focus)
         let items = group.items(focus: focus?.id)
         let rows = MemberRows(items)
         VStack(spacing: 6) {

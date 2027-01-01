@@ -84,6 +84,8 @@ struct AgentThread: Identifiable {
     var stopProblem: String?
 
     var isWaiting: Bool { !steps.isEmpty }
+    /// Satırda ve sol kartta düğmeleri görünen tur sonu sorusu; bekleyen bir iş varken onun yeri işin.
+    var shownClosingQuestion: ClosingQuestion? { steps.isEmpty && phase != .working ? closingQuestion : nil }
 
     /// Satırdaki kısa özet: Claude'un kendi özeti, yoksa cevabın ilk paragrafı.
     var summary: String? { phase == .working ? nil : recap ?? firstParagraph }
@@ -92,6 +94,14 @@ struct AgentThread: Identifiable {
     var canReply: Bool {
         phase != .working && acceptsReplies && AccessibilityAccess.shared.isTrusted && AgentInbox.shared.lead(of: self) == nil
     }
+    /// İzin olsa tur sonu sorusu çentikten cevaplanır mı. Bağlı sohbette de, ama sadece hazır seçenekle; cevap üst ajana değil
+    /// ona gider.
+    private var takesClosingAnswer: Bool {
+        phase != .working && acceptsReplies && (closingQuestion?.choices.isEmpty == false || AgentInbox.shared.lead(of: self) == nil)
+    }
+    var canAnswerClosing: Bool { takesClosingAnswer && AccessibilityAccess.shared.isTrusted }
+    /// Cevaplanamamasının tek sebebi Erişilebilirlik izni.
+    var needsAccessForClosing: Bool { takesClosingAnswer && !AccessibilityAccess.shared.isTrusted }
     var canStop: Bool { phase == .working && !isWaiting && acceptsReplies && AccessibilityAccess.shared.isTrusted }
 
     /// Seçenekli soru çentikten cevaplanabilir mi. Claude'da cevap hook'a yazılır, ötekinde pencereye basılır.
@@ -159,7 +169,8 @@ enum SendOutcome: Sendable {
 
 /// Tur bittikten sonra sorulan soru. Bekleyen bir hook yok, cevap yeni bir mesaj demek: seçenek, Erişilebilirlik
 /// izni varsa sohbete mesaj olarak gider; yoksa soru sadece gösterilir.
-struct ClosingQuestion {
+struct ClosingQuestion: Identifiable {
+    let id = UUID()
     let text: String
     let choices: [String]
 }

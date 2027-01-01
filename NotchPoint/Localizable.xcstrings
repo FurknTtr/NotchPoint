@@ -968,12 +968,32 @@
         }
       }
     },
+    "Cevabını Claude'da ver ya da buradan cevaplamak için NotchPoint'e izin ver." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer in Claude, or allow NotchPoint to answer from here."
+          }
+        }
+      }
+    },
     "Cevabını Claude'da ver." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Answer it in Claude."
+          }
+        }
+      }
+    },
+    "Cevabını Codex'te ver ya da buradan cevaplamak için NotchPoint'e izin ver." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer in Codex, or allow NotchPoint to answer from here."
           }
         }
       }

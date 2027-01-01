@@ -17,7 +17,10 @@ struct LeadCard: View {
     @State private var isWriting = false
 
     private var inbox: AgentInbox { .shared }
-    private var problem: String? { thread.steps.first?.problem ?? thread.stopProblem }
+    /// Yanıtın sorunu yanıt yerinde yazar; sola geçen worker'da o yer yok.
+    private var problem: String? {
+        thread.steps.first?.problem ?? thread.stopProblem ?? (inbox.lead(of: thread) == nil ? nil : thread.replyProblem)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -136,12 +139,10 @@ struct LeadCard: View {
                 Spacer(minLength: 0)
                 if step.questions.isEmpty { StepButtons(thread: thread, step: step) } else { answers(to: step) }
             }
+        } else if let question = thread.closingQuestion, thread.canAnswerClosing, !isWriting {
+            closingAnswers(question)
         } else if thread.canReply {
-            if let question = thread.closingQuestion, !isWriting {
-                closingAnswers(question)
-            } else {
-                ReplyComposer(thread: thread, focusOnAppear: isWriting)
-            }
+            ReplyComposer(thread: thread, focusOnAppear: isWriting)
         }
     }
 
@@ -164,18 +165,20 @@ struct LeadCard: View {
         .disabled(step.isAnswering || lockedSteps.contains(step.id))
     }
 
-    /// Cevap sohbete mesaj olarak gider; kalem yazı yerini açar.
+    /// Cevap sohbete mesaj olarak gider; kalem yazı yerini açar, sola geçen worker'a yazılmadığı için onda yok.
     private func closingAnswers(_ question: ClosingQuestion) -> some View {
         WrappingRow {
             ForEach(question.choices.prefix(3).indices, id: \.self) { index in
                 Button(question.choices[index]) { inbox.send(question.choices[index], to: thread) }
                     .buttonStyle(RowButtonStyle(tint: index == 0 ? thread.agent.glowColor : nil))
             }
-            Button { isWriting = true } label: { Image(systemName: "pencil") }
-                .buttonStyle(RowButtonStyle())
-                .accessibilityLabel(loc("Yanıt yaz"))
+            if thread.canReply {
+                Button { isWriting = true } label: { Image(systemName: "pencil") }
+                    .buttonStyle(RowButtonStyle())
+                    .accessibilityLabel(loc("Yanıt yaz"))
+            }
         }
-        .disabled(thread.isSending)
+        .disabled(thread.isSending || lockedSteps.contains(question.id))
     }
 }
 

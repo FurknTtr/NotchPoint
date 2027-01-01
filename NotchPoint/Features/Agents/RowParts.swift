@@ -99,6 +99,8 @@ struct MoreStepsMark: View {
 /// Soru ve kısa seçenekleri. Seçenek yoksa ya da satıra sığmıyorsa "Cevapla" okuma görünümünü açar.
 struct ChoiceStrip: View {
     let text: String
+    /// Cevap gidemediyse nedeni; boyu sabit yerlerde (ekip) sorunun yerine geçer.
+    var problem: String?
     let choices: [AgentQuestion.Option]
     let tint: Color
     let isBusy: Bool
@@ -130,8 +132,19 @@ struct ChoiceStrip: View {
     private func strip(@ViewBuilder buttons: () -> some View) -> some View {
         HStack(spacing: 6) {
             // Sorudan hiç değilse bu kadarı okunmuyorsa düğmeler sığmamış sayılır.
-            RowText(text, isStrong: true)
-                .frame(minWidth: 100, idealWidth: 100, maxWidth: .infinity)
+            Group {
+                if let problem {
+                    Text(problem)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.orange)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .allowsHitTesting(false)
+                } else {
+                    RowText(text, isStrong: true)
+                }
+            }
+            .frame(minWidth: 100, idealWidth: 100, maxWidth: .infinity)
             if isBusy { ProgressView().controlSize(.small) }
             buttons()
         }

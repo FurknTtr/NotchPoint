@@ -37,11 +37,14 @@ struct ThreadRow: View {
     private var showsNewTag: Bool {
         (place == .solo || isWide || !thread.isWaiting) && AgentLinks.shared.isNew(thread.linkKey)
     }
-    /// Tek satırda soru varken etiket adın altına iner; yanda dursa seçenekler sığmayıp "Cevapla"ya dönebilirdi.
+    /// Bağlı satırda düğmelere yer kalsın diye ad kısalır.
+    private var hasTightName: Bool {
+        place == .member && (thread.isWaiting || (thread.shownClosingQuestion != nil && thread.canAnswerClosing))
+    }
+    /// Seçenekler varken etiket adın altına iner; yanda dursa sığmayıp "Cevapla"ya dönebilirlerdi.
     private var tagIsBelow: Bool {
-        guard place == .solo else { return false }
-        if let step = thread.steps.first { return !step.questions.isEmpty }
-        return thread.phase != .working && thread.closingQuestion != nil
+        if let step = thread.steps.first { return place == .solo && !step.questions.isEmpty }
+        return thread.shownClosingQuestion != nil && (place == .solo || thread.canAnswerClosing)
     }
     /// Adı bulunamayan sohbette ajanın adı zaten yazıyor.
     private var isNamedAfterAgent: Bool { thread.displayName == thread.agent.name }
@@ -107,7 +110,7 @@ struct ThreadRow: View {
                             Circle().fill(thread.agent.glowColor).frame(width: 8, height: 8)
                             if thread.isPinned { PinMark() }
                         }
-                        CappedWidth(width: place == .member && thread.isWaiting ? 72 : 130) {
+                        CappedWidth(width: hasTightName ? 72 : 130) {
                             MarqueeText(thread.displayName, font: .system(size: 12, weight: .semibold))
                         }
                     }
@@ -117,8 +120,11 @@ struct ThreadRow: View {
                 .accessibilityLabel(isNamedAfterAgent ? thread.displayName : thread.displayName + ", " + thread.agent.name)
                 if showsNewTag, !tagIsBelow { NewTag() }
             }
-            if showsNewTag, tagIsBelow { NewTag().padding(.leading, 16) }
-            if showsOpener, let opener = inbox.opener(of: thread) { openerName(opener) }
+            if showsOpener, let opener = inbox.opener(of: thread) {
+                openerName(opener)
+            } else if showsNewTag, tagIsBelow {
+                NewTag().padding(.leading, place == .solo ? 16 : 0)
+            }
         }
         // Ajanın adı satırda yazmaz; nokta ve sohbetin adı üstünde ipucu olarak çıkar.
         .quickHint(thread.agent.name, isEnabled: !isNamedAfterAgent, alignment: .leading, isAbove: hintIsAbove)
@@ -136,7 +142,7 @@ struct ThreadRow: View {
             } else {
                 question(step)
             }
-        } else if thread.phase != .working, let question = thread.closingQuestion {
+        } else if let question = thread.shownClosingQuestion {
             closing(question)
         } else {
             middle
@@ -146,7 +152,7 @@ struct ThreadRow: View {
 
     /// Eksiz yazılır, Türkçe ek her ada uymuyor.
     private func openerName(_ opener: AgentThread) -> some View {
-        CappedWidth(width: thread.isWaiting ? (isWide ? 110 : 72) : 150) {
+        CappedWidth(width: hasTightName ? (isWide ? 110 : 72) : 150) {
             Text(loc("Açan: \(opener.displayName)"))
                 .font(.system(size: 10))
                 .foregroundStyle(.white.opacity(0.45))
@@ -191,9 +197,12 @@ struct ThreadRow: View {
     /// Tur bittikten sonraki soru; cevabı sohbete mesaj olarak gider.
     @ViewBuilder
     private func closing(_ question: ClosingQuestion) -> some View {
-        if thread.canReply {
-            ChoiceStrip(text: question.text, choices: question.choices.map { .init(label: $0, detail: nil) }, tint: thread.agent.glowColor,
-                        isBusy: thread.isSending, onOpen: onOpen) { inbox.send(question.choices[$0], to: thread) }
+        if thread.canAnswerClosing {
+            ChoiceStrip(text: question.text, problem: place == .member ? problem : nil,
+                        choices: question.choices.map { .init(label: $0, detail: nil) }, tint: thread.agent.glowColor,
+                        isBusy: thread.isSending, isLocked: lockedSteps.contains(question.id), onOpen: onOpen) { index in
+                inbox.send(question.choices[index], to: thread)
+            }
         } else {
             RowText(question.text, isStrong: true)
             status
