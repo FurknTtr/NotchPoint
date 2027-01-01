@@ -85,6 +85,8 @@ final class NowPlaying {
     /// sayaç durduğu için söz görünümü atlamayı bununla fark eder.
     private(set) var positionRevision = 0
     private var artworkTask: Task<Void, Never>?
+    /// Müzik'in "durdu" bildirimi; arkasından yeni şarkı gelmezse uygulanır.
+    @ObservationIgnored private var appleMusicStopTask: Task<Void, Never>?
     private var observers: [NSObjectProtocol] = []
 
     /// Şarkıyı / çalmayı medya tuşlarıyla (F7 / F8 / F9) sen değiştirince (çentik Müzik'ten açılsın diye).
@@ -108,11 +110,7 @@ final class NowPlaying {
                         self?.handle(SpotifyController.parse(info))
                     } else {
                         // Müzik konumu vermez; arka planda sorulup sonra işlenir.
-                        var update = AppleMusicController.parse(info)
-                        Task { @MainActor in
-                            update.position = await AppleMusicController.fetchPosition()
-                            self?.handle(update)
-                        }
+                        self?.receiveAppleMusic(AppleMusicController.parse(info))
                     }
                 }
             })
@@ -199,6 +197,28 @@ final class NowPlaying {
     }
 
     // MARK: - Durum
+
+    /// Listeden ya da aramadan şarkı seçilince Müzik önce "durdu", sonra adsız "çalıyor" diyor; yeni şarkının adı
+    /// 0,04–0,5 sn sonra geliyor (ölçüldü). Hemen uygulanınca sekme o arada boş ekrana dönüp kararıyordu: durma 1 sn
+    /// bekletilir, adsız bildirim atlanır.
+    private func receiveAppleMusic(_ update: Update) {
+        if update.state == .playing, update.title?.isEmpty != false { return }
+        appleMusicStopTask?.cancel()
+        appleMusicStopTask = nil
+        if update.state == .stopped {
+            appleMusicStopTask = Task {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled else { return }
+                handle(update)
+            }
+            return
+        }
+        Task {
+            var update = update
+            update.position = await AppleMusicController.fetchPosition()
+            handle(update)
+        }
+    }
 
     private func handle(_ update: Update) {
         if update.state == .playing || update.source == source || source == nil {

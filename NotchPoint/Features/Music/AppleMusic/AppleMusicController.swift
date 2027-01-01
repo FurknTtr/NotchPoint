@@ -19,7 +19,7 @@ enum AppleMusicController {
     /// şarkı" sanılıyor, kapak / sözler / düğmeler yenilenmiyordu. AppleScript'in kimliği de
     /// bildirimdekinden farklı biçimde (onaltılık); iki yol aynı kimliği üretsin diye ikisi de
     /// bunu kullanır.
-    private static func trackID(name: String?, artist: String?, album: String?) -> String? {
+    static func trackID(name: String?, artist: String?, album: String?) -> String? {
         guard let name, !name.isEmpty else { return nil }
         return [name, artist ?? "", album ?? ""].joined(separator: "\u{1F}")
     }
@@ -201,10 +201,12 @@ enum AppleMusicController {
         await send("set song repeat to \(value)")
     }
 
-    static func setFavorite(_ isFavorite: Bool) async { await send("set favorited of current track to \(isFavorite)") }
+    /// `false`: Müzik komutu kabul etmedi.
+    static func setFavorite(_ isFavorite: Bool) async -> Bool { await send("set favorited of current track to \(isFavorite)") }
 
-    private static func send(_ command: String) async {
-        guard AppleScriptRunner.isRunning(bundleID) else { return }
-        await AppleScriptRunner.run("tell application \"Music\" to \(command)")
+    @discardableResult
+    private static func send(_ command: String) async -> Bool {
+        guard AppleScriptRunner.isRunning(bundleID) else { return false }
+        return await AppleScriptRunner.run("tell application \"Music\" to \(command)") != nil
     }
 }

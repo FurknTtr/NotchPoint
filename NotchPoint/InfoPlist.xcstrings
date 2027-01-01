@@ -18,6 +18,23 @@
         }
       }
     },
+    "NSAppleMusicUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotchPoint asks for access to search Apple Music and play the song you pick in the Music app."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotchPoint, Apple Music'te şarkı arayıp seçtiğin şarkıyı Müzik uygulamasında çalmak için erişim ister."
+          }
+        }
+      }
+    },
     "NSDesktopFolderUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
