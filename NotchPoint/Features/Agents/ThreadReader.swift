@@ -44,7 +44,12 @@ struct ThreadReader: View {
                     if !Task.isCancelled { proxy.scrollTo(Self.requestID(step), anchor: requestHeight > visibleHeight ? .top : .bottom) }
                 }
             }
-            if thread.canReply { ReplyComposer(thread: thread) }
+            if thread.canReply {
+                ReplyComposer(thread: thread)
+            } else if thread.needsAccessToReply, !thread.isWaiting, thread.closingQuestion == nil {
+                // Ekranda ikinci bir "İzin ver" olmasın: bekleyen isteğin de tur sonu sorusunun da kendi düğmesi var.
+                replyAccess
+            }
         }
     }
 
@@ -97,6 +102,23 @@ struct ThreadReader: View {
             }
         }
         .messageBox()
+    }
+
+    /// İzin yokken yanıt çubuğunun yerinde, onun kutusuyla durur; izin gelince yerini ona bırakır.
+    private var replyAccess: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "lock")
+                .font(.system(size: 11))
+                .accessibilityHidden(true)
+            Text(loc("Buradan yanıt yazmak için NotchPoint'e izin ver"))
+                .font(.system(size: 12))
+                .lineLimit(1)
+            Spacer(minLength: 8)
+            Button(loc("İzin ver")) { AccessibilityAccess.shared.request() }
+                .buttonStyle(RowButtonStyle(tint: thread.agent.glowColor, isPill: true))
+        }
+        .foregroundStyle(.white.opacity(0.5))
+        .replyBox()
     }
 
     /// Soru buradan cevaplanamıyorsa nerede cevaplanacağı.
@@ -200,7 +222,8 @@ private struct WorkingRow: View {
     }
 }
 
-/// Son mesaj (senin ya da başka bir ajanın): soluk; uzunsa ilk `lines` satırı görünür, basınca tamamı.
+/// Son mesaj: seninki sağda baloncukta, başka bir ajanınki solda adıyla ve soluk. Uzunsa ilk `lines` satırı görünür,
+/// basınca tamamı.
 private struct UserMessageView: View {
     let text: String
     /// Mesajı yazan başka bir ajansa adı.
@@ -208,22 +231,66 @@ private struct UserMessageView: View {
     let lines: Int
     @State private var isExpanded = false
     @State private var isHovered = false
+    @State private var shownHeight: CGFloat = 0
+    @State private var fullHeight: CGFloat = 0
 
-    private var isLong: Bool { text.count > 80 * lines || text.contains("\n") }
+    /// Harf saymak yetmez: satıra sığan, panelin enine ve kelimelerin boyuna göre değişiyor.
+    private var isLong: Bool { isExpanded || fullHeight > shownHeight + 1 || text.contains("\n") }
 
     var body: some View {
         // Kısa hâli tek paragraf: ilk satırı kısa mesajda da bir şey anlatsın.
         let shown = isExpanded ? text : text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        Text(sender.map { "\($0): \(shown)" } ?? loc("Sen: \(shown)"))
+        Button { if isLong { isExpanded.toggle() } } label: {
+            if let sender {
+                message("\(sender): \(shown)")
+                    .foregroundStyle(.white.opacity(isLong && isHovered ? 0.8 : 0.5))
+                    .contentShape(Rectangle())
+            } else {
+                message(shown)
+                    .foregroundStyle(.white.opacity(0.9))
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 5)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(.white.opacity(isLong && isHovered ? 0.2 : 0.13)))
+            }
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .accessibilityLabel(sender.map { "\($0): \(shown)" } ?? loc("Sen: \(shown)"))
+        .accessibilityRemoveTraits(isLong ? [] : .isButton)
+        .modifier(OwnSide(isOn: sender == nil))
+        // Okurken yeni mesaj gelirse o da kısa başlar.
+        .onChange(of: text) { isExpanded = false }
+    }
+
+    private func message(_ string: String) -> some View {
+        Text(verbatim: string)
             .font(.system(size: 11))
-            .foregroundStyle(.white.opacity(isLong && isHovered ? 0.8 : 0.5))
+            .multilineTextAlignment(.leading)
             .lineLimit(isExpanded ? nil : lines)
             .fixedSize(horizontal: false, vertical: true)
-            .contentShape(Rectangle())
-            .onHover { isHovered = $0 }
-            .onTapGesture { if isLong { isExpanded.toggle() } }
-            // Okurken yeni mesaj gelirse o da kısa başlar.
-            .onChange(of: text) { isExpanded = false }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { shownHeight = $0 }
+            .background {
+                Text(verbatim: string)
+                    .font(.system(size: 11))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
+                    .hidden()
+            }
+    }
+}
+
+/// Sağa yaslar: en çok kutunun (yanlarda 10 boşluklu) dörtte üçü, kısa mesajda yazı kadar.
+private struct OwnSide: ViewModifier {
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        if isOn {
+            content
+                .containerRelativeFrame(.horizontal, alignment: .trailing) { width, _ in (width - 20) * 0.75 }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        } else {
+            content
+        }
     }
 }
 

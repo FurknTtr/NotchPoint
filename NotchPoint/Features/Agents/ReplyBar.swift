@@ -53,12 +53,21 @@ struct ReplyBar: View {
                 .help(loc("Gönder"))
             }
         }
-        .padding(.leading, 12)
-        .padding(.trailing, 6)
-        .padding(.vertical, 3)
-        .background(RoundedRectangle(cornerRadius: 14).fill(.white.opacity(0.08)))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.white.opacity(0.1)))
+        .replyBox()
         .disabled(isSending)
+    }
+}
+
+extension View {
+    /// Yanıt çubuğunun kutusu; izin yokken yerinde duran izin satırı da bunu kullanır.
+    func replyBox() -> some View {
+        // Tek satırlık yazının boyu: yazı alanı olmayan kutu da aynı boyda dursun.
+        frame(minHeight: 27)
+            .padding(.leading, 12)
+            .padding(.trailing, 6)
+            .padding(.vertical, 3)
+            .background(RoundedRectangle(cornerRadius: 14).fill(.white.opacity(0.08)))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.white.opacity(0.1)))
     }
 }
 
