@@ -22,6 +22,8 @@ final class AppleMusicFeatures {
 
     /// Düğmeye basıldıktan sonra Müzik'in gerçek durumunu bir kez daha okuyan iş.
     @ObservationIgnored private var confirmTask: Task<Void, Never>?
+    /// Basılan yıldızın Müzik'te yerleşmesini bekleyen iş; sürerken okunan eski değer yıldızı değiştirmez.
+    @ObservationIgnored private var favoriteTask: Task<Void, Never>?
 
     private init() {
         NSWorkspace.shared.notificationCenter.addObserver(
@@ -39,6 +41,8 @@ final class AppleMusicFeatures {
 
     /// NowPlaying çağırır: Müzik'te şarkı değişti (favori şarkıya göre değişir).
     func trackDidChange() {
+        favoriteTask?.cancel()
+        favoriteTask = nil
         isFavorite = nil
         refresh()
     }
@@ -58,12 +62,12 @@ final class AppleMusicFeatures {
     private func apply(_ modes: AppleMusicController.PlaybackModes?) {
         isShuffling = modes?.isShuffling
         repeatMode = modes?.repeatMode
-        isFavorite = modes?.isFavorite
+        if favoriteTask == nil { isFavorite = modes?.isFavorite }
     }
 
     // MARK: - Düğmeler
 
-    /// Düğmeler anında değişir; komut gittikten 1 sn sonra Müzik'in gerçek durumu okunur.
+    /// Düğmeler anında değişir; komut gittikten 1 sn sonra Müzik'in gerçek durumu okunur (yıldızda daha uzun).
     func toggleShuffle() {
         guard let isShuffling else { return }
         self.isShuffling = !isShuffling
@@ -84,8 +88,25 @@ final class AppleMusicFeatures {
 
     func toggleFavorite() {
         guard let isFavorite else { return }
-        self.isFavorite = !isFavorite
-        send { await AppleMusicController.setFavorite(!isFavorite) }
+        let target = !isFavorite
+        self.isFavorite = target
+        favoriteTask?.cancel()
+        favoriteTask = Task {
+            var actual: Bool? = isFavorite
+            if await AppleMusicController.setFavorite(target) {
+                // Akan şarkıda Müzik favoriyi önce buluta yazıyor; bitene kadar (5–6 sn, ölçüldü) eski değeri söylüyor.
+                // Hemen inanılınca dolan yıldız geri boşalıyordu. 15 sn'de yerleşmezse Müzik'in dediği gösterilir.
+                for seconds in [1, 2, 2, 2, 3, 5] {
+                    try? await Task.sleep(for: .seconds(seconds))
+                    guard !Task.isCancelled else { return }
+                    actual = await AppleMusicController.fetchPlaybackModes()?.isFavorite
+                    if actual == target { break }
+                }
+            }
+            guard !Task.isCancelled else { return }
+            self.isFavorite = actual
+            favoriteTask = nil
+        }
     }
 
     private func send(_ command: @escaping () async -> Void) {
