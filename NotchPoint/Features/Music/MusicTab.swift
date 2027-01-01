@@ -6,13 +6,14 @@
 import SwiftUI
 
 /// Müzik sekmesi: kapak, şarkı adı, sanatçı ve önceki / oynat-duraklat / sonraki.
-/// Sağda baloncuklar ("Sözler", Spotify'da arama); sözler açıkken sağ taraf söz alanı olur,
+/// Sağda baloncuklar ("Sözler", arama); sözler açıkken sağ taraf söz alanı olur,
 /// baloncuklar en sağda küçük ikonlara iner.
 struct MusicTab: View {
     @Environment(\.openSettings) private var openSettings
     private let nowPlaying = NowPlaying.shared
     private let settings = AppSettings.shared
     private let spotify = SpotifyFeatures.shared
+    private let appleSearch = AppleMusicSearch.shared
     private let artistProfile = ArtistProfile.shared
 
     /// Klavyeyle odaklanılan düğme / baloncuk (`MusicKeyboard.swift`).
@@ -48,6 +49,9 @@ struct MusicTab: View {
         .onChange(of: SpotifyPaneKeyboard.shared.isFieldFocused) { _, onField in
             if onField { keyFocus = nil }
         }
+        .onChange(of: AppleMusicSearchKeyboard.shared.isFieldFocused) { _, onField in
+            if onField { keyFocus = nil }
+        }
         // Panel her açıldığında (sekme kapanınca görünüm kaldırılıyor): beğeni sorulur, telefondan
         // vb. değiştirilmiş olabilecek karıştırma / tekrar modu tazelenir.
         .onAppear {
@@ -69,8 +73,10 @@ struct MusicTab: View {
     private var isSpotify: Bool { nowPlaying.source == .spotify }
     /// Karıştır / tekrarla / beğen: Spotify ve Apple Music için aynı düğmeler.
     private var modes: MusicModes { MusicModes(source: nowPlaying.source) }
-    /// Sağ alanda sözler yerine Spotify araması.
-    private var showsSearch: Bool { isSpotify && spotify.showsSearch }
+    /// Apple Music çalıyor ve araması kullanılabiliyor.
+    private var hasAppleSearch: Bool { nowPlaying.source == .appleMusic && AppleMusicSearch.isAvailable }
+    /// Sağ alanda sözler yerine arama (çalan uygulamanınki).
+    private var showsSearch: Bool { (isSpotify && spotify.showsSearch) || (hasAppleSearch && appleSearch.showsSearch) }
     /// Sağ alan dolu mu (sözler veya arama): bilgi sütunu daralır, baloncuklar ikona iner.
     private var showsRightPane: Bool { showsLyrics || showsSearch }
 
@@ -91,9 +97,15 @@ struct MusicTab: View {
                 .frame(maxWidth: showsRightPane ? 170 : .infinity, maxHeight: 120, alignment: .leading)
 
             if showsSearch {
-                SpotifySearchPane(focusRequest: paneFocusRequest, onExit: leavePane)
-                    .frame(height: 140)
-                    .transition(.opacity)
+                Group {
+                    if isSpotify {
+                        SpotifySearchPane(focusRequest: paneFocusRequest, onExit: leavePane)
+                    } else {
+                        AppleMusicSearchPane(focusRequest: paneFocusRequest, onExit: leavePane)
+                    }
+                }
+                .frame(height: 140)
+                .transition(.opacity)
             } else if showsLyrics {
                 LyricsView()
                     .frame(height: 140)
@@ -126,6 +138,9 @@ struct MusicTab: View {
                     .help(modes.likeHelp(isLiked: isLiked))
                 } else if showsLockedSpotifyButtons {
                     lockedButton(symbol: "heart", size: 14, lockOffset: CGSize(width: 1, height: 1))
+                } else if nowPlaying.source == .appleMusic {
+                    // Yıldız henüz bilinmiyor: yeri boş durur, ad ve sanatçı zıplamaz.
+                    Image(systemName: "star").font(.system(size: 14)).padding(3).hidden()
                 }
             }
             ArtistNameButton()
@@ -155,9 +170,16 @@ struct MusicTab: View {
                     }
                 }
                 .transition(.opacity)
+            } else if hasAppleSearch, let notice = appleSearch.notice {
+                Text(notice)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .transition(.opacity)
             }
         }
         .animation(.snappy, value: spotify.notice)
+        .animation(.snappy, value: appleSearch.notice)
         .animation(.snappy, value: artistProfile.notice)
     }
 
@@ -165,7 +187,7 @@ struct MusicTab: View {
         // Hep alt alta: ↑ ↓ ile gezilirken ekrandaki yerleriyle tutsun.
         VStack(alignment: .trailing, spacing: showsRightPane ? 4 : 8) {
             lyricsBubble
-            if isSpotify { searchBubble }
+            if hasSearch { searchBubble }
         }
     }
 
@@ -175,21 +197,32 @@ struct MusicTab: View {
             Image(systemName: "quote.bubble")
                 .font(.system(size: 12))
         } action: {
-            spotify.showsSearch = false
-            settings.musicShowsLyrics.toggle()
+            toggleLyrics()
         }
         .keyFocusRing(keyFocus == .lyrics)
     }
 
     private var searchBubble: some View {
-        MusicBubble(title: showsSearch ? loc("Aramayı kapat") : loc("Spotify'da ara"), isCompact: true, isActive: showsSearch) {
+        MusicBubble(title: showsSearch ? loc("Aramayı kapat") : (isSpotify ? loc("Spotify'da ara") : loc("Apple Music'te ara")), isCompact: true, isActive: showsSearch) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 12))
         } action: {
-            if !spotify.showsSearch { settings.musicShowsLyrics = false }
-            spotify.showsSearch.toggle()
+            toggleSearch()
         }
         .keyFocusRing(keyFocus == .search)
+    }
+
+    private var hasSearch: Bool { isSpotify || hasAppleSearch }
+
+    private func toggleLyrics() {
+        spotify.showsSearch = false
+        appleSearch.showsSearch = false
+        settings.musicShowsLyrics.toggle()
+    }
+
+    private func toggleSearch() {
+        if !showsSearch { settings.musicShowsLyrics = false }
+        if isSpotify { spotify.showsSearch.toggle() } else { appleSearch.toggle() }
     }
 
     /// Otomasyon izni yoksa (sorulmadı ya da reddedildi) oynatma düğmeleri çalışmaz: soluk görünür, basınca izin
@@ -295,14 +328,16 @@ struct MusicTab: View {
     /// Yukarıdan aşağı, görünen ve basılabilen baloncuklar.
     private var bubbleKeys: [MusicKey] {
         var keys: [MusicKey] = [.lyrics]
-        if isSpotify { keys.append(.search) }
+        if hasSearch { keys.append(.search) }
         return keys
     }
 
+    /// Arama alanında yazı kutusu var mı (Spotify bağlı değilken yok, girilecek yer de yok).
+    private var hasSearchField: Bool { showsSearch && (!isSpotify || spotify.isConnected) }
+
     private var navigator: MusicKeyNavigator {
-        // Spotify bağlı değilken arama alanında yazı kutusu yok, girilecek yer de yok.
         MusicKeyNavigator(controls: controlKeys, hasLike: modes.isLiked != nil, bubbles: bubbleKeys,
-                          hasPane: showsSearch && spotify.isConnected, lastControl: lastControl)
+                          hasPane: hasSearchField, lastControl: lastControl)
     }
 
     /// Arama alanından klavyeyle çıkış: ← son kontrole, → Sözler'e, ↑ / Esc büyütece.
@@ -319,7 +354,7 @@ struct MusicTab: View {
     private func handleKey(_ press: KeyPress) -> KeyPress.Result {
         // Arama kutusunda yazarken tuşlar kutudan önce buraya geliyor (ölçüldü). Karışılmazsa kutuya gider; yoksa ilk harf
         // kayboluyor, boşluk da oynat/duraklat'a basıyordu.
-        if showsSearch, SpotifyPaneKeyboard.shared.isFieldFocused { return .ignored }
+        if showsSearch, SpotifyPaneKeyboard.shared.isFieldFocused || AppleMusicSearchKeyboard.shared.isFieldFocused { return .ignored }
         // Sanatçı listesi açıkken Esc önce onu kapatır.
         if press.key == .escape, !artistProfile.choices.isEmpty {
             artistProfile.choices = []
@@ -367,14 +402,16 @@ struct MusicTab: View {
     /// Arama açıkken bir düğmeye (ör. sonuçtaki ▶) tıklamak odağı kutudan alıyor (ölçüldü); yazmaya devam edilirse yazı
     /// kaldığı yerden kutuya girer. Klavyeyle bir düğme seçiliyse tuşlar onundur.
     private func continueTyping(_ press: KeyPress) -> Bool {
-        guard showsSearch, spotify.isConnected, keyFocus == nil,
+        guard hasSearchField, keyFocus == nil,
               press.modifiers.isDisjoint(with: [.command, .control]) else { return false }
         let isText = !press.characters.isEmpty && press.characters.unicodeScalars.allSatisfy {
             // Denetim karakterleri ve ok/işlev tuşlarının özel kodları yazı değil.
             $0.value >= 0x20 && $0.value != 0x7F && !(0xF700...0xF8FF).contains($0.value)
         }
         guard isText || press.key == .delete else { return false }
-        if isText { spotify.searchText += press.characters }
+        if isText {
+            if isSpotify { spotify.searchText += press.characters } else { appleSearch.searchText += press.characters }
+        }
         paneFocusRequest += 1
         return true
     }
@@ -387,12 +424,8 @@ struct MusicTab: View {
         case .next: controlAction(nowPlaying.next)()
         case .repeatMode: controlAction(modes.cycleRepeatMode)()
         case .like: modes.toggleLike()
-        case .lyrics:
-            spotify.showsSearch = false
-            settings.musicShowsLyrics.toggle()
-        case .search:
-            if !spotify.showsSearch { settings.musicShowsLyrics = false }
-            spotify.showsSearch.toggle()
+        case .lyrics: toggleLyrics()
+        case .search: toggleSearch()
         }
     }
 
@@ -428,7 +461,8 @@ struct MusicTab: View {
             Text(loc("Şu an bir şey çalmıyor"))
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(.secondary)
-            Text(loc("Spotify veya Müzik'te çalan şarkı burada görünür."))
+            // Aramadan basılan şarkı çalmayıp Müzik'i durdurduysa nedeni burada yazar.
+            Text(appleSearch.notice ?? loc("Spotify veya Müzik'te çalan şarkı burada görünür."))
                 .font(.system(size: 11))
                 .foregroundStyle(.tertiary)
         }

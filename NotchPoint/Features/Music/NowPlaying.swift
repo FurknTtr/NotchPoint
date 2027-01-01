@@ -51,18 +51,46 @@ final class NowPlaying {
         var position: Double?
     }
 
+    struct Cover {
+        let image: NSImage
+        /// Kapağın canlı rengi (Müzik sekmesinin arka planı).
+        let tint: ArtworkColor.RGB?
+        /// Kapağın ikinci, belirgin farklı rengi (arka plandaki soluk ışık); tek renkli kapakta `nil`.
+        let accent: ArtworkColor.RGB?
+    }
+
+    struct Song {
+        var title = ""
+        var artist = ""
+        var album = ""
+        /// Şarkı değişince değişir (sözler buna göre yüklenir).
+        var trackID: String?
+        /// Saniye; bilinmiyorsa 0.
+        var duration: Double = 0
+        var cover: Cover?
+    }
+
     private(set) var source: Source?
-    private(set) var state: State = .stopped
-    private(set) var title = ""
-    private(set) var artist = ""
-    private(set) var album = ""
-    private(set) var artwork: NSImage?
-    /// Kapağın canlı rengi (Müzik sekmesinin arka planı); kapak yoksa `nil`.
-    private(set) var artworkTint: ArtworkColor.RGB?
-    /// Kapağın ikinci, belirgin farklı rengi (arka plandaki soluk ışık); tek renkli kapakta `nil`.
-    private(set) var artworkAccent: ArtworkColor.RGB?
-    /// Şarkı süresi (saniye; bilinmiyorsa 0).
-    private(set) var duration: Double = 0
+    /// Uygulamanın bildirdiği gerçek şarkı ve durum.
+    private(set) var settled = Song()
+    private var settledState: State = .stopped
+    /// Aramadan basılan, Müzik'in henüz bildirmediği şarkı: her şeyiyle birlikte `settled`'ın önünde gösterilir.
+    /// Yalnızca Apple Music'te.
+    private var preview: Song?
+    /// Art arda basılanların adları: öncekinin geç gelen bildirimi son basılanı ekrandan kaldırmasın.
+    @ObservationIgnored private var previewTitles: [String] = []
+
+    private var shown: Song { preview ?? settled }
+    var isPreviewing: Bool { preview != nil }
+    var state: State { preview == nil ? settledState : .playing }
+    var title: String { shown.title }
+    var artist: String { shown.artist }
+    var album: String { shown.album }
+    var trackID: String? { shown.trackID }
+    var duration: Double { shown.duration }
+    var artwork: NSImage? { shown.cover?.image }
+    var artworkTint: ArtworkColor.RGB? { shown.cover?.tint }
+    var artworkAccent: ArtworkColor.RGB? { shown.cover?.accent }
     /// Kullanıcı Otomasyon iznini vermediyse kontroller çalışmaz; sekmede bilgi gösterilir.
     private(set) var isAutomationDenied = false
     /// Otomasyon izni henüz sorulmadı: Müzik sekmesi açılınca sorulur (`requestAutomationPermission`).
@@ -74,9 +102,6 @@ final class NowPlaying {
     var isPlaying: Bool { state == .playing }
     var hasTrack: Bool { source != nil && state != .stopped && !title.isEmpty }
 
-    /// Şarkı değişince değişir (sözler buna göre yüklenir).
-    private(set) var trackID: String?
-
     /// Konum sayacı: son okunan konum + o andan beri geçen süre (çalıyorsa).
     /// Uygulamaya sürekli sorulmaz; bildirimlerde ve sözler açıkken arada bir eşitlenir.
     @ObservationIgnored private var positionBase: Double = 0
@@ -85,6 +110,16 @@ final class NowPlaying {
     /// sayaç durduğu için söz görünümü atlamayı bununla fark eder.
     private(set) var positionRevision = 0
     private var artworkTask: Task<Void, Never>?
+    /// Basınca gösterilen kapak; Müzik şarkının kapağını veremezse ekranda bu kalır.
+    @ObservationIgnored private var previewCover: Cover?
+    /// Müzik'in "durdu" bildirimi; arkasından yeni şarkı gelmezse uygulanır.
+    @ObservationIgnored private var appleMusicStopTask: Task<Void, Never>?
+    /// Müzik yeni şarkıyı yüklüyor ("durdu" ya da adsız "çalıyor" dedi, adını henüz vermedi).
+    @ObservationIgnored private var isAppleMusicLoading = false
+    /// Yeni başlayan şarkının yerini bir kez soran iş; sürerken başka soru sorulmaz.
+    @ObservationIgnored private var appleMusicStartTask: Task<Void, Never>?
+    /// Şarkı göründü ama sesi henüz gelmedi: konum 0'da bekler, sözler erken akmaz.
+    @ObservationIgnored private var isWaitingForSound = false
     private var observers: [NSObjectProtocol] = []
 
     /// Şarkıyı / çalmayı medya tuşlarıyla (F7 / F8 / F9) sen değiştirince (çentik Müzik'ten açılsın diye).
@@ -107,16 +142,22 @@ final class NowPlaying {
                         // Spotify konumu bildirimle verir; hemen işlenir (sıra korunur).
                         self?.handle(SpotifyController.parse(info))
                     } else {
-                        // Müzik konumu vermez; arka planda sorulup sonra işlenir.
-                        var update = AppleMusicController.parse(info)
-                        Task { @MainActor in
-                            update.position = await AppleMusicController.fetchPosition()
-                            self?.handle(update)
-                        }
+                        // Müzik konumu vermez; arka planda ayrıca sorulur.
+                        self?.receiveAppleMusic(AppleMusicController.parse(info))
                     }
                 }
             })
         }
+        // Müzik kapanınca son şarkı ekranda kalmasın (kapanırken haber verip vermediği bilinmiyor).
+        observers.append(NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] notification in
+            let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            MainActor.assumeIsolated {
+                guard app?.bundleIdentifier == AppleMusicController.bundleID else { return }
+                self?.receiveAppleMusic(Update(source: .appleMusic, state: .stopped))
+            }
+        })
         Task { await refresh() }
     }
 
@@ -160,14 +201,19 @@ final class NowPlaying {
 
     /// Verilen andaki tahmini konum (saniye).
     func position(at date: Date) -> Double {
-        let elapsed = isPlaying ? date.timeIntervalSince(positionDate) : 0
+        // Basılan şarkı henüz başlamadı.
+        preview == nil ? settledPosition(at: date) : 0
+    }
+
+    private func settledPosition(at date: Date) -> Double {
+        let elapsed = settledState == .playing && !isWaitingForSound ? date.timeIntervalSince(positionDate) : 0
         let position = positionBase + elapsed
-        return duration > 0 ? min(position, duration) : position
+        return settled.duration > 0 ? min(position, settled.duration) : position
     }
 
     /// Konumu uygulamadan yeniden okur (ileri/geri sarmayı yakalamak için).
     func syncPosition() {
-        guard let source else { return }
+        guard let source, appleMusicStartTask == nil, preview == nil else { return }
         Task {
             let position: Double? = switch source {
             case .spotify: await SpotifyController.fetchPosition()
@@ -181,7 +227,8 @@ final class NowPlaying {
     /// Şarkıda verilen saniyeye atlar (söze tıklanınca). Yeni konum bilindiği için uygulamaya
     /// ayrıca sorulmaz.
     func seek(to seconds: Double) {
-        guard let source else { return }
+        guard let source, preview == nil else { return }
+        cancelAppleMusicStart()
         Task {
             switch source {
             case .spotify: await SpotifyController.seek(to: seconds)
@@ -200,6 +247,132 @@ final class NowPlaying {
 
     // MARK: - Durum
 
+    /// Listeden ya da aramadan şarkı seçilince Müzik önce "durdu", sonra adsız "çalıyor" diyor; yeni şarkının adı
+    /// 0,04–0,5 sn sonra geliyor (ölçüldü). Hemen uygulanınca sekme o arada boş ekrana dönüp kararıyordu: durma 1 sn
+    /// bekletilir, adsız bildirim atlanır.
+    private func receiveAppleMusic(_ update: Update) {
+        if update.state == .playing, update.title?.isEmpty != false {
+            isAppleMusicLoading = true
+            return
+        }
+        appleMusicStopTask?.cancel()
+        appleMusicStopTask = nil
+        if update.state == .stopped {
+            isAppleMusicLoading = true
+            appleMusicStopTask = Task {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled else { return }
+                handle(update)
+            }
+            return
+        }
+        let isLoading = isAppleMusicLoading
+        isAppleMusicLoading = false
+        settlePreview(update, isLoading: isLoading)
+        let isNewSong = update.state == .playing && (isLoading || (source == .appleMusic && settled.trackID != update.trackID))
+        // Konumu sormak 0,2 sn sürebiliyor; durum beklemeden gösterilir, konum gelince düzelir.
+        handle(update)
+        if isNewSong {
+            startAppleMusicSong(isLoading: isLoading)
+            return
+        }
+        // Müzik yeni şarkının adını iki kez bildiriyor; ikincisi için ayrıca sorulmaz.
+        if update.state == .playing, appleMusicStartTask != nil { return }
+        // Ekranda Spotify varken Müzik'e sorulmaz.
+        guard source == .appleMusic else { return }
+        cancelAppleMusicStart()
+        Task {
+            guard let position = await AppleMusicController.fetchPosition(),
+                  source == .appleMusic, settled.trackID == update.trackID else { return }
+            setPosition(position)
+        }
+    }
+
+    /// Yeni şarkı sormadan 0'dan başlar. Seçilen şarkıda ses addan 0,5–2 sn sonra geliyor (ölçüldü), o arada konum
+    /// bekletilir; sonraki / önceki şarkıda ses hemen sürdüğü için bekletilmez. Yeri arkada bir kez sorulur; ses hâlâ
+    /// gelmediyse (konum 0) biraz sonra yeniden.
+    private func startAppleMusicSong(isLoading: Bool) {
+        cancelAppleMusicStart()
+        guard source == .appleMusic else { return }
+        setPosition(0)
+        isWaitingForSound = isLoading
+        let song = settled.trackID
+        appleMusicStartTask = Task {
+            var position: Double?
+            for seconds in [1.5, 1, 1, 2, 3] {
+                try? await Task.sleep(for: .seconds(seconds))
+                guard !Task.isCancelled else { return }
+                position = await AppleMusicController.fetchPosition()
+                guard !Task.isCancelled else { return }
+                guard position == 0 else { break }
+            }
+            let isSameSong = source == .appleMusic && settled.trackID == song
+            let current = settledPosition(at: .now)
+            cancelAppleMusicStart()
+            if isSameSong { setPosition(position ?? current) }
+        }
+    }
+
+    private func cancelAppleMusicStart() {
+        appleMusicStartTask?.cancel()
+        appleMusicStartTask = nil
+        isWaitingForSound = false
+    }
+
+    // MARK: - Basılan şarkı
+
+    /// Aramadan basılan şarkıyı Müzik'i beklemeden gösterir. `pressedOver`: basıldığı andaki gerçek şarkı; kapak
+    /// hazırlanırken değiştiyse gerçek olan kalır.
+    func show(_ song: Song, pressedOver: String?) {
+        guard source == .appleMusic, settled.trackID == pressedOver else { return }
+        previewTitles.append(song.title)
+        withAnimation(.snappy) { preview = song }
+        previewDidChange()
+    }
+
+    /// Büyük kapak indi: aynı şarkının küçüğünün yerine geçer.
+    func sharpenPreview(_ cover: Cover, of trackID: String?) {
+        guard preview?.trackID == trackID else { return }
+        withAnimation(.snappy) { preview?.cover = cover }
+    }
+
+    /// Şarkı çalmadı: altındaki gerçek durum yeniden görünür.
+    func endPreview() {
+        guard preview != nil else { return }
+        previewTitles = []
+        withAnimation(.snappy) { preview = nil }
+        previewDidChange()
+    }
+
+    private func previewDidChange() {
+        positionRevision &+= 1
+        MusicTempo.shared.trackDidChange()
+        ArtistProfile.shared.trackDidChange()
+    }
+
+    /// Müzik bir şarkı bildirdi: beklenense yerini ona bırakır, eski ya da önceki basılanın geç haberiyse önde kalır,
+    /// başka bir şarkıysa (kişi Müzik'ten açmış) gerçek olan kazanır.
+    private func settlePreview(_ update: Update, isLoading: Bool) {
+        guard let preview, let name = update.title, !name.isEmpty else { return }
+        let isOldSong = !isLoading && Self.isSame(name, settled.title)
+        if Self.isSame(name, preview.title), !isOldSong {
+            // Gerçek kapak 0,03–0,16 sn sonra geliyor (ölçüldü); o arada eski şarkınınki görünmesin.
+            previewCover = preview.cover
+            settled.cover = preview.cover
+            if settled.trackID != update.trackID { AppleMusicFeatures.shared.forgetFavorite() }
+        } else if isOldSong || previewTitles.contains(where: { Self.isSame(name, $0) }) {
+            return
+        }
+        previewTitles = []
+        self.preview = nil
+    }
+
+    nonisolated static func isSame(_ lhs: String, _ rhs: String) -> Bool {
+        lhs.compare(rhs, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+    }
+
+    // MARK: - Uygulama
+
     private func handle(_ update: Update) {
         if update.state == .playing || update.source == source || source == nil {
             apply(update)
@@ -210,7 +383,7 @@ final class NowPlaying {
             Task {
                 guard let other = await otherPlayingUpdate(than: stopped),
                       // Bu arada durmuş olan yeniden çalmaya başladıysa geçilmez.
-                      self.source == stopped, state != .playing
+                      self.source == stopped, settledState != .playing
                 else { return }
                 apply(other)
             }
@@ -223,33 +396,34 @@ final class NowPlaying {
     }
 
     private func apply(_ update: Update) {
-        let trackChanged = update.source != source || update.trackID != trackID
+        let trackChanged = update.source != source || update.trackID != settled.trackID
+        if trackChanged { cancelAppleMusicStart() }
+        // Spotify çalmaya başladıysa basılan şarkı önde kalmaz.
+        if update.source == .spotify { endPreview() }
         // Konum, durum değişmeden önce sabitlenir (duraklarken geçen süre eklenmesin).
         if let position = update.position {
             setPosition(position)
         } else if trackChanged {
             setPosition(0)
         } else {
-            setPosition(position(at: .now))
+            setPosition(settledPosition(at: .now))
         }
-        if let duration = update.duration, duration > 0 { self.duration = duration }
+        if let duration = update.duration, duration > 0 { settled.duration = duration }
         withAnimation(.snappy) {
             source = update.source
-            state = update.state
+            settledState = update.state
             // Duraklatma bildirimlerinde bilgiler bazen eksik gelir; eskisini koru.
-            if let title = update.title, !title.isEmpty { self.title = title }
-            if let artist = update.artist { self.artist = artist }
-            if let album = update.album { self.album = album }
+            if let title = update.title, !title.isEmpty { settled.title = title }
+            if let artist = update.artist { settled.artist = artist }
+            if let album = update.album { settled.album = album }
             if update.state == .stopped {
-                title = ""
-                artist = ""
-                album = ""
-                artwork = nil
-                artworkTint = nil
-                artworkAccent = nil
+                settled.title = ""
+                settled.artist = ""
+                settled.album = ""
+                settled.cover = nil
             }
         }
-        trackID = update.trackID
+        settled.trackID = update.trackID
         if trackChanged, update.state != .stopped { loadArtwork(for: update.source) }
         // Spotify'a özel durum (beğenildi mi, karıştırma, sıra) yeni şarkıya göre yenilenir.
         if trackChanged, update.source == .spotify, update.state != .stopped {
@@ -268,7 +442,9 @@ final class NowPlaying {
 
     private func loadArtwork(for source: Source) {
         artworkTask?.cancel()
-        let (title, artist, album) = (self.title, self.artist, self.album)
+        let (title, artist, album) = (settled.title, settled.artist, settled.album)
+        let known = previewCover
+        previewCover = nil
         artworkTask = Task { [weak self] in
             var data: Data?
             switch source {
@@ -278,22 +454,22 @@ final class NowPlaying {
                 data = await AppleMusicController.fetchArtwork()
                 // Müzik akan bazı şarkılarda kapağı hiç vermiyor (beklemek işe yaramıyor, ölçüldü);
                 // o zaman iTunes aramasından bulunur.
-                if data == nil, !Task.isCancelled {
+                if data == nil, known == nil, !Task.isCancelled {
                     data = await AppleMusicController.searchArtwork(title: title, artist: artist, album: album)
                 }
             }
-            var thumbnail: CGImage?
-            if let data { thumbnail = await Self.downsample(data) }
-            var palette: ArtworkColor.Palette?
-            if let thumbnail { palette = await ArtworkColor.palette(from: thumbnail) }
+            var cover = known
+            if let data, let loaded = await Self.cover(from: data) { cover = loaded }
             guard !Task.isCancelled, let self, self.source == source else { return }
-            let image = thumbnail.map { NSImage(cgImage: $0, size: NSSize(width: $0.width, height: $0.height)) }
-            withAnimation(.snappy) {
-                self.artwork = image
-                self.artworkTint = palette?.main
-                self.artworkAccent = palette?.second
-            }
+            withAnimation(.snappy) { self.settled.cover = cover }
         }
+    }
+
+    static func cover(from data: Data) async -> Cover? {
+        guard let image = await downsample(data) else { return nil }
+        let palette = await ArtworkColor.palette(from: image)
+        return Cover(image: NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height)),
+                     tint: palette?.main, accent: palette?.second)
     }
 
     /// Kapak en büyük 120 pt (Retina'da 240 px) gösterildiği için 300 px'e küçültülür; orijinali

@@ -458,12 +458,42 @@
         }
       }
     },
+    "Apple Music cevap vermedi. Biraz sonra yeniden dene." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Music didn't respond. Try again in a moment."
+          }
+        }
+      }
+    },
+    "Apple Music'te ara" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search Apple Music"
+          }
+        }
+      }
+    },
     "Ara" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Search"
+          }
+        }
+      }
+    },
+    "Arama için Apple Music izni gerekiyor. Sistem Ayarları'nda NotchPoint'i aç." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search needs access to Apple Music. Turn on NotchPoint in System Settings."
           }
         }
       }
@@ -3064,12 +3094,32 @@
         }
       }
     },
+    "Sıraya eklemek için Apple Music izni gerekiyor." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adding to the queue needs access to Apple Music."
+          }
+        }
+      }
+    },
     "Sıraya eklendi: %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Added to queue: %@"
+          }
+        }
+      }
+    },
+    "Sıraya eklenemedi: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't add to queue: %@"
           }
         }
       }
@@ -3444,6 +3494,16 @@
         }
       }
     },
+    "Çalmak için Apple Music aboneliği gerekiyor." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You need an Apple Music subscription to play this."
+          }
+        }
+      }
+    },
     "Çalışan işi durdurma" : {
       "localizations" : {
         "en" : {
@@ -3590,6 +3650,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "When the pointer arrives, the notch opens on the tab that matches what happened last. Dragging a file in always opens Files."
+          }
+        }
+      }
+    },
+    "İnternet bağlantısı yok." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No internet connection."
           }
         }
       }
@@ -3760,6 +3830,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show the cover's color in all tabs while music plays"
+          }
+        }
+      }
+    },
+    "Şarkı çalınamadı: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't play the song: %@"
           }
         }
       }

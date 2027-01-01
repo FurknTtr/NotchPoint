@@ -20,8 +20,10 @@ final class AppleMusicFeatures {
     /// `nil`: çalan şarkı favorilenemiyor veya bilinmiyor.
     private(set) var isFavorite: Bool?
 
-    /// Düğmeye basıldıktan sonra Müzik'in gerçek durumunu bir kez daha okuyan iş.
-    @ObservationIgnored private var confirmTask: Task<Void, Never>?
+    private enum Mode { case shuffle, repeatMode, favorite }
+
+    /// Basılan düğmenin Müzik'te yerleşmesini bekleyen işler; sürerken okunan eski değer o düğmeyi değiştirmez.
+    @ObservationIgnored private var confirmTasks: [Mode: Task<Void, Never>] = [:]
 
     private init() {
         NSWorkspace.shared.notificationCenter.addObserver(
@@ -37,11 +39,15 @@ final class AppleMusicFeatures {
         }
     }
 
-    /// NowPlaying çağırır: Müzik'te şarkı değişti (favori şarkıya göre değişir).
+    /// NowPlaying çağırır: Müzik'te şarkı değişti (favori şarkıya göre değişir). Yeni değer 0,1–0,3 sn sonra geliyor
+    /// (ölçüldü); yıldız o arada kaybolup geri gelmesin diye eskisi durur.
     func trackDidChange() {
-        isFavorite = nil
-        refresh()
+        confirmTasks.removeValue(forKey: .favorite)?.cancel()
+        refresh(isNewTrack: true)
     }
+
+    /// Basılan şarkı Müzik'te başladı: eski şarkının yıldızı yenisinde bir an bile görünmesin.
+    func forgetFavorite() { isFavorite = nil }
 
     /// Müzik paneli açıldı.
     func panelDidAppear() {
@@ -49,25 +55,27 @@ final class AppleMusicFeatures {
         refresh()
     }
 
-    func refresh() {
-        // Az önce düğmeyle değiştirildiyse onaylama işi zaten okuyacak.
-        guard confirmTask == nil else { return }
-        Task { apply(await AppleMusicController.fetchPlaybackModes()) }
-    }
-
-    private func apply(_ modes: AppleMusicController.PlaybackModes?) {
-        isShuffling = modes?.isShuffling
-        repeatMode = modes?.repeatMode
-        isFavorite = modes?.isFavorite
+    func refresh(isNewTrack: Bool = false) {
+        let trackID = NowPlaying.shared.trackID
+        Task {
+            let modes = await AppleMusicController.fetchPlaybackModes()
+            // Müzik o an cevap veremediyse düğmeler kaybolmaz; yalnızca eski şarkının yıldızı kalmaz.
+            if let modes {
+                if confirmTasks[.shuffle] == nil { isShuffling = modes.isShuffling }
+                if confirmTasks[.repeatMode] == nil { repeatMode = modes.repeatMode }
+            }
+            guard modes != nil || isNewTrack, confirmTasks[.favorite] == nil, trackID == NowPlaying.shared.trackID else { return }
+            isFavorite = modes?.isFavorite
+        }
     }
 
     // MARK: - Düğmeler
 
-    /// Düğmeler anında değişir; komut gittikten 1 sn sonra Müzik'in gerçek durumu okunur.
     func toggleShuffle() {
         guard let isShuffling else { return }
-        self.isShuffling = !isShuffling
-        send { await AppleMusicController.setShuffling(!isShuffling) }
+        set(.shuffle, \.isShuffling, to: !isShuffling) { $0.isShuffling } command: {
+            await AppleMusicController.setShuffling(!isShuffling)
+        }
     }
 
     /// Müzik'teki sıra: kapalı → tümünü tekrarla → bu şarkıyı tekrarla → kapalı.
@@ -78,24 +86,40 @@ final class AppleMusicFeatures {
         case .context: .track
         case .track: .off
         }
-        repeatMode = next
-        send { await AppleMusicController.setRepeatMode(next) }
+        set(.repeatMode, \.repeatMode, to: next) { $0.repeatMode } command: { await AppleMusicController.setRepeatMode(next) }
     }
 
     func toggleFavorite() {
         guard let isFavorite else { return }
-        self.isFavorite = !isFavorite
-        send { await AppleMusicController.setFavorite(!isFavorite) }
+        set(.favorite, \.isFavorite, to: !isFavorite) { $0.isFavorite } command: {
+            await AppleMusicController.setFavorite(!isFavorite)
+        }
     }
 
-    private func send(_ command: @escaping () async -> Void) {
-        confirmTask?.cancel()
-        confirmTask = Task {
-            await command()
-            try? await Task.sleep(for: .seconds(1))
+    /// Düğme anında değişir, sonra Müzik'in gerçek değeri okunur. Hemen inanılmaz: akan şarkıda Müzik favoriyi önce
+    /// buluta yazıyor, bitene kadar (5–6 sn, ölçüldü) eski değeri söylüyor ve dolan yıldız geri boşalıyordu. Müzik
+    /// komutu kabul etmezse hemen, 15 sn'de yerleşmezse Müzik'in dediğine dönülür.
+    private func set<Value: Equatable>(
+        _ mode: Mode, _ property: ReferenceWritableKeyPath<AppleMusicFeatures, Value?>, to target: Value,
+        reading: @escaping (AppleMusicController.PlaybackModes) -> Value?, command: @escaping () async -> Bool
+    ) {
+        let previous = self[keyPath: property]
+        self[keyPath: property] = target
+        confirmTasks[mode]?.cancel()
+        confirmTasks[mode] = Task {
+            var actual = previous
+            if await command() {
+                for seconds in [1, 2, 2, 2, 3, 5] {
+                    try? await Task.sleep(for: .seconds(seconds))
+                    guard !Task.isCancelled else { return }
+                    guard let modes = await AppleMusicController.fetchPlaybackModes() else { continue }
+                    actual = reading(modes)
+                    if actual == target { break }
+                }
+            }
             guard !Task.isCancelled else { return }
-            apply(await AppleMusicController.fetchPlaybackModes())
-            confirmTask = nil
+            self[keyPath: property] = actual
+            confirmTasks[mode] = nil
         }
     }
 }
