@@ -4,9 +4,11 @@
 //
 
 import AppKit
+import MusicKit
 
 // Kişinin Müzik'teki çalma listeleri: arama kutusu boşken görünür (düzeni Spotify'ınkiyle aynı).
-// Hepsi Müzik'in kendi komutlarıyla (AppleScript) okunur ve çalınır; Apple Music arama izni gerekmez.
+// Müzik'in kendi komutlarıyla (AppleScript) okunur ve çalınır, Apple Music izni gerekmez. Yalnızca listeden seçilen
+// şarkının arkasına listenin kalanı yardımcıyla konur; o izin ister, verilmemişse şarkı tek başına çalar.
 
 nonisolated struct AppleMusicPlaylist: Identifiable, Sendable {
     /// Müzik'in kalıcı kimliği.
@@ -60,8 +62,12 @@ extension AppleMusicController {
         return zip(columns[0], columns[1]).map { AppleMusicPlaylist(id: $0, name: $1) }
     }
 
+    private static func find(_ playlistID: String) -> String {
+        "set p to (first playlist whose persistent ID is \"\(playlistID)\")"
+    }
+
     private static func find(_ playlist: AppleMusicPlaylist) -> String {
-        "set p to (first playlist whose persistent ID is \"\(playlist.id)\")"
+        find(playlist.id)
     }
 
     /// `offset`'ten başlayan en fazla 50 şarkı, listenin kendi sırasıyla.
@@ -98,17 +104,69 @@ extension AppleMusicController {
         return output.data
     }
 
-    /// Listeyi baştan ya da verilen şarkıdan çalar; liste oradan devam eder. Şarkı sırayla değil kimlikle bulunur:
-    /// Müzik'te karıştırma açıkken sıra numaraları değişebiliyor ("fixed indexing").
-    static func play(_ playlist: AppleMusicPlaylist, from track: AppleMusicPlaylistTrack?) async {
-        guard AppleScriptRunner.isRunning(bundleID) else { return }
-        let target = track.map { "(first track of p whose persistent ID is \"\($0.persistentID)\")" } ?? "p"
+    /// Listeyi baştan ya da verilen şarkıdan çalar; liste oradan devam eder. `row`: basılan satır (aynı şarkı listede iki
+    /// kez olabilir). `false`: Müzik komutu kabul etmedi (ör. liste ya da şarkı silinmiş).
+    @discardableResult
+    static func play(playlistID: String, from trackID: String?, row: Int = 0) async -> Bool {
+        guard AppleScriptRunner.isRunning(bundleID) else { return false }
+        startedList = nil
+        guard let trackID else { return await play("p", of: playlistID) }
+        // Müzik'te tıklayınca kurulan sırayı ("bu listeyi bu şarkıdan") dışarıdan isteyen bir komut yok: şarkı tek başına
+        // çalıyor, arkası boş kalıyor (ölçüldü, macOS 27.0.1). Bu yüzden sıra yardımcıyla verilir; Apple Music izni
+        // gerektirir, izin burada sorulmaz.
+        if MusicAuthorization.currentStatus == .authorized,
+           let order = await fetchOrder(of: playlistID, from: trackID, row: row), !Task.isCancelled,
+           await AppleMusicHelper.playList(playlistID, trackIDs: order) {
+            startedList = (playlistID, Set(order))
+            return true
+        }
+        guard !Task.isCancelled else { return false }
+        // Şarkı sırayla değil kimlikle bulunur: karıştırma açıkken sıra numaraları değişebiliyor ("fixed indexing").
+        return await play("(first track of p whose persistent ID is \"\(trackID)\")", of: playlistID)
+    }
+
+    private static func play(_ target: String, of playlistID: String) async -> Bool {
         await AppleScriptRunner.run("""
         tell application "Music"
-            \(find(playlist))
+            \(find(playlistID))
             play \(target)
         end tell
-        """)
+        """) != nil
+    }
+
+    /// Yardımcıyla başlatılan liste ve şarkıları: Müzik böyle çalarken hangi listeden olduğunu söylemiyor (ölçüldü).
+    private(set) static var startedList: (id: String, trackIDs: Set<String>)?
+
+    /// Müzik yalnızca arşivi söylüyorsa ve şarkı buradan başlatılan listedense o liste.
+    static func startedPlace(_ place: Place?) -> Place? {
+        guard let place, place.isLibrary, let list = startedList, list.trackIDs.contains(place.trackID) else { return place }
+        return Place(playlistID: list.id, trackID: place.trackID, isLibrary: false)
+    }
+
+    private static func fetchOrder(of playlistID: String, from trackID: String, row: Int) async -> [String]? {
+        guard let text = await AppleScriptRunner.run("""
+        tell application "Music"
+            \(find(playlistID))
+            set m to ((shuffle enabled) as text) & "\(itemSeparator)" & ((song repeat) as text)
+            set i to persistent ID of every track of p
+        end tell
+        set AppleScript's text item delimiters to "\(itemSeparator)"
+        return m & "\(itemSeparator)" & (i as text)
+        """)?.stringValue else { return nil }
+        let parts = text.components(separatedBy: itemSeparator)
+        guard parts.count > 2 else { return nil }
+        return playOrder(of: Array(parts.dropFirst(2)), from: trackID, row: row,
+                         isShuffling: parts[0].lowercased() == "true", repeatsAll: parts[1] == "all")
+    }
+
+    /// Müzik'in kendi kurduğu sıra gibi: basılan şarkı, sonra altındakiler; karıştırma açıksa kalanı rastgele, liste
+    /// tekrarlanıyorsa üstündekiler de sona eklenir.
+    static func playOrder(of trackIDs: [String], from trackID: String, row: Int, isShuffling: Bool, repeatsAll: Bool) -> [String]? {
+        let matches = trackIDs.indices.filter { trackIDs[$0] == trackID }
+        guard let start = matches.min(by: { abs($0 - row) < abs($1 - row) }) else { return nil }
+        let before = trackIDs[..<start], after = trackIDs[(start + 1)...]
+        if isShuffling { return [trackID] + (before + after).shuffled() }
+        return [trackID] + after + (repeatsAll ? before : [])
     }
 }
 
@@ -131,6 +189,7 @@ final class AppleMusicPlaylistBrowser {
     private(set) var canLoadMoreTracks = false
     private(set) var tracksFailed = false
 
+    @ObservationIgnored private var playTask: Task<Void, Never>?
     @ObservationIgnored private var requestedCovers: Set<AppleMusicPlaylist.ID> = []
 
     private init() {}
@@ -209,7 +268,16 @@ final class AppleMusicPlaylistBrowser {
     }
 
     func play(_ playlist: AppleMusicPlaylist, from track: AppleMusicPlaylistTrack? = nil) {
-        Task { await AppleMusicController.play(playlist, from: track) }
+        AppleMusicSearch.shared.forgetPlayed()
+        let row = track.flatMap { track in tracks.firstIndex { $0.id == track.id } } ?? 0
+        // Art arda basınca sonuncusu çalsın: öncekinin komutu bitmeden yenisi gönderilmez.
+        let previous = playTask
+        previous?.cancel()
+        playTask = Task {
+            await previous?.value
+            guard !Task.isCancelled else { return }
+            await AppleMusicController.play(playlistID: playlist.id, from: track?.persistentID, row: row)
+        }
     }
 
     func isCurrent(_ track: AppleMusicPlaylistTrack) -> Bool {

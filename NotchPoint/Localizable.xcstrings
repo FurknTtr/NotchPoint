@@ -71,6 +71,16 @@
         }
       }
     },
+    "%@ · bitti" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · finished"
+          }
+        }
+      }
+    },
     "%lld" : {},
     "%lld bağlantıyı sil?" : {
       "localizations" : {
@@ -3210,6 +3220,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't add to queue: %@"
+          }
+        }
+      }
+    },
+    "Tekrar çal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play again"
           }
         }
       }

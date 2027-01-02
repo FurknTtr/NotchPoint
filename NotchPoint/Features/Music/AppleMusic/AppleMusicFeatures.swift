@@ -19,6 +19,8 @@ final class AppleMusicFeatures {
     private(set) var repeatMode: MusicRepeatMode?
     /// `nil`: çalan şarkı favorilenemiyor veya bilinmiyor.
     private(set) var isFavorite: Bool?
+    /// Çalan şarkının listesi ve oradaki kimliği ("Tekrar çal" için); bilinmiyorsa `nil`.
+    @ObservationIgnored private(set) var place: AppleMusicController.Place?
 
     private enum Mode { case shuffle, repeatMode, favorite }
 
@@ -43,6 +45,7 @@ final class AppleMusicFeatures {
     /// (ölçüldü); yıldız o arada kaybolup geri gelmesin diye eskisi durur.
     func trackDidChange() {
         confirmTasks.removeValue(forKey: .favorite)?.cancel()
+        place = nil
         refresh(isNewTrack: true)
     }
 
@@ -63,6 +66,7 @@ final class AppleMusicFeatures {
             if let modes {
                 if confirmTasks[.shuffle] == nil { isShuffling = modes.isShuffling }
                 if confirmTasks[.repeatMode] == nil { repeatMode = modes.repeatMode }
+                if let place = modes.place, trackID == NowPlaying.shared.trackID { self.place = place }
             }
             guard modes != nil || isNewTrack, confirmTasks[.favorite] == nil, trackID == NowPlaying.shared.trackID else { return }
             isFavorite = modes?.isFavorite

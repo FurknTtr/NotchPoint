@@ -26,7 +26,7 @@ struct MusicTab: View {
 
     var body: some View {
         Group {
-            if nowPlaying.hasTrack {
+            if nowPlaying.hasTrack || finished != nil {
                 player
             } else {
                 emptyState
@@ -69,7 +69,9 @@ struct MusicTab: View {
         }
     }
 
-    private var showsLyrics: Bool { settings.musicShowsLyrics }
+    /// Apple Music'te bitip yerine yenisi gelmeyen şarkı: aynı yerde soluk durur, yanında "Tekrar çal" çıkar.
+    private var finished: NowPlaying.Finished? { nowPlaying.hasTrack ? nil : nowPlaying.finished }
+    private var showsLyrics: Bool { settings.musicShowsLyrics && finished == nil }
     private var isSpotify: Bool { nowPlaying.source == .spotify }
     /// Karıştır / tekrarla / beğen: Spotify ve Apple Music için aynı düğmeler.
     private var modes: MusicModes { MusicModes(source: nowPlaying.source) }
@@ -82,8 +84,9 @@ struct MusicTab: View {
 
     private var player: some View {
         HStack(spacing: 14) {
-            AlbumArtwork(image: nowPlaying.artwork, cornerRadius: 10)
+            AlbumArtwork(image: finished?.song.cover?.image ?? nowPlaying.artwork, cornerRadius: 10)
                 .frame(width: 120, height: 120)
+                .opacity(finished == nil ? 1 : 0.5)
                 .contextMenu {
                     if isSpotify {
                         Button(loc("Albümü baştan çal"), systemImage: "square.stack") {
@@ -93,8 +96,10 @@ struct MusicTab: View {
                     }
                 }
 
-            info
-                .frame(maxWidth: showsRightPane ? 170 : .infinity, maxHeight: 120, alignment: .leading)
+            Group {
+                if let finished { finishedInfo(finished) } else { info }
+            }
+            .frame(maxWidth: showsRightPane ? 170 : .infinity, maxHeight: 120, alignment: .leading)
 
             if showsSearch {
                 Group {
@@ -149,44 +154,86 @@ struct MusicTab: View {
 
             controls
 
-            if nowPlaying.isAutomationDenied || nowPlaying.needsAutomationPermission {
-                automationNotice
-            } else if let notice = artistProfile.notice {
-                Text(notice)
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .transition(.opacity)
-            } else if isSpotify, let notice = spotify.notice {
-                // Spotify'dan kısa bilgi/hata (ör. "Sıraya eklendi"); birkaç saniye sonra kaybolur.
-                HStack(spacing: 6) {
-                    Text(notice)
-                        .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                    if spotify.noticeOffersConnect {
-                        Button(loc("Bağlan")) { openSettings.openInFront(.music) }
-                            .controlSize(.mini)
-                    }
-                }
-                .transition(.opacity)
-            } else if hasAppleSearch, let notice = appleSearch.notice {
-                Text(notice)
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .transition(.opacity)
-            }
+            notices
         }
         .animation(.snappy, value: spotify.notice)
         .animation(.snappy, value: appleSearch.notice)
         .animation(.snappy, value: artistProfile.notice)
     }
 
+    private func finishedInfo(_ finished: NowPlaying.Finished) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                MarqueeText(finished.song.title, font: .system(size: 16, weight: .semibold))
+                    .opacity(0.7)
+                // Çalan şarkıdaki yıldızın yeri: ad ve sanatçı aynı hizada kalır.
+                Image(systemName: "star").font(.system(size: 14)).padding(3).hidden()
+            }
+            MarqueeText(finished.song.artist.isEmpty ? loc("Bitti") : loc("\(finished.song.artist) · bitti"), font: .system(size: 13))
+                .foregroundStyle(.secondary)
+
+            Spacer(minLength: 8)
+
+            MusicBubble(title: loc("Tekrar çal")) {
+                Image(systemName: "play.fill")
+                    .font(.system(size: 11))
+            } action: {
+                replay()
+            }
+            .opacity(hasControlPermission ? 1 : 0.35)
+            .keyFocusRing(keyFocus == .playPause)
+
+            notices
+        }
+        .animation(.snappy, value: appleSearch.notice)
+    }
+
+    private func replay() {
+        guard let finished else { return }
+        controlAction { appleSearch.replay(finished) }()
+    }
+
+    /// Düğmelerin altındaki kısa bilgi ya da hata.
+    @ViewBuilder
+    private var notices: some View {
+        if nowPlaying.isAutomationDenied || nowPlaying.needsAutomationPermission {
+            automationNotice
+        } else if let notice = artistProfile.notice {
+            Text(notice)
+                .font(.system(size: 10))
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+                .transition(.opacity)
+        } else if isSpotify, let notice = spotify.notice {
+            // Spotify'dan kısa bilgi/hata (ör. "Sıraya eklendi"); birkaç saniye sonra kaybolur.
+            HStack(spacing: 6) {
+                Text(notice)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                if spotify.noticeOffersConnect {
+                    Button(loc("Bağlan")) { openSettings.openInFront(.music) }
+                        .controlSize(.mini)
+                }
+            }
+            .transition(.opacity)
+        } else if hasAppleSearch, let notice = appleSearch.notice {
+            Text(notice)
+                .font(.system(size: 10))
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+                .transition(.opacity)
+        }
+    }
+
     private var bubbles: some View {
         // Hep alt alta: ↑ ↓ ile gezilirken ekrandaki yerleriyle tutsun.
         VStack(alignment: .trailing, spacing: showsRightPane ? 4 : 8) {
+            // Biten şarkıda sözler yok; yeri boş durur ki büyüteç kaymasın.
             lyricsBubble
+                .opacity(finished == nil ? 1 : 0)
+                .disabled(finished != nil)
+                .accessibilityHidden(finished != nil)
             if hasSearch { searchBubble }
         }
     }
@@ -318,6 +365,7 @@ struct MusicTab: View {
 
     /// Ekrandaki sırayla, görünen kontroller (beğeni bunların üstünde, ayrı).
     private var controlKeys: [MusicKey] {
+        if finished != nil { return [.playPause] }
         var keys: [MusicKey] = []
         if modes.isShuffling != nil { keys.append(.shuffle) }
         keys += [.previous, .playPause, .next]
@@ -327,7 +375,7 @@ struct MusicTab: View {
 
     /// Yukarıdan aşağı, görünen ve basılabilen baloncuklar.
     private var bubbleKeys: [MusicKey] {
-        var keys: [MusicKey] = [.lyrics]
+        var keys: [MusicKey] = finished == nil ? [.lyrics] : []
         if hasSearch { keys.append(.search) }
         return keys
     }
@@ -335,8 +383,10 @@ struct MusicTab: View {
     /// Arama alanında yazı kutusu var mı (Spotify bağlı değilken yok, girilecek yer de yok).
     private var hasSearchField: Bool { showsSearch && (!isSpotify || spotify.isConnected) }
 
+    private var hasLike: Bool { finished == nil && modes.isLiked != nil }
+
     private var navigator: MusicKeyNavigator {
-        MusicKeyNavigator(controls: controlKeys, hasLike: modes.isLiked != nil, bubbles: bubbleKeys,
+        MusicKeyNavigator(controls: controlKeys, hasLike: hasLike, bubbles: bubbleKeys,
                           hasPane: hasSearchField, lastControl: lastControl)
     }
 
@@ -361,11 +411,11 @@ struct MusicTab: View {
             return .handled
         }
         if continueTyping(press) { return .handled }
-        guard nowPlaying.hasTrack else {
+        guard nowPlaying.hasTrack || finished != nil else {
             if press.key == .upArrow || press.key == .escape { NotchKeyboard.shared.focusTabBar() }
             return .handled
         }
-        let focusable = controlKeys + bubbleKeys + (modes.isLiked != nil ? [.like] : [])
+        let focusable = controlKeys + bubbleKeys + (hasLike ? [.like] : [])
         // Odak yoksa (ör. fareyle açılmış) ilk ok oynat/duraklat'a gelir.
         guard let current = keyFocus, focusable.contains(current) else {
             if press.key == .escape { NotchKeyboard.shared.focusTabBar() } else { keyFocus = .playPause }
@@ -420,7 +470,7 @@ struct MusicTab: View {
         switch key {
         case .shuffle: controlAction(modes.toggleShuffle)()
         case .previous: controlAction(nowPlaying.previous)()
-        case .playPause: controlAction(nowPlaying.playPause)()
+        case .playPause: if finished != nil { replay() } else { controlAction(nowPlaying.playPause)() }
         case .next: controlAction(nowPlaying.next)()
         case .repeatMode: controlAction(modes.cycleRepeatMode)()
         case .like: modes.toggleLike()
