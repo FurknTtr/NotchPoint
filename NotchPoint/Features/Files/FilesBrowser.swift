@@ -35,6 +35,10 @@ final class FilesBrowser {
     init() {
         if UserDefaults.standard.bool(forKey: Self.downloadsAskedKey) { recents.start() }
         captures.start()
+        opened.desktop.onGranted = { [weak self] in
+            self?.opened.restartIfRunning()
+            self?.captures.start()
+        }
     }
 
     /// Son indirilenler açılınca.

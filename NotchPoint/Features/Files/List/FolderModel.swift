@@ -65,7 +65,7 @@ final class FolderModel {
     }
 
     /// macOS izni yüzünden okunamadı mı (Cocoa "izin yok" ya da alttaki EPERM / EACCES).
-    nonisolated private static func isPermissionError(_ error: Error) -> Bool {
+    nonisolated static func isPermissionError(_ error: Error) -> Bool {
         let nsError = error as NSError
         if nsError.domain == NSCocoaErrorDomain, nsError.code == NSFileReadNoPermissionError { return true }
         let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? NSError
