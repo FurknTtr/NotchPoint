@@ -63,8 +63,9 @@ private struct Pill: View {
                 }
             }
             .frame(width: size.width, height: size.height, alignment: .topLeading)
-            // Hap büyüyüp küçülürken içerik dışına taşmasın; kronometre düğmelerinin ipucu hapın altında çıkar.
-            .mask { shape.padding(.bottom, tool == .stopwatch ? -QuickHint.reach - 4 : 0) }
+            // Hap büyüyüp küçülürken içerik dışına taşmasın; kronometre düğmelerinin ipucu hapın
+            // altında çıkar, oluşturulan dosya da oraya düşer.
+            .mask { shape.padding(.bottom, -overflow) }
 
             if tool != nil {
                 PillButton(symbol: "chevron.left", title: loc("Geri"), width: Self.backWidth, height: ToolPillModel.barHeight, iconSize: 10) { model.showOptions() }
@@ -88,11 +89,21 @@ private struct Pill: View {
 
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: cornerRadius, style: .continuous) }
 
+    private var overflow: CGFloat {
+        switch tool {
+        case .stopwatch: QuickHint.reach + 4
+        case .files: NewFileView.fallDistance
+        case .translation, nil: 0
+        }
+    }
+
     @ViewBuilder
     private func content(_ tool: PillTool) -> some View {
         switch tool {
         case .translation:
             PillTranslationView(model: model.translation, barLeading: Self.contentX)
+        case .files:
+            NewFileView(model: model.files, reducesMotion: model.reducesMotion, barLeading: Self.contentX)
         case .stopwatch:
             StopwatchView()
                 .padding(.leading, Self.contentX)

@@ -388,6 +388,16 @@
         }
       }
     },
+    "Adsız" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untitled"
+          }
+        }
+      }
+    },
     "Ajan izin isteyince, soru sorunca ya da işi bitince" : {
       "localizations" : {
         "en" : {
@@ -1402,6 +1412,16 @@
         }
       }
     },
+    "Dosya oluşturulamadı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't create the file"
+          }
+        }
+      }
+    },
     "Dosyalar" : {
       "localizations" : {
         "en" : {
@@ -2358,6 +2378,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open NotchPoint at login"
+          }
+        }
+      }
+    },
+    "Masaüstü izni yok, sürükleyip bırakabilirsin" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Desktop access, drag it out instead"
           }
         }
       }
@@ -3384,12 +3414,32 @@
         }
       }
     },
+    "Yeni %@ dosyası" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New %@ file"
+          }
+        }
+      }
+    },
     "Yeni Desk oluştur" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Create a new Desk"
+          }
+        }
+      }
+    },
+    "Yeni dosya" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New file"
           }
         }
       }

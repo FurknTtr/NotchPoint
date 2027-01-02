@@ -161,6 +161,11 @@ final class NotchWindowController {
             self?.resignKeyIfNeeded()
             self?.handleMouseMovement()
         }
+        // Açık panelin de şeffaf kenarı büyük; haptan sürüklenen dosya ona takılmasın.
+        toolPill.onDragMove = { [weak self] in
+            guard let self else { return }
+            updateClickThrough(isMouseInside: isMouseInsideActiveArea)
+        }
         toolPill.start()
     }
 
@@ -348,7 +353,7 @@ final class NotchWindowController {
         guard let panel else { return }
         // Panel "açık tut" (PanelHold) ile açık kalsa bile şeffaf alan tıklamaları yutmamalı;
         // sadece sürükleme/menü sırasında kilitlenir.
-        let shouldIgnore = !(viewModel.isOpen && (isMouseInside || isInteractionInProgress))
+        let shouldIgnore = !(viewModel.isOpen && (isMouseInside || (isInteractionInProgress && !toolPill.isDraggingFile)))
         if panel.ignoresMouseEvents != shouldIgnore {
             panel.ignoresMouseEvents = shouldIgnore
         }

@@ -14,6 +14,8 @@ import SwiftUI
 final class ToolPillController {
     /// Hap kapandıktan (penceresi kalktıktan) sonra.
     var onClose: (() -> Void)?
+    /// Haptan dosya sürüklenirken imleç oynadıkça.
+    var onDragMove: (() -> Void)?
 
     private let notch: NotchViewModel
     private let commandTap = CommandTap()
@@ -38,6 +40,9 @@ final class ToolPillController {
         commandTap.onTap = { [weak self] in self?.toggle() }
         commandTap.start()
     }
+
+    /// Haptan dosya sürükleniyor.
+    var isDraggingFile: Bool { model?.files.dragged != nil }
 
     var hasKeyboard: Bool { panel?.isKeyWindow == true }
 
@@ -90,6 +95,7 @@ final class ToolPillController {
         container.addSubview(hostingView)
         panel.contentView = container
         panel.ignoresMouseEvents = true
+        model.files.onDragMove = { [weak self] in self?.letDragThrough(at: $0) }
         self.model = model
         self.panel = panel
         let mouse = NSEvent.mouseLocation
@@ -156,11 +162,11 @@ final class ToolPillController {
     // MARK: - Fare
 
     /// İmleç hapın üstünde mi; `gap`: hapın üst kenarının bu kadar yukarısı da sayılır.
-    private func containsMouse(gap: CGFloat = 0) -> Bool {
+    private func containsMouse(at point: NSPoint = NSEvent.mouseLocation, gap: CGFloat = 0) -> Bool {
         guard let geometry, let model, model.isShown else { return false }
         var area = geometry.topCenteredRect(size: CGSize(width: model.size.width, height: model.top(under: notch) + model.size.height))
         area.size.height = model.size.height + gap
-        return area.contains(NSEvent.mouseLocation)
+        return area.contains(point)
     }
 
     /// İmleç panelin altındaki hapta ya da aradaki boşlukta: panel kapanmasın. Hap başka ekrandaysa panelle ilgisi yok.
@@ -172,6 +178,14 @@ final class ToolPillController {
         guard let panel, model?.isShown == true, NSEvent.pressedMouseButtons == 0 else { return }
         let isOutside = !containsMouse()
         if panel.ignoresMouseEvents != isOutside { panel.ignoresMouseEvents = isOutside }
+    }
+
+    /// Hapın penceresi görünenden çok büyük. Haptan dosya sürüklenirken imleç hapın dışındaysa pencere aradan çekilir;
+    /// yoksa dosya alttaki masaüstüne değil bu görünmez pencereye bırakılmış olur ve geri döner. Hapın üstünde
+    /// bırakmak ise vazgeçmektir, altındakine düşmez.
+    private func letDragThrough(at point: NSPoint) {
+        panel?.ignoresMouseEvents = !containsMouse(at: point)
+        onDragMove?()
     }
 }
 

@@ -8,7 +8,7 @@ import SwiftUI
 /// Araç hapındaki araçlar. Yeni araç: buraya bir satır, boyu `ToolPillModel.size`'a, görünümü `ToolPillView`'deki
 /// switch'e.
 enum PillTool: String, CaseIterable, Identifiable {
-    case translation, stopwatch
+    case translation, stopwatch, files
 
     var id: String { rawValue }
 
@@ -16,6 +16,7 @@ enum PillTool: String, CaseIterable, Identifiable {
         switch self {
         case .translation: loc("Çeviri")
         case .stopwatch: loc("Kronometre")
+        case .files: loc("Yeni dosya")
         }
     }
 
@@ -23,6 +24,7 @@ enum PillTool: String, CaseIterable, Identifiable {
         switch self {
         case .translation: "translate"
         case .stopwatch: "stopwatch"
+        case .files: "doc.badge.plus"
         }
     }
 }
@@ -47,6 +49,7 @@ final class ToolPillModel {
     var menuBarHeight: CGFloat?
     /// Seçeneklere dönülünce kaybolmasın diye görünümde değil burada.
     let translation = PillTranslation()
+    let files = NewFiles()
     /// Sistemdeki "Hareketi azalt": kayma yerine kısa solma.
     let reducesMotion: Bool
 
@@ -61,12 +64,14 @@ final class ToolPillModel {
             return CGSize(width: Self.inset * 2 + CGFloat(PillTool.allCases.count) * Self.buttonWidth, height: Self.barHeight)
         case .translation:
             return Self.maxSize
+        case .files:
+            return CGSize(width: 300, height: 98)
         case .stopwatch:
             return CGSize(width: Stopwatch.shared.hasHours ? 156 : 140, height: Self.barHeight)
         }
     }
 
-    var cornerRadius: CGFloat { tool == .translation ? 14 : 13 }
+    var cornerRadius: CGFloat { size.height > Self.barHeight ? 14 : 13 }
 
     /// Hapın üst kenarının ekranın tepesine uzaklığı.
     func top(under notch: NotchViewModel) -> CGFloat {
