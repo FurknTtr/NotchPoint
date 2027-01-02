@@ -22,11 +22,11 @@ struct ClipboardSettingsView: View {
                 Picker(selection: $settings.translationTargetLanguage) {
                     // Liste yüklenmeden de mevcut seçim görünsün.
                     if !translationLanguages.contains(where: { $0.minimalIdentifier == settings.translationTargetLanguage }) {
-                        Text(ClipboardTranslationView.displayName(Locale.Language(identifier: settings.translationTargetLanguage)))
+                        Text(Translator.displayName(Locale.Language(identifier: settings.translationTargetLanguage)))
                             .tag(settings.translationTargetLanguage)
                     }
                     ForEach(translationLanguages, id: \.self) { language in
-                        Text(ClipboardTranslationView.displayName(language))
+                        Text(Translator.displayName(language))
                             .tag(language.minimalIdentifier)
                     }
                 } label: {
@@ -78,7 +78,7 @@ struct ClipboardSettingsView: View {
         }
         .formStyle(.grouped)
         .task {
-            translationLanguages = await ClipboardTranslationView.loadTargetOptions()
+            translationLanguages = await Translator.loadTargetOptions()
         }
     }
 }

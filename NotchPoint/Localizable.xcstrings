@@ -388,6 +388,16 @@
         }
       }
     },
+    "Adsız" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untitled"
+          }
+        }
+      }
+    },
     "Ajan izin isteyince, soru sorunca ya da işi bitince" : {
       "localizations" : {
         "en" : {
@@ -734,6 +744,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Startup"
+          }
+        }
+      }
+    },
+    "Başlat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start"
           }
         }
       }
@@ -1388,6 +1408,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Can be dragged as a file"
+          }
+        }
+      }
+    },
+    "Dosya oluşturulamadı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't create the file"
           }
         }
       }
@@ -2252,6 +2282,16 @@
         }
       }
     },
+    "Kronometre" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopwatch"
+          }
+        }
+      }
+    },
     "Kurulu kodlama ajanı bulunamadı" : {
       "localizations" : {
         "en" : {
@@ -2338,6 +2378,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open NotchPoint at login"
+          }
+        }
+      }
+    },
+    "Masaüstü izni yok, sürükleyip bırakabilirsin" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Desktop access, drag it out instead"
           }
         }
       }
@@ -2502,6 +2552,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Medium"
+          }
+        }
+      }
+    },
+    "Otomatik" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto"
           }
         }
       }
@@ -3104,6 +3164,16 @@
         }
       }
     },
+    "Sıfırla" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset"
+          }
+        }
+      }
+    },
     "Sıraya ekle (veya satırı iki parmakla kaydır)" : {
       "localizations" : {
         "en" : {
@@ -3314,6 +3384,16 @@
         }
       }
     },
+    "Yaz ya da yapıştır" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type or paste"
+          }
+        }
+      }
+    },
     "Yazma: %@" : {
       "localizations" : {
         "en" : {
@@ -3334,12 +3414,32 @@
         }
       }
     },
+    "Yeni %@ dosyası" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New %@ file"
+          }
+        }
+      }
+    },
     "Yeni Desk oluştur" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Create a new Desk"
+          }
+        }
+      }
+    },
+    "Yeni dosya" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New file"
           }
         }
       }

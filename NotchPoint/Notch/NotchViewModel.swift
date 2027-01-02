@@ -71,6 +71,8 @@ final class NotchViewModel {
     /// Sekme değişimi ve panel boyutu için tek animasyon. Sekme çubuğu ile panel farklı yaylarla
     /// hareket edince boyutu farklı sekmeler arasında geçerken çubuk sallanıyordu.
     static let tabAnimation = Animation.spring(response: 0.38, dampingFraction: 0.8)
+    static let openAnimation = Animation.spring(response: 0.38, dampingFraction: 0.78)
+    static let closeAnimation = Animation.spring(response: 0.32, dampingFraction: 0.9)
 
     /// Bildirim ışığı yanan ajan; `glowTrigger` her artışta bir kez oynatır.
     private(set) var glowAgent: CodingAgent?
@@ -165,13 +167,29 @@ final class NotchViewModel {
     /// Müzik çalarken kapalı çentiğin iki yanına eklenen alan (solda kapak, sağda animasyon).
     var musicIndicatorWidth: CGFloat { closedSize.height + 8 }
 
-    var showsMusicIndicator: Bool { !isOpen && NowPlaying.shared.isPlaying }
-
-    /// Kapalı gövde: müzik çalıyorsa iki yana genişler (Dynamic Island gibi).
-    var closedBodySize: CGSize {
-        guard NowPlaying.shared.isPlaying else { return closedSize }
-        return CGSize(width: closedSize.width + musicIndicatorWidth * 2, height: closedSize.height)
+    /// Kronometre sıfır değilken kapalı çentiğin yalnızca sağına eklenen alan; bir saati geçince "1:04:07" de sığar.
+    var stopwatchWidth: CGFloat {
+        let stopwatch = Stopwatch.shared
+        return stopwatch.isZero ? 0 : stopwatch.hasHours ? 70 : 54
     }
+
+    var showsClosedIndicators: Bool { !isOpen && (NowPlaying.shared.isPlaying || stopwatchWidth > 0) }
+
+    /// Kapalı çentiğin solundaki ve sağındaki alanlar. Müzikle birlikte süre, çubukların sağında durur.
+    var closedSides: (left: CGFloat, right: CGFloat) {
+        guard NowPlaying.shared.isPlaying else { return (0, stopwatchWidth) }
+        return (musicIndicatorWidth, stopwatchWidth > 0 ? stopwatchWidth + 20 : musicIndicatorWidth)
+    }
+
+    /// Kapalı gövde: müzik çalıyorsa iki yana (Dynamic Island gibi), kronometre varsa sağa genişler.
+    var closedBodySize: CGSize {
+        CGSize(width: closedSize.width + closedSides.left + closedSides.right, height: closedSize.height)
+    }
+
+    /// İki yan eşit değilse kapalı gövdenin ortası kameradan bu kadar sağdadır.
+    var closedBodyOffset: CGFloat { (closedSides.right - closedSides.left) / 2 }
+
+    var shapeOffset: CGFloat { isOpen ? 0 : closedBodyOffset }
 
     /// Şeklin toplam boyutu: gövde + her iki yanda üst köşe kıvrımı.
     var shapeSize: CGSize {
