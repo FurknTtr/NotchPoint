@@ -73,9 +73,10 @@ struct NotchRootView: View {
             // görünür; çentiksiz ekranda hapın içinde durur. Nokta, imleç gelince açılacak sekmenin renginde.
             NotchSignature(tab: viewModel.signatureTab)
                 .frame(height: viewModel.closedSize.height)
+                .offset(x: -viewModel.shapeOffset)
 
-            if viewModel.showsMusicIndicator {
-                ClosedMusicIndicator(viewModel: viewModel)
+            if viewModel.showsClosedIndicators {
+                ClosedIndicators(viewModel: viewModel)
                     .transition(.opacity)
             }
 
@@ -88,30 +89,45 @@ struct NotchRootView: View {
         }
         .frame(width: viewModel.shapeSize.width, height: viewModel.shapeSize.height, alignment: .top)
         .clipShape(shape)
+        // Kronometre yalnızca sağa genişletir; kameranın önündeki kısım yerinde kalır.
+        .offset(x: viewModel.shapeOffset)
         // Sekme değişince (ör. Dosyalar → Müzik) panel yeni boyutuna yaylı geçer.
         .animation(NotchViewModel.tabAnimation, value: viewModel.openSize)
+        .animation(NotchViewModel.tabAnimation, value: viewModel.stopwatchWidth)
     }
 }
 
-/// Kapalı çentikte müzik göstergesi: solda küçük kapak, sağda "çalıyor" animasyonu.
-/// Orta kısım kameranın arkasında kalır.
-private struct ClosedMusicIndicator: View {
+/// Kapalı çentiğin göstergeleri: müzik çalarken solda küçük kapak, sağda "çalıyor" animasyonu; en sağda kronometre
+/// (duraklatılınca soluk). Orta kısım kameranın arkasında kalır.
+private struct ClosedIndicators: View {
     let viewModel: NotchViewModel
 
     var body: some View {
         let nowPlaying = NowPlaying.shared
-        let side = viewModel.musicIndicatorWidth
+        let sides = viewModel.closedSides
         let artworkSize = viewModel.closedSize.height - 10
 
         HStack(spacing: 0) {
-            AlbumArtwork(image: nowPlaying.artwork, cornerRadius: 5)
-                .frame(width: artworkSize, height: artworkSize)
-                .frame(width: side)
-            Spacer(minLength: 0)
-            PlayingBars(isPlaying: nowPlaying.isPlaying)
-                .frame(width: side)
+            if nowPlaying.isPlaying {
+                AlbumArtwork(image: nowPlaying.artwork, cornerRadius: 5)
+                    .frame(width: artworkSize, height: artworkSize)
+                    .frame(width: sides.left)
+            }
+            Color.clear
+                .frame(width: viewModel.closedSize.width)
+            HStack(spacing: 8) {
+                if nowPlaying.isPlaying {
+                    PlayingBars(isPlaying: true)
+                }
+                if viewModel.stopwatchWidth > 0 {
+                    StopwatchTime()
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.white.opacity(Stopwatch.shared.isRunning ? 0.9 : 0.45))
+                        .fixedSize()
+                }
+            }
+            .frame(width: sides.right)
         }
-        .padding(.horizontal, viewModel.topCornerRadius)
         .frame(height: viewModel.closedSize.height)
     }
 }

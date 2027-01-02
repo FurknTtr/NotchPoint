@@ -12,12 +12,24 @@ nonisolated enum TextRecognizer {
     /// Yazı bulunamazsa `nil`.
     @concurrent
     static func recognizeText(in imageURL: URL) async -> String? {
+        text(from: try? await request.perform(on: imageURL, orientation: nil))
+    }
+
+    @concurrent
+    static func recognizeText(in imageData: Data) async -> String? {
+        text(from: try? await request.perform(on: imageData, orientation: nil))
+    }
+
+    private static var request: RecognizeTextRequest {
         var request = RecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = true
         request.automaticallyDetectsLanguage = true
+        return request
+    }
 
-        guard let observations = try? await request.perform(on: imageURL, orientation: nil) else { return nil }
+    private static func text(from observations: [RecognizedTextObservation]?) -> String? {
+        guard let observations else { return nil }
         let lines = observations.compactMap { $0.topCandidates(1).first?.string }
         let text = lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
         return text.isEmpty ? nil : text

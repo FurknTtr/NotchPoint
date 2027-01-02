@@ -20,6 +20,8 @@ final class NotchWindowController {
     /// Panel kapalıyken en son olan olay; imleç gelince o sekmeden açılır.
     private let latestEvent = LatestEvent()
     private var panel: NotchPanel?
+    /// ⌘ ile açılan araç hapı; panelden ayrı pencere.
+    private lazy var toolPill = ToolPillController(notch: viewModel)
     private var geometry: NotchGeometry?
 
     private var eventMonitors: [Any] = []
@@ -45,9 +47,6 @@ final class NotchWindowController {
     private let closeDelay: Duration = .milliseconds(300)
     private let dragRecheckInterval: Duration = .milliseconds(200)
 
-    private let openAnimation = Animation.spring(response: 0.38, dampingFraction: 0.78)
-    private let closeAnimation = Animation.spring(response: 0.32, dampingFraction: 0.9)
-
     func start() {
         let panel = NotchPanel(contentRect: .zero)
         let rootView = NotchRootView(viewModel: viewModel) { [weak self] in
@@ -69,6 +68,7 @@ final class NotchWindowController {
         observeScreenChanges()
         observeMenuTracking()
         installKeyboardAccess()
+        installToolPill()
         PanelHold.onCloseNow = { [weak self] in self?.close() }
 
         AgentInbox.shared.onAttention = { [weak self] in self?.handleAgentAttention($0) }
@@ -142,12 +142,26 @@ final class NotchWindowController {
         // Klavyeyle açıkken başka bir yere tıklanırsa (panel klavyeyi kaybederse) kapan.
         resignKeyTask = Task { [weak self] in
             for await notification in NotificationCenter.default.notifications(named: NSWindow.didResignKeyNotification) {
-                guard let self, (notification.object as? NSWindow) === self.panel, self.isOpenedByKeyboard,
+                guard let self, let window = notification.object as? NSWindow else { continue }
+                if self.toolPill.owns(window) { self.toolPill.keyboardDidLeave() }
+                guard self.isOpenedByKeyboard,
+                      // Araç hapı panelin altında açılır: klavye ikisi arasında gidip gelirken panel kalır.
+                      window === self.panel || self.toolPill.owns(window),
+                      self.panel?.isKeyWindow != true, !self.toolPill.hasKeyboard,
                       // Klavyeyi alan kendi açtığımız bir şeyse (ör. Quick Look) panel kalır.
                       !PanelHold.isActive(besides: Self.keyboardHoldReason) else { continue }
                 self.close()
             }
         }
+    }
+
+    private func installToolPill() {
+        toolPill.onClose = { [weak self] in
+            // Hap kapanınca AppKit klavyeyi kapalı çentiğe verebiliyor; öndeki uygulamaya dönsün.
+            self?.resignKeyIfNeeded()
+            self?.handleMouseMovement()
+        }
+        toolPill.start()
     }
 
     /// Kısayola basılınca: panel o sekmede açıksa kapat; başka sekmede açıksa o sekmeye geç;
@@ -218,6 +232,7 @@ final class NotchWindowController {
         viewModel.closedSize = geometry.closedSize
 
         panel.setFrame(geometry.topCenteredRect(size: NotchViewModel.windowSize), display: true)
+        toolPill.place(on: geometry)
     }
 
     private func observeScreenChanges() {
@@ -277,6 +292,7 @@ final class NotchWindowController {
     /// SwiftUI hover değişimlerinden de çağrılır; monitörlerin kaçırdığı durumlar için ek güvence.
     func handleMouseMovement() {
         guard geometry != nil else { return }
+        toolPill.handleMouseMovement()
 
         let isInside = isMouseInsideActiveArea
         updateClickThrough(isMouseInside: isInside)
@@ -290,7 +306,10 @@ final class NotchWindowController {
             if viewModel.isOpen { showFilesForOutsideDrag() } else { scheduleOpen() }
         } else {
             cancelOpen()
-            if viewModel.isOpen { scheduleClose() }
+            if viewModel.isOpen {
+                // İmleç panelden altındaki hapa geçince panel açık kalır.
+                if toolPill.keepsPanelOpen { cancelClose() } else { scheduleClose() }
+            }
         }
     }
 
@@ -346,6 +365,7 @@ final class NotchWindowController {
         } else {
             // Kapalı çentiği yakalamak kolay olsun diye biraz genişletilmiş alan.
             return geometry.topCenteredRect(size: viewModel.closedBodySize)
+                .offsetBy(dx: viewModel.closedBodyOffset, dy: 0)
                 .insetBy(dx: -8, dy: -1)
                 .contains(mouse)
         }
@@ -379,7 +399,7 @@ final class NotchWindowController {
         closeTask = Task { [weak self, closeDelay, dragRecheckInterval] in
             try? await Task.sleep(for: closeDelay)
             while let self, !Task.isCancelled {
-                if self.isMouseInsideActiveArea {
+                if self.isMouseInsideActiveArea || self.toolPill.keepsPanelOpen {
                     self.closeTask = nil
                     return
                 }
@@ -417,7 +437,7 @@ final class NotchWindowController {
             show(event)
         }
         panel?.ignoresMouseEvents = false
-        withAnimation(openAnimation) {
+        withAnimation(NotchViewModel.openAnimation) {
             viewModel.isOpen = true
         }
     }
@@ -428,7 +448,7 @@ final class NotchWindowController {
         NotchKeyboard.shared.reset()
         cancelClose()
         panel?.ignoresMouseEvents = true
-        withAnimation(closeAnimation) {
+        withAnimation(NotchViewModel.closeAnimation) {
             viewModel.isOpen = false
         } completion: { [weak self] in
             AgentLinks.shared.panelDidClose()

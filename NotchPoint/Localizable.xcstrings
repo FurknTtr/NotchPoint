@@ -738,6 +738,16 @@
         }
       }
     },
+    "Başlat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start"
+          }
+        }
+      }
+    },
     "Belgeler" : {
       "localizations" : {
         "en" : {
@@ -2252,6 +2262,16 @@
         }
       }
     },
+    "Kronometre" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopwatch"
+          }
+        }
+      }
+    },
     "Kurulu kodlama ajanı bulunamadı" : {
       "localizations" : {
         "en" : {
@@ -2502,6 +2522,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Medium"
+          }
+        }
+      }
+    },
+    "Otomatik" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto"
           }
         }
       }
@@ -3104,6 +3134,16 @@
         }
       }
     },
+    "Sıfırla" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset"
+          }
+        }
+      }
+    },
     "Sıraya ekle (veya satırı iki parmakla kaydır)" : {
       "localizations" : {
         "en" : {
@@ -3310,6 +3350,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Writing replies"
+          }
+        }
+      }
+    },
+    "Yaz ya da yapıştır" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type or paste"
           }
         }
       }
