@@ -17,11 +17,11 @@ struct ToolPillView: View {
                 Group {
                     if model.reducesMotion {
                         // Hiçbir şey kaymasın: eski hâl solar, yenisi belirir.
-                        Pill(model: model, tool: model.tool, size: model.size, cornerRadius: model.cornerRadius)
+                        Pill(model: model, tool: model.tool, size: model.size, cornerRadius: model.cornerRadius, isSmall: model.isSmall)
                             .id(model.tool)
                             .transition(.opacity)
                     } else {
-                        Pill(model: model, tool: model.tool, size: model.size, cornerRadius: model.cornerRadius)
+                        Pill(model: model, tool: model.tool, size: model.size, cornerRadius: model.cornerRadius, isSmall: model.isSmall)
                             .animation(model.animation, value: model.size)
                     }
                 }
@@ -37,12 +37,13 @@ struct ToolPillView: View {
     }
 }
 
-/// `tool`, `size` ve `cornerRadius` dışarıdan verilir: solarak giden eski hâl, yenisinin içeriğine dönmesin.
+/// `model` dışındakiler dışarıdan verilir: solarak giden eski hâl, yenisinin içeriğine dönmesin.
 private struct Pill: View {
     let model: ToolPillModel
     let tool: PillTool?
     let size: CGSize
     let cornerRadius: CGFloat
+    let isSmall: Bool
 
     /// Araç açıkken simgesinin yeri: geri okunun hemen sağı.
     private static let backWidth: CGFloat = 22
@@ -85,6 +86,19 @@ private struct Pill: View {
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .background(shape.fill(.black))
+        .background { ring.opacity(isSmall ? 1 : 0) }
+    }
+
+    /// Küçük hapı belirgin kılan, hemen dışında sabit yeşil çember; hap büyürken söner. Çizgisi sekme çubuğundaki çemberlerin kalınlığında, ışığı çentikteki ajan
+    /// ışığının (`NotchGlow`) yakın katmanı kadar. Hapın arkasında durduğu için içeri sızmaz.
+    private var ring: some View {
+        // Çizgi değil, hapın arkasında 1,5 nokta büyük dolgu: alçak hapta sürekli köşenin çizgisi uçlarda taşıyordu.
+        shape.inset(by: -1.5)
+            .fill(Color.newcomer)
+            .shadow(color: .newcomer.opacity(0.9), radius: 5)
+            // Işık yukarıda çentiğin üstüne taşmasın.
+            .mask { Rectangle().padding(.top, -ToolPillModel.gap).padding([.horizontal, .bottom], -20) }
+            .allowsHitTesting(false)
     }
 
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: cornerRadius, style: .continuous) }

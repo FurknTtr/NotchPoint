@@ -71,7 +71,11 @@ final class ToolPillModel {
         }
     }
 
-    var cornerRadius: CGFloat { size.height > Self.barHeight ? 14 : 13 }
+    /// Hap tek sıra mı (seçenekler, kronometre): yeşil çember yalnızca o zaman durur. Boydan bilinir, yeni araçta ayrıca
+    /// yazmak gerekmez.
+    var isSmall: Bool { size.height <= Self.barHeight }
+
+    var cornerRadius: CGFloat { isSmall ? 13 : 14 }
 
     /// Hapın üst kenarının ekranın tepesine uzaklığı.
     func top(under notch: NotchViewModel) -> CGFloat {
