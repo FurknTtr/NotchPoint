@@ -10,23 +10,33 @@ import Foundation
 enum AppleMusicHelper {
     /// `true`: Müzik şarkıyı çalmaya başladı.
     static func play(songID: String, title: String) async -> Bool {
-        // Bildirim 0,2–1,6 sn'de geliyor (ölçüldü); dinlemeye yardımcı açılmadan başlanır.
-        let started = PlaybackStart(title: title)
-        guard await run("play", songID) else { return false }
-        return await started.wait(for: .seconds(6))
+        await hasStarted(title) { await run("play", songID) } ?? false
+    }
+
+    /// Komutu verir, Müzik'in şarkıyı bildirmesini bekler. `nil`: Müzik komutu kabul etmedi.
+    static func hasStarted(_ title: String, after command: () async -> Bool) async -> Bool? {
+        // Bildirim 0,2–1,6 sn'de geliyor (ölçüldü); dinlemeye komuttan önce başlanır.
+        let start = PlaybackStart(title: title)
+        defer { start.stop() }
+        return await command() ? await start.wait(for: .seconds(6)) : nil
     }
 
     /// Çalan şarkının arkasına ekler. `true`: komut Müzik'e verildi.
     static func addToQueue(songID: String) async -> Bool { await run("queue", songID) }
 
+    /// Listenin şarkılarını verilen sırayla Müzik'in sırasına koyup çalar. `false`: Müzik almadı ya da izin yok.
+    static func playList(_ playlistID: String, trackIDs: [String]) async -> Bool {
+        await run("list", playlistID, trackIDs.joined(separator: ","))
+    }
+
     /// Yardımcı uygulama olarak değil alt süreç olarak açılır: macOS Apple Music iznini o zaman NotchPoint'ten soruyor
     /// (sistem kaydında görüldü), kişi ikinci bir izin penceresi görmez. Açılamazsa ekrana sistem uyarısı da çıkmaz.
-    private static func run(_ command: String, _ songID: String) async -> Bool {
+    private static func run(_ arguments: String...) async -> Bool {
         let url = Bundle.main.bundleURL.appending(path: "Contents/Helpers/MusicHelper.app")
         guard let executable = Bundle(url: url)?.executableURL else { return false }
         let process = Process()
         process.executableURL = executable
-        process.arguments = [command, songID]
+        process.arguments = arguments
         process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
         return await withCheckedContinuation { continuation in
@@ -63,8 +73,11 @@ private final class PlaybackStart {
         }
     }
 
+    func stop() {
+        if let observer { DistributedNotificationCenter.default().removeObserver(observer) }
+    }
+
     func wait(for limit: Duration) async -> Bool {
-        defer { if let observer { DistributedNotificationCenter.default().removeObserver(observer) } }
         let deadline = ContinuousClock.now + limit
         while !hasStarted, !Task.isCancelled, ContinuousClock.now < deadline {
             try? await Task.sleep(for: .milliseconds(50))

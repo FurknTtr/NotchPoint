@@ -70,7 +70,17 @@ final class NowPlaying {
         var cover: Cover?
     }
 
+    /// Apple Music'te bitip arkasından bir şey gelmeyen son şarkı.
+    struct Finished {
+        let song: Song
+        /// "Tekrar çal" için: çaldığı liste ve aramadan açıldıysa katalog numarası.
+        let place: AppleMusicController.Place?
+        let songID: String?
+    }
+
     private(set) var source: Source?
+    /// Müzik açık kaldığı sürece Müzik sekmesinde soluk durur; yeni şarkı başlayınca ya da Müzik kapanınca silinir.
+    private(set) var finished: Finished?
     /// Uygulamanın bildirdiği gerçek şarkı ve durum.
     private(set) var settled = Song()
     private var settledState: State = .stopped
@@ -155,6 +165,7 @@ final class NowPlaying {
             let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
             MainActor.assumeIsolated {
                 guard app?.bundleIdentifier == AppleMusicController.bundleID else { return }
+                withAnimation(.snappy) { self?.finished = nil }
                 self?.receiveAppleMusic(Update(source: .appleMusic, state: .stopped))
             }
         })
@@ -409,7 +420,9 @@ final class NowPlaying {
             setPosition(settledPosition(at: .now))
         }
         if let duration = update.duration, duration > 0 { settled.duration = duration }
+        let last = finishedSong(by: update)
         withAnimation(.snappy) {
+            if update.state != .stopped { finished = nil } else if let last { finished = last }
             source = update.source
             settledState = update.state
             // Duraklatma bildirimlerinde bilgiler bazen eksik gelir; eskisini koru.
@@ -438,6 +451,13 @@ final class NowPlaying {
         if trackChanged, update.source == .appleMusic, update.state != .stopped {
             AppleMusicFeatures.shared.trackDidChange()
         }
+    }
+
+    private func finishedSong(by update: Update) -> Finished? {
+        guard update.state == .stopped, update.source == .appleMusic, source == .appleMusic, !settled.title.isEmpty,
+              AppleScriptRunner.isRunning(AppleMusicController.bundleID) else { return nil }
+        return Finished(song: settled, place: AppleMusicController.startedPlace(AppleMusicFeatures.shared.place),
+                        songID: AppleMusicSearch.shared.songID(of: settled.trackID))
     }
 
     private func loadArtwork(for source: Source) {

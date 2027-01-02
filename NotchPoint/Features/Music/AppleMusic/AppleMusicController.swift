@@ -159,9 +159,17 @@ enum AppleMusicController {
         let repeatMode: MusicRepeatMode
         /// `nil`: çalan şarkı favorilenemiyor (ör. radyo yayını).
         let isFavorite: Bool?
+        let place: Place?
     }
 
-    /// Üçü tek betikte okunur. Müzik'in tekrar modları: kapalı / tümü / tek şarkı
+    /// Çalan şarkının Müzik'teki yeri: hangi listenin hangi şarkısı; liste belli değilse arşivin kendisi. Müzik durunca bunu artık söylemiyor (ölçüldü).
+    nonisolated struct Place: Sendable {
+        let playlistID: String
+        let trackID: String
+        let isLibrary: Bool
+    }
+
+    /// Hepsi tek betikte okunur. Müzik'in tekrar modları: kapalı / tümü / tek şarkı
     /// (Spotify'daki `context` = Müzik'teki "all").
     static func fetchPlaybackModes() async -> PlaybackModes? {
         guard AppleScriptRunner.isRunning(bundleID) else { return nil }
@@ -171,11 +179,19 @@ enum AppleMusicController {
             try
                 set f to (favorited of current track) as string
             end try
-            return ((shuffle enabled) as string) & "\(separator)" & ((song repeat) as string) & "\(separator)" & f
+            set l to ""
+            set i to ""
+            set k to false
+            try
+                set l to persistent ID of current playlist
+                set i to persistent ID of current track
+                set k to special kind of current playlist is not none
+            end try
+            return ((shuffle enabled) as string) & "\(separator)" & ((song repeat) as string) & "\(separator)" & f & "\(separator)" & l & "\(separator)" & i & "\(separator)" & (k as string)
         end tell
         """
         guard let parts = await AppleScriptRunner.run(script)?.stringValue?.components(separatedBy: separator),
-              parts.count == 3
+              parts.count == 6
         else { return nil }
         let repeatMode: MusicRepeatMode = switch parts[1] {
         case "one": .track
@@ -186,7 +202,9 @@ enum AppleMusicController {
         return PlaybackModes(
             isShuffling: parts[0].lowercased() == "true",
             repeatMode: repeatMode,
-            isFavorite: parts[2] == "unknown" ? nil : parts[2].lowercased() == "true"
+            isFavorite: parts[2] == "unknown" ? nil : parts[2].lowercased() == "true",
+            place: parts[3].isEmpty || parts[4].isEmpty ? nil : Place(
+                playlistID: parts[3], trackID: parts[4], isLibrary: parts[5].lowercased() == "true")
         )
     }
 
