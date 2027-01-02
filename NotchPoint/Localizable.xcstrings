@@ -1582,6 +1582,16 @@
         }
       }
     },
+    "Ekran görüntüleri ve Masaüstü'ndeki dosyalar da burada çıksın" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show screenshots and files on your Desktop here too"
+          }
+        }
+      }
+    },
     "En fazla %lld kart iğnelenir. Bunu iğnelersen en alttakinin iğnesi kalkar:" : {
       "localizations" : {
         "en" : {
@@ -2388,6 +2398,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open NotchPoint at login"
+          }
+        }
+      }
+    },
+    "Masaüstü gizli" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desktop is hidden"
           }
         }
       }

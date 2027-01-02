@@ -64,6 +64,9 @@ struct FilesTab: View {
                             onSubmitSearch: activateSelectionOrFirst,
                             onCancelSearch: cancelSearch
                         )
+                        if browser.source == .recent, browser.opened.desktop.isMissing {
+                            DesktopAccessRow(access: browser.opened.desktop, openSettings: browser.folder.openPrivacySettings)
+                        }
                         list
                             .frame(maxHeight: .infinity)
                     }

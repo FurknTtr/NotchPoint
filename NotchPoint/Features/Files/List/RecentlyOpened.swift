@@ -16,9 +16,11 @@ final class RecentlyOpened {
     /// Dosyaların son açılma anları.
     private(set) var dates: [URL: Date] = [:]
     private(set) var isLoading = false
+    let desktop = DesktopAccess()
 
     @ObservationIgnored private let query = SpotlightQuery()
     @ObservationIgnored private var updateTask: Task<Void, Never>?
+    @ObservationIgnored private var isRunning = false
 
     private let maxItems = 60
 
@@ -27,6 +29,8 @@ final class RecentlyOpened {
     }
 
     func start() {
+        isRunning = true
+        desktop.recheckIfDenied()
         isLoading = items.isEmpty
         query.start(
             predicate: Self.predicate,
@@ -39,7 +43,13 @@ final class RecentlyOpened {
         )
     }
 
+    /// Liste ekrandaysa baştan sorgular (Masaüstü izni verilince).
+    func restartIfRunning() {
+        if isRunning { start() }
+    }
+
     func stop() {
+        isRunning = false
         query.stop()
         isLoading = false
     }
@@ -69,6 +79,7 @@ final class RecentlyOpened {
             items = resolved
             dates = Dictionary(opened.compactMap { url, date in date.map { (url, $0) } }) { first, _ in first }
             isLoading = false
+            await desktop.update(from: opened.map(\.0))
         }
     }
 
